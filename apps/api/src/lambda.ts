@@ -2,6 +2,7 @@ import serverlessExpress from '@codegenie/serverless-express';
 import { NestFactory } from '@nestjs/core';
 import type { Context } from 'aws-lambda';
 import { AppModule } from './app.module';
+import { configureApp } from './setup';
 
 // Lambda entry point. main.ts stays the entry for local dev (`pnpm dev`).
 // The Nest app is created once per Lambda instance and reused by later requests.
@@ -15,7 +16,7 @@ let server: AsyncHandler | undefined;
 
 async function bootstrap(): Promise<AsyncHandler> {
   const app = await NestFactory.create(AppModule);
-  app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000' });
+  configureApp(app);
   await app.init();
   return serverlessExpress({ app: app.getHttpAdapter().getInstance() }) as unknown as AsyncHandler;
 }

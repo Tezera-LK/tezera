@@ -48,8 +48,6 @@ export class ApiStack extends Stack {
           '@nestjs/microservices/microservices-module',
           '@nestjs/websockets',
           '@nestjs/websockets/socket-module',
-          'class-transformer',
-          'class-validator',
         ],
       },
     });
