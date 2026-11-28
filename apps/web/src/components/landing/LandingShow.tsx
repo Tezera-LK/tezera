@@ -230,6 +230,19 @@ export default function LandingShow() {
                     </button>
                   ))}
                 </div>
+                {/* phones: the same features as cards the scroll slides across (show.js); the tabs above are hidden there */}
+                <div className="cards px live" role="group" aria-label={`${content.name} features`}>
+                  <div className="track">
+                    {content.cards.map((c, i) => (
+                      <div key={c.title} className="card" data-card={i}>
+                        <p className="lab"><i className="led" />{`${i + 1} of ${content.cards.length}`}</p>
+                        <b>{c.title}</b>
+                        <span>{c.point}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="dots" aria-hidden="true">{content.cards.map((c, i) => <i key={c.title} className={i === 0 ? "on" : undefined} />)}</div>
+                </div>
                 <Link className="btn solid sm go px live" href={content.signup}>{content.signupLabel}<Chip>{ARROW}</Chip></Link>
               </div>
             </section>
@@ -310,6 +323,18 @@ export default function LandingShow() {
 
       <nav className="rail" aria-label="Show stops" />
       <div className="prog" aria-hidden="true"><i /></div>
+      {/* phones: the stop's name, for a moment on arrival */}
+      <p className="here" aria-hidden="true"><b /><span /></p>
+      {/* the scroll cue: "Scroll" at first, "Next: …" late in each stop (show.js); a click goes on to the next stop.
+          Hidden from screen readers and the tab order: the nav and the rail already do that job for them */}
+      <button className="cue" type="button" tabIndex={-1} aria-hidden="true">
+        <span className="ico">
+          <svg className="mouse" viewBox="0 0 20 30" aria-hidden="true"><rect x="2" y="2" width="16" height="26" rx="8" /></svg>
+          <i className="wheel" />
+          <svg className="chev" viewBox="0 0 20 30" aria-hidden="true"><path d="M4 15l6-6 6 6M4 24l6-6 6 6" /></svg>
+        </span>
+        <span className="t">Scroll</span>
+      </button>
 
       <div className="deck" role="group" aria-label="Music">
         <button className="ic pause" type="button" aria-pressed="false" aria-label="Pause the show" />

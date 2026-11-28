@@ -41,8 +41,8 @@ export function startShow(root, opts = {}) {
   // ============================================================================================
   // content (copied from apps/web/src/content/landing/*.json)
   // ============================================================================================
-  // ---- the feature tabs at each role stop: a click or the arrow keys pick one and hold it for a while;
-  // otherwise they follow the music. Each tab carries its screenshot and text in data attributes.
+  // ---- the feature tabs at each role stop: a click or the arrow keys pick one and keep it; otherwise they
+  // follow the music, once round. Each tab carries its screenshot and text in data attributes.
   const TABS = {};
   function selectTab(tb, i) {
     if (i === tb.idx) return;
@@ -61,17 +61,17 @@ export function startShow(root, opts = {}) {
   }
   for (const root2 of root.querySelectorAll(".role")) {
     const id = root2.dataset.stop;
-    const tb = { id, idx: 0, pinUntil: 0, wasOn: false, base: 0, btns: [...root2.querySelectorAll('[role="tab"]')], a: root2.querySelector("img.a"), b: root2.querySelector("img.b"), capTitle: root2.querySelector(".cap b"), capText: root2.querySelector(".cap span") };
+    const tb = { id, idx: 0, user: false, wasOn: false, blk: 0, count: 0, btns: [...root2.querySelectorAll('[role="tab"]')], a: root2.querySelector("img.a"), b: root2.querySelector("img.b"), capTitle: root2.querySelector(".cap b"), capText: root2.querySelector(".cap span") };
     tb.b.addEventListener("animationend", () => { tb.a.srcset = tb.b.srcset; tb.a.src = tb.b.src; });
     tb.btns.forEach((b, i) => {
-      b.addEventListener("click", () => { selectTab(tb, i); tb.pinUntil = performance.now() + 20000; });
+      b.addEventListener("click", () => { selectTab(tb, i); tb.user = true; });
       b.addEventListener("keydown", (ev) => {
         const d = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
         if (!d) return;
         ev.preventDefault();
         const nx = (i + d + tb.btns.length) % tb.btns.length;
         selectTab(tb, nx);
-        tb.pinUntil = performance.now() + 20000;
+        tb.user = true;
         tb.btns[nx].focus();
       });
     });
@@ -101,24 +101,27 @@ export function startShow(root, opts = {}) {
   // the playlist: beat maps measured from the files (tempo, first downbeat, bass energy per bar 0-9).
   // enter = the bar a song comes in on; out = the bar its crossfade into the next song starts.
   // ============================================================================================
+  // Free tracks from Pixabay (Pixabay Content License: commercial use, no credit required; we credit anyway). Each
+  // file is cut to the bars the playlist plays (enter to out + the fade), so first is negative: bar 0 is before it.
   const SONGS = {
-    heroes: {
-      title: "Heroes Tonight", artist: "Janji feat. Johnning", src: "/audio/heroes-tonight.mp3",
-      bpm: 128, first: 0.052, opening: 32, enter: 0, out: 96, drops: [36, 84], bounce: 1, pal: "hero",
-      energy: "44550010011377777761100010035444432389988985777777637888877511111111110111036555542389988985888878740000000000",
+    journey: {
+      title: "Return Journey", artist: "Pixabay", src: "/audio/return-journey.mp3",
+      bpm: 123, first: -46.829, opening: 36, enter: 24, out: 116, drops: [40, 96], bounce: 1, pal: "hero", // the file starts at bar 24
+      energy: "000000000000011111111111322212223221111299999996999999999999999732221222122212223222121111100112999999969999999999999997300001111111111132221222222212223000",
     },
-    onon: {
-      title: "On & On", artist: "Cartoon & Jéja feat. Daniel Levi", src: "/audio/on-and-on.mp3",
-      bpm: 174, first: -33.103, enter: 24, out: 140, drops: [40, 92, 128], bounce: 2, pal: "hero", // the file starts at bar 24
-      energy: "12222322222233222233222353222333221111037689888756898888521355556656555555555222233322111103868998877689888622222222222222222145898987768999872221221100",
+    chapter: {
+      title: "Chapter Two", artist: "Leonell Cassio feat. Carrie", src: "/audio/chapter-two.mp3",
+      bpm: 148, first: -40.541, enter: 25, out: 112, drops: [33, 78], bounce: 2, pal: "hero", // half-time; the file starts at bar 25
+      energy: "000000000000000000000000000000000899577797889877757859500202002012020020000000666789789977875777888936668777676655563630000000022235554335440011350",
     },
-    savannah: {
-      title: "Savannah", artist: "Diviners feat. Philly K", src: "/audio/savannah.mp3",
-      bpm: 108, first: -35.555, enter: 16, out: 81, drops: [35, 69], bounce: 1, pal: "hero", // the file starts at bar 16
-      energy: "000000000110000012222212100000000049999989810000002444444430000000004989898869998434100000000",
+    nightsky: {
+      title: "Night Sky", artist: "Leonell Cassio feat. Julia Mihevc", src: "/audio/night-sky.mp3",
+      bpm: 123, first: -31.22, enter: 16, out: 88, drops: [24, 72], bounce: 1, pal: "hero", // the file starts at bar 16
+      energy: "11110112788878873444342299999983999999814444444477777765999888813444342299999983888888838888887000",
     },
   };
-  const ORDER = ["heroes", "onon", "savannah"];
+  const ORDER = ["journey", "chapter", "nightsky"];
+  const LEAD = ORDER[0]; // the song the show opens on
   const nextOf = (k) => ORDER[(ORDER.indexOf(k) + 1) % ORDER.length];
   for (const s of Object.values(SONGS)) {
     s.beat = 60 / s.bpm;
@@ -135,7 +138,7 @@ export function startShow(root, opts = {}) {
     ctx: null, master: null, bus: null, analyser: null, freq: null, buffers: {}, soundOn: false, loading: false,
     paused: false, pauseAt: 0, pausedTotal: 0,
     tracks: {}, // key -> { anchorClock, anchorPos, src, gain, filter }
-    lead: "heroes", // the song the stage follows
+    lead: LEAD, // the song the stage follows
     next: null, // the scheduled crossfade: { from, to, tb, fade }
   };
 
@@ -353,8 +356,8 @@ export function startShow(root, opts = {}) {
   }
   setSwitch(false, "Off");
 
-  // the show opens on Heroes Tonight's build, a few bars before its first drop
-  anchor("heroes", clock(), SONGS.heroes.barT(SONGS.heroes.opening));
+  // the show opens on the lead song's build, a few bars before its first drop
+  anchor(LEAD, clock(), SONGS[LEAD].barT(SONGS[LEAD].opening));
   scheduleNext();
 
   // ============================================================================================
@@ -365,10 +368,32 @@ export function startShow(root, opts = {}) {
   // touch screens get shorter holds and flights: every swipe should visibly move the show on
   const TOUCH = matchMedia("(pointer: coarse)").matches || innerWidth < 900;
   const FLY = TOUCH ? 75 : 110;
-  const HOLDS = STOPS.map((id) => (id === "problem" ? (TOUCH ? 100 : 150) : TOUCH ? 55 : 90));
+  // holds are short, so scrolling never goes long without the screen changing; the problem stop keeps a longer one,
+  // which its notes fill as they arrive
+  // phones: each role stop locks in place while the scroll slides its four feature cards across (see CARDSET): after
+  // the stop is built, card 0 rests CARD.land vh into the hold, and each further card takes CARD.step vh of scroll
+  const CARDS = innerWidth < 900;
+  const ROLE_IDS = ["organiser", "vendor", "freelancer", "attendee"];
+  const BASE_HOLD = TOUCH ? 45 : 50;
+  const CARD = { land: 0.5 * 45 + 6, step: 40, n: 4 };
+  const isCardStop = (id) => CARDS && ROLE_IDS.includes(id);
+  const HOLDS = STOPS.map((id) => (id === "problem" ? (TOUCH ? 85 : 110) : isCardStop(id) ? CARD.land + (CARD.n - 1) * CARD.step + 16 : BASE_HOLD));
+  // the "who" and role stops are built by the scroll, one line after another, from late in the flight in to the middle
+  // of the hold (where the rail, the nav and the settle glide land, so those always arrive on a finished stop)
+  const BUILDS = new Set(["audience", "organiser", "vendor", "freelancer", "attendee"]);
+  const buildSpan = (k) => 0.4 * FLY + 0.5 * (isCardStop(STOPS[k]) ? BASE_HOLD : HOLDS[k]);
+  // which card is in view at a card stop, from how far into its hold the scroll is (vh)
+  const cardPos = (hv) => clamp((hv - CARD.land) / CARD.step, 0, CARD.n - 1);
+  // wording and icon of the scroll cue: a finger or a mouse (a narrow desktop window still has a mouse)
+  const COARSE = matchMedia("(pointer: coarse)").matches;
   const STARTS = HOLDS.map((_, i) => HOLDS.slice(0, i).reduce((a, h) => a + h + FLY, 0));
   const U_END = STARTS[STOPS.length - 1] + HOLDS[STOPS.length - 1]; // the end of the last hold, in vh
   const holdCentre = (i) => STARTS[i] + HOLDS[i] / 2;
+  // where a glide to a stop lands (the rail, the nav, the settle): the middle of its hold, or a card stop's first card
+  // (its last when coming back up to it from below)
+  const landU = (i, back = false) => (isCardStop(STOPS[i]) ? STARTS[i] + CARD.land + (back ? (CARD.n - 1) * CARD.step : 0) : holdCentre(i));
+  // the cue's "Next: ..." shows from this far through a hold: halfway, or once a card stop's last card is in view
+  const nextAt = (i) => (isCardStop(STOPS[i]) ? (CARD.land + (CARD.n - 1) * CARD.step - 0.5) / HOLDS[i] : 0.5);
   const PK = STOPS.indexOf("problem");
   const SEC = { // light tint, button fill
     hero: [[239, 143, 127], [192, 80, 63]], problem: [[239, 143, 127], [192, 80, 63]], audience: [[239, 143, 127], [192, 80, 63]],
@@ -444,7 +469,7 @@ export function startShow(root, opts = {}) {
     } else { scrollTo({ top, behavior: reduce ? "auto" : "smooth" }); onDone?.(); }
   }
   function goTo(idx) {
-    glideTo(scrollFromU(holdCentre(clamp(idx, 0, STOPS.length - 1))));
+    glideTo(scrollFromU(landU(clamp(idx, 0, STOPS.length - 1))));
   }
   // in-page links to the sections after the show (Team, Contact) glide there too: a jump would land on them while
   // the camera, still racing through the stops behind, drew those stops under them
@@ -457,7 +482,8 @@ export function startShow(root, opts = {}) {
     });
   }
   // settle: if scrolling stops partway through a flight, glide on to the stop it was heading for (resting on a stop,
-  // nothing moves). Waits for the finger to lift and any fling or wheel glide to end.
+  // nothing moves). Waits for the finger to lift and any fling or wheel glide to end, then a third of a second more,
+  // so a short pause between wheel turns doesn't feel like the page grabbing the scroll.
   const SNAP = { u: -1, dir: 1, movedAt: 0, touching: false, until: 0 };
   on(window, "touchstart", () => {
     SNAP.touching = true;
@@ -467,19 +493,36 @@ export function startShow(root, opts = {}) {
   on(window, "touchcancel", () => (SNAP.touching = false), { passive: true });
   function settle(now, u) {
     if (Math.abs(u - SNAP.u) > 0.01) { if (SNAP.u >= 0) SNAP.dir = u > SNAP.u ? 1 : -1; SNAP.u = u; SNAP.movedAt = now; return; }
-    if (SNAP.touching || now < SNAP.until || now - SNAP.movedAt < 160 || OPEN.phase !== "done" || u <= 0 || u >= U_END) return;
+    if (SNAP.touching || now < SNAP.until || now - SNAP.movedAt < 350 || OPEN.phase !== "done" || u <= 0 || u >= U_END) return;
     const lz = getLenis();
     if (lz && lz.isScrolling === "smooth") return;
     const W = where(u);
-    if (W.i === W.j) return;
-    const top = scrollFromU(holdCentre(SNAP.dir > 0 ? W.j : W.i));
-    const dur = Math.min(1.1, 0.45 + (Math.abs(top - scrollY) / VH) * 0.5);
+    if (W.i === W.j) {
+      // a card stop resting between two cards slides on to one: the next in the direction of travel, once nudged
+      if (!isCardStop(STOPS[W.i])) return;
+      const cp = cardPos(W.hold * HOLDS[W.i]);
+      if (Math.abs(cp - Math.round(cp)) < 0.02) return;
+      const to = clamp(SNAP.dir > 0 ? Math.ceil(cp - 0.15) : Math.floor(cp + 0.15), 0, CARD.n - 1);
+      snapTo(now, scrollFromU(STARTS[W.i] + CARD.land + to * CARD.step), 0.3, 0.5);
+      return;
+    }
+    snapTo(now, scrollFromU(SNAP.dir > 0 ? landU(W.j) : landU(W.i, true)), 0.45, 1.1);
+  }
+  function snapTo(now, top, d0, dMax) {
+    const lz = getLenis();
+    const dur = Math.min(dMax, d0 + (Math.abs(top - scrollY) / VH) * 0.5);
     SNAP.until = now + dur * 1000 + 250;
     if (lz) lz.scrollTo(top, { duration: dur, easing: (x) => 1 - Math.pow(1 - x, 3) });
     else scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
   }
   // nav, rail and role buttons jump to a stop; [data-open] opens a dialog
   on(document, "click", (ev) => {
+    const cdEl = ev.target.closest("[data-card]");
+    if (cdEl) {
+      const k = STOPS.indexOf(cdEl.closest(".stop").dataset.stop);
+      if (isCardStop(STOPS[k])) snapTo(performance.now(), scrollFromU(STARTS[k] + CARD.land + +cdEl.dataset.card * CARD.step), 0.35, 0.7);
+      return;
+    }
     const a = ev.target.closest("[data-go]");
     if (a) { ev.preventDefault(); goTo(+a.dataset.go); return; }
     const h = ev.target.closest('a[href^="#"]');
@@ -507,6 +550,73 @@ export function startShow(root, opts = {}) {
   const RAIL_NAMES = { hero: "Home", problem: "Why Tezera", audience: "Who it's for", organiser: "Organisers", vendor: "Vendors", freelancer: "Freelancers", attendee: "Attendees", outro: "After the show" };
   POOLS.forEach((p) => { const st = p.el.closest(".stop"); p.pn = st ? panels.find((q) => q.el === st) : null; });
   rail.innerHTML = STOPS.map((id, i) => `<button type="button" data-go="${i}" aria-label="${RAIL_NAMES[id]}" title="${RAIL_NAMES[id]}"></button>`).join("");
+
+  // ---- scroll feedback, so it's always clear the page scrolls, where you are and what's next
+  const railBtns = [...rail.children];
+  const RAIL = railBtns.map(() => ({ hp: "", f: "" }));
+  const cue = root.querySelector(".cue");
+  const cueText = cue.querySelector(".t");
+  const CUE = { u: -1, at: 0, scrolled: false, mode: "", text: cueText.textContent, go: -1, doneAt: 0 };
+  const NEXT_NAMES = { ...RAIL_NAMES, outro: "Why we're building it" };
+  // the phone progress bar gets a tick where each stop begins
+  const progEl = root.querySelector(".prog");
+  progEl.insertAdjacentHTML("beforeend", STOPS.slice(1).map((_, i) => `<b style="left:${((STARTS[i + 1] / U_END) * 100).toFixed(2)}%"></b>`).join(""));
+  const ticks = [...progEl.querySelectorAll("b")];
+  const here = root.querySelector(".here");
+  const HERE = { stop: -1, at: 0 };
+  // phones: each role stop's feature cards. The track slides; the card in view sets the screenshot, the camera's place
+  // (CP) and a punch of light on each change (PUNCH)
+  const CP = {};
+  const PUNCH = { at: -1e9 };
+  const CARDSET = {};
+  for (const id of ROLE_IDS) {
+    const el = root.querySelector(`[data-stop="${id}"] .cards`);
+    if (el) CARDSET[id] = { track: el.querySelector(".track"), cards: [...el.querySelectorAll(".card")], dots: [...el.querySelectorAll(".dots i")], step: 0, tf: "", op: [], idx: -1 };
+  }
+  function tickFeedback(now, W, ef, stopNow) {
+    const done = OPEN.phase === "done";
+    if (done && !CUE.doneAt) CUE.doneAt = now;
+    // the cue: "Scroll" until the first scroll, "Next: …" from the middle of each hold, "Keep scrolling" when a hold is
+    // left resting short of that for a few seconds. Never in a flight, in the opening or at the last stop
+    if (Math.abs(J.u - CUE.u) > 0.3) { if (CUE.u >= 0 && done) CUE.scrolled = true; CUE.u = J.u; CUE.at = now; }
+    let mode = "";
+    if (done && W.i === W.j && W.i < STOPS.length - 1 && now - CUE.doneAt > 1200) {
+      if (!CUE.scrolled) mode = "start";
+      else if (W.hold >= nextAt(W.i)) mode = "next";
+      else if (now - CUE.at > 4000) mode = "idle";
+    }
+    // hiding keeps the last words, so they fade out as they were
+    const text = mode === "next" ? `Next: ${NEXT_NAMES[STOPS[W.i + 1]]}`
+      : mode === "start" ? (COARSE ? "Swipe up" : "Scroll")
+      : mode === "idle" ? (COARSE ? "Keep swiping" : "Keep scrolling") : CUE.text;
+    if (mode !== CUE.mode) { CUE.mode = mode; cue.classList.toggle("on", !!mode); if (mode) cue.dataset.m = mode; }
+    if (text !== CUE.text) { CUE.text = text; cueText.textContent = text; }
+    const go = mode ? W.i + 1 : -1; // a click goes on to the next stop
+    if (go !== CUE.go) { CUE.go = go; if (go >= 0) cue.dataset.go = String(go); else delete cue.dataset.go; }
+
+    // the rail: the current dot's ring fills through its hold, the line to the next dot through the flight
+    railBtns.forEach((b, k) => {
+      const hp = (W.i === k && W.j === k ? W.hold : W.i === k ? 1 : 0).toFixed(2);
+      const f = (k < W.i ? 1 : k === W.i && W.j !== k ? ef : 0).toFixed(2);
+      const r = RAIL[k];
+      if (hp !== r.hp) { r.hp = hp; b.style.setProperty("--hp", hp); }
+      if (f !== r.f) { r.f = f; b.style.setProperty("--f", f); }
+    });
+
+    // phones: light the ticks passed, and name the stop for a moment on arrival
+    if (stopNow !== HERE.stop) {
+      const first = HERE.stop < 0;
+      HERE.stop = stopNow;
+      ticks.forEach((t, k) => t.classList.toggle("on", k < stopNow));
+      if (!first && done) {
+        here.firstChild.textContent = RAIL_NAMES[STOPS[stopNow]];
+        here.lastChild.textContent = `${stopNow + 1}/${STOPS.length}`;
+        here.classList.add("on");
+        HERE.at = now;
+      }
+    }
+    if (HERE.at && now - HERE.at > 1600) { here.classList.remove("on"); HERE.at = 0; }
+  }
 
   // pixel-dither masks: level k shows k of the 16 cells in each 4x4 block (4px cells, ordered)
   (function makeMasks() {
@@ -796,7 +906,7 @@ export function startShow(root, opts = {}) {
     try { sessionStorage.setItem("tz-opened", "1"); } catch { /* storage off */ }
     gate.classList.remove("on");
     // the show starts so its first drop lands as the boot finishes
-    anchor("heroes", clock(), SONGS.heroes.barT(36) - (OPEN.short ? 0.5 : BOOT / 1000));
+    anchor(LEAD, clock(), SONGS[LEAD].barT(SONGS[LEAD].drops[0]) - (OPEN.short ? 0.5 : BOOT / 1000));
     T.next = null;
     scheduleNext();
     if (withSound) setSound(true);
@@ -931,8 +1041,9 @@ export function startShow(root, opts = {}) {
     // ---- where along the journey (the scroll, eased a touch so wheel steps glide)
     J.u = uFromScroll();
     settle(now, J.u);
-    // the camera trails the scroll by about a quarter of a second, so starts and stops feel cushioned
-    J.us = reduce ? J.u : J.us + (J.u - J.us) * (1 - Math.exp(-dtF / (TOUCH ? 0.12 : 0.24)));
+    // the camera trails the scroll a little, so starts and stops feel cushioned: phones by about a tenth of a second,
+    // desktop less, since Lenis already smooths the wheel (two lags in a row made the stage slow to follow the hand)
+    J.us = reduce ? J.u : J.us + (J.u - J.us) * (1 - Math.exp(-dtF / (TOUCH ? 0.12 : 0.08)));
     if (Math.abs(J.u - J.us) < 0.01) J.us = J.u;
     const W = where(J.us);
     const ef = reduce ? (W.t < 0.5 ? 0 : 1) : 0.5 - 0.5 * Math.cos(Math.PI * W.t); // sine: no sudden speed-up mid-flight
@@ -980,7 +1091,9 @@ export function startShow(root, opts = {}) {
       while (q.length > 1 && q[1][0] <= due) q.shift();
       live = q[0][1];
     }
-    const kick = T.analyser && T.soundOn ? Math.max(gridKick * 0.55, live) : gridKick;
+    // each card change at a phone role stop lands like a kick on the lights
+    const punch = CARDS && !reduce ? 0.9 * Math.exp(-(now - PUNCH.at) / 220) : 0;
+    const kick = Math.max(T.analyser && T.soundOn ? Math.max(gridKick * 0.55, live) : gridKick, punch);
     const pulse = Math.pow(0.5 + 0.5 * Math.cos(TAU * p), 3) * (0.4 + 0.6 * e);
     const sweep = (TAU * beatF) / 8;
     const phrase = Math.floor(bar / 8);
@@ -1010,7 +1123,8 @@ export function startShow(root, opts = {}) {
       });
     }
 
-    // ---- panels: each stop's info resolves from pixels as the camera lands and breaks up as it leaves
+    // ---- panels: each stop's info resolves from pixels as the camera lands and breaks up as it leaves. The BUILDS
+    // stops resolve line by line with the scroll instead (see buildSpan), so each bit of scroll shows a new line
     const intro = OPEN.phase === "done" ? 1 : smooth(0.45, 0.95, bootT);
     panels.forEach((pn, k) => {
       let v = 0;
@@ -1020,12 +1134,23 @@ export function startShow(root, opts = {}) {
       if (k === 0) v *= intro;
       if (OPEN.phase !== "done" && OPEN.phase !== "boot") v = 0;
       const on = v > 0.001;
-      if (on !== pn.on) { pn.on = on; pn.el.classList.toggle("on", on); pn.el.inert = !on; }
+      if (on !== pn.on) {
+        pn.on = on; pn.el.classList.toggle("on", on); pn.el.inert = !on;
+        // the lines this layout shows, in order (phones hide some), read once per arrival
+        if (on && BUILDS.has(pn.id)) pn.seq = pn.items.filter((it) => getComputedStyle(it.n).display !== "none");
+      }
       pn.v = v;
       if (!on) return;
+      // how far the build has got: 0 at the flight's last 40%, 1 at the middle of the hold; -1 when leaving
+      let b = -1;
+      if (pn.seq) {
+        if (W.i === k && W.j === k) b = (0.4 * FLY + W.hold * HOLDS[k]) / buildSpan(k);
+        else if (W.j === k) b = (Math.max(0, W.t - 0.6) * FLY) / buildSpan(k);
+      }
       const n = pn.items.length;
       pn.items.forEach((it, idx) => {
         const g = it.g === "before" ? 1 - smooth(0.3, 0.48, fixT) : it.g === "after" ? smooth(0.46, 0.64, fixT) : it.g === "hub" ? smooth(0.55, 0.9, fixT) : 1;
+        if (b >= 0) { const p = pn.seq.indexOf(it); setLevel(it, p < 0 ? 1 : clamp(b * (pn.seq.length + 0.6) - p)); return; }
         setLevel(it, (v * 1.5 - (idx / Math.max(1, n - 1)) * 0.5) * g);
       });
     });
@@ -1033,17 +1158,44 @@ export function startShow(root, opts = {}) {
 
     setVar("--prog", (clamp(J.us / U_END)).toFixed(4));
 
-    // ---- feature tabs at each role stop: they move on with the song, one every 8 bars, from the first
-    for (const id in TABS) {
+    // ---- feature tabs at each role stop: they move on with the song, one every 8 bars, from the first, once round
+    // and back to the first; then they rest (as they do once you pick one), so the stop stops changing by itself
+    if (!CARDS) for (const id in TABS) {
       const tb = TABS[id];
       if (!panels[STOPS.indexOf(id)].on) { tb.wasOn = false; continue; }
-      if (!tb.wasOn) { tb.wasOn = true; tb.base = Math.floor(bar / 8); selectTab(tb, 0); }
-      const auto = (((Math.floor(bar / 8) - tb.base) % 4) + 4) % 4;
-      const pinned = now < tb.pinUntil;
-      if (!pinned && auto !== tb.idx) selectTab(tb, auto);
-      const prog = pinned ? 0 : (((beatF / 4) % 8) + 8) % 8 / 8;
+      const blk = Math.floor(bar / 8); // counted in changes, not differences: a new song restarts the bar count
+      if (!tb.wasOn) { tb.wasOn = true; tb.user = false; tb.blk = blk; tb.count = 0; selectTab(tb, 0); }
+      else if (blk !== tb.blk) {
+        tb.blk = blk;
+        tb.count++;
+        if (!tb.user && tb.count <= tb.btns.length) selectTab(tb, tb.count % tb.btns.length);
+      }
+      const resting = tb.user || tb.count >= tb.btns.length;
+      const prog = resting ? 0 : (((beatF / 4) % 8) + 8) % 8 / 8;
       tb.btns.forEach((b, k) => { const v2 = `scaleX(${k === tb.idx ? prog.toFixed(3) : 0})`; if (b.lastChild.dataset.v !== v2) { b.lastChild.dataset.v = v2; b.lastChild.style.transform = v2; } });
     }
+
+    // ---- phones: the role stops' feature cards slide with the scroll, both ways; the screenshot follows the card in
+    // view, and the stage answers each change (the camera eases across the scene, the lights punch)
+    if (CARDS) for (const id of ROLE_IDS) {
+      const k = STOPS.indexOf(id), cd = CARDSET[id];
+      const cp = W.i === k && W.j === k ? cardPos(W.hold * HOLDS[k]) : W.i === k ? CARD.n - 1 : 0;
+      CP[id] = cp;
+      if (!panels[k].on || !cd) { if (cd) cd.idx = -1; continue; }
+      if (!cd.step) cd.step = cd.cards[0].offsetWidth + 10; // the card width plus the gap; measured on arrival
+      const tf = `translate3d(${(-cp * cd.step).toFixed(1)}px, 0, 0)`;
+      if (tf !== cd.tf) { cd.tf = tf; cd.track.style.transform = tf; }
+      cd.cards.forEach((el, j) => { const o = (1 - 0.55 * Math.min(1, Math.abs(j - cp))).toFixed(2); if (o !== cd.op[j]) { cd.op[j] = o; el.style.opacity = o; } });
+      const idx = Math.round(cp);
+      if (idx !== cd.idx) {
+        if (cd.idx >= 0) PUNCH.at = now; // a change, not the arrival
+        cd.idx = idx;
+        selectTab(TABS[id], idx);
+        cd.dots.forEach((d, j) => d.classList.toggle("on", j === idx));
+      }
+    }
+
+    tickFeedback(now, W, ef, stopNow);
 
     // ---- camera: each stop's shot; flights pull out towards the wide shot and back in
     const desktop = !L.narrow;
@@ -1054,7 +1206,9 @@ export function startShow(root, opts = {}) {
       const sh = L.shots[id];
       if (!desktop) {
         const zp = clamp(Math.min((rows * 0.46) / sh.fh, (cols * 0.96) / sh.fw), 1.1, 2.4);
-        return { x: sh.x, y: sh.y + (0.2 * rows) / zp, z: zp };
+        // the feature cards walk the camera across the scene, a little closer each card
+        const cpn = CARDS ? CP[id] ?? 0 : 1.5;
+        return { x: sh.x + (cpn - 1.5) * sh.fw * 0.08, y: sh.y + (0.2 * rows) / zp, z: zp * (1 + 0.025 * cpn) };
       }
       const z = Math.max(2.2, rows / sh.fh) * 0.92;
       // desktop: subject right of centre, the info on the left; phones: subject up top, the info below
@@ -1822,6 +1976,7 @@ export function startShow(root, opts = {}) {
     if (TOUCH && innerWidth === VW && Math.abs(innerHeight - VH) < 160) return;
     const u = uFromScroll();
     VH = innerHeight; VW = innerWidth;
+    for (const id in CARDSET) CARDSET[id].step = 0;
     layoutJourney(); buildLayout(); measureHung();
     scrollTo(0, scrollFromU(u)); // stay at the same point of the show
   });
