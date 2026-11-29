@@ -237,22 +237,30 @@ html.tz-opening:has(.tz.tz-touch) { overflow: visible; touch-action: none; }
   .tz .tabs button { flex: none; min-height: 36px; font-size: 12.5px; white-space: nowrap; }
   .tz .role .go { margin-top: 10px; }
 }
-/* phones: the feature cards, slid across by the scroll while the stop stays locked (show.js) */
-.tz .cards { display: none; }
-@media (max-width: 900px) {
+/* phones: the four roles are one stop, a row of cards swiped sideways (show.js ROLE moves each role section across).
+   Each card leaves room at the right for a peek of the next; the features cycle in the screenshot's caption (no tabs);
+   a tap on the screenshot moves on to the next feature. Same breakpoint as show.js's CARDS (innerWidth < 900) */
+.tz .rdots { display: none; }
+@media (max-width: 899.98px) {
   .tz .role .tabs { display: none; }
+  .tz.tz-touch .stop.role { will-change: transform, opacity; }
+  .tz .role .info { right: calc(var(--gutter) + 26px); bottom: 108px; }
+  .tz .shot { cursor: pointer; }
   .tz .shot .imgs { height: min(19vh, 175px); }
-  .tz .cards { display: block; margin: 12px calc(-1 * var(--gutter)) 0 0; overflow: hidden; }
-  .tz .cards .track { display: flex; gap: 10px; will-change: transform; }
-  .tz .cards .card { flex: 0 0 84%; padding: 10px 14px 12px; border-radius: 16px; background: rgba(14, 12, 13, 0.8); box-shadow: inset 0 0 0 1px rgba(var(--c), 0.45), 0 0 14px rgba(var(--c), 0.16); cursor: pointer; will-change: opacity; }
-  .tz .cards .card .lab { font-size: 10.5px; }
-  .tz .cards .card .led { width: 6px; height: 6px; }
-  .tz .cards .card b { display: block; margin-top: 4px; font: 700 15.5px/1.2 var(--font); color: #fff; }
-  .tz .cards .card span { display: block; margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--ink-soft); }
-  .tz .cards .dots { display: flex; gap: 6px; margin-top: 9px; }
-  .tz .cards .dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); transition: width 0.25s var(--ease), background-color 0.25s; }
-  .tz .cards .dots i.on { width: 18px; background: rgb(var(--c)); }
+  .tz .shot .cap { padding: 8px 12px 10px; min-height: 0; font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .tz .shot .cap b { font-size: 13.5px; }
+  /* the role dots: one per role; the one in view widens into a pill with its name */
+  .tz .rdots { position: fixed; left: 50%; bottom: 74px; z-index: 16; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(14, 12, 13, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); opacity: 0; transform: translate(-50%, 6px); pointer-events: none; transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); }
+  .tz .rdots.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .tz .rdots button { display: flex; align-items: center; gap: 6px; min-width: 28px; height: 28px; padding: 0 10px; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: rgb(var(--c)); font: 700 11px var(--body); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: background-color 0.3s; }
+  .tz .rdots button i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); transition: background-color 0.3s, box-shadow 0.3s; }
+  .tz .rdots button span { display: none; }
+  .tz .rdots button[aria-current="true"] { background: rgba(var(--c), 0.14); box-shadow: inset 0 0 0 1px rgba(var(--c), 0.45); }
+  .tz .rdots button[aria-current="true"] i { background: rgb(var(--c)); box-shadow: 0 0 6px rgb(var(--c)); }
+  .tz .rdots button[aria-current="true"] span { display: inline; }
 }
+.tz.tz-touch .rdots { will-change: opacity, transform; }
+html.tz-opening .tz .rdots { visibility: hidden; }
 /* ---------- after the set ---------- */
 .tz .after { position: relative; z-index: 2; padding: 12vh var(--gutter) 140px; display: grid; gap: 16vh; }
 .tz .after h2 { font: 800 clamp(2.2rem, 1.5rem + 3vw, 4rem)/1 var(--font); }

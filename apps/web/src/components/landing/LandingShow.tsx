@@ -24,9 +24,8 @@ import footer from "@/content/landing/footer.json";
 import privacy from "@/content/landing/privacy.json";
 import navlinks from "@/content/landing/navlinks.json";
 
-// the stops, in camera order (show.js uses the same order)
-const STOPS = ["hero", "problem", "audience", "organiser", "vendor", "freelancer", "attendee", "outro"];
-const go = (stop: string) => STOPS.indexOf(stop);
+// in-page links name the section they go to (data-go); show.js glides the camera there. The sections are in camera
+// order: hero, problem, audience, the four roles, outro (show.js has the same list)
 
 // brand colours by role: light tint for text and lights, darker fill for buttons with white text
 const TINT: Record<string, string> = { org: "var(--org)", ven: "var(--ven)", att: "var(--att)", fre: "var(--fre)" };
@@ -94,13 +93,13 @@ export default function LandingShow() {
       </div>
 
       <header className="nav">
-        <a className="logo" href="#main" data-go={0} aria-label="Tezera, back to the top">{site.wordmark}</a>
+        <a className="logo" href="#main" data-go="hero" aria-label="Tezera, back to the top">{site.wordmark}</a>
         <nav aria-label="Sections">
           <ul>
             {navlinks.links.map((l) => (
               <li key={l.name}>
                 {"stop" in l && l.stop
-                  ? <a className="l" href={`#${l.stop}`} data-go={go(l.stop)}>{l.name}</a>
+                  ? <a className="l" href={`#${l.stop}`} data-go={l.stop}>{l.name}</a>
                   : <a className="l" href={"href" in l ? l.href : "#main"}>{l.name}</a>}
               </li>
             ))}
@@ -121,7 +120,7 @@ export default function LandingShow() {
               <p className="value">{hero.value}</p>
               <div className="cta">
                 <Link className="btn solid" href={hero.primary.href}>{hero.primary.label}<Chip>{ARROW}</Chip></Link>
-                <a className="btn ghost down" href="#problem" data-go={go("problem")}>{hero.secondary.label}<Chip>{DOWN}</Chip></a>
+                <a className="btn ghost down" href="#problem" data-go="problem">{hero.secondary.label}<Chip>{DOWN}</Chip></a>
               </div>
               <div className="ticker" aria-hidden="true">
                 <div>
@@ -189,7 +188,7 @@ export default function LandingShow() {
             </div>
             <div className="roles">
               {audience.cards.map((c) => (
-                <button key={c.label} className="panel px live" style={css({ "--c": TINT[c.role] })} data-go={go(c.stop)} type="button">
+                <button key={c.label} className="panel px live" style={css({ "--c": TINT[c.role] })} data-go={c.stop} type="button">
                   <p className="lab"><i className="led" />{c.label}</p>
                   <b>{c.line}</b>
                   <em>{c.cta} →</em>
@@ -210,7 +209,7 @@ export default function LandingShow() {
                 <h2 className="rname px" id={`${id}-title`}>{content.name}</h2>
                 <p className="tagline px">{content.heading}</p>
                 <p className="sub px">{content.subheading}</p>
-                <div className="screen shot px">
+                <div className="screen shot px live">
                   <div className="face">
                     <div className="imgs">
                       {/* plain img: the stage swaps these sources as the tabs change */}
@@ -229,19 +228,6 @@ export default function LandingShow() {
                       <i className="led" />{c.title}<span className="bar" />
                     </button>
                   ))}
-                </div>
-                {/* phones: the same features as cards the scroll slides across (show.js); the tabs above are hidden there */}
-                <div className="cards px live" role="group" aria-label={`${content.name} features`}>
-                  <div className="track">
-                    {content.cards.map((c, i) => (
-                      <div key={c.title} className="card" data-card={i}>
-                        <p className="lab"><i className="led" />{`${i + 1} of ${content.cards.length}`}</p>
-                        <b>{c.title}</b>
-                        <span>{c.point}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="dots" aria-hidden="true">{content.cards.map((c, i) => <i key={c.title} className={i === 0 ? "on" : undefined} />)}</div>
                 </div>
                 <Link className="btn solid sm go px live" href={content.signup}>{content.signupLabel}<Chip>{ARROW}</Chip></Link>
               </div>
@@ -298,7 +284,7 @@ export default function LandingShow() {
             <div>
               <h3>{footer.explore.title}</h3>
               {footer.explore.links.map((l) => ("stop" in l && l.stop
-                ? <a key={l.label} href={`#${l.stop}`} data-go={go(l.stop)}>{l.label}</a>
+                ? <a key={l.label} href={`#${l.stop}`} data-go={l.stop}>{l.label}</a>
                 : <a key={l.label} href={"href" in l ? l.href : "#main"}>{l.label}</a>))}
               <button className="linkish" type="button" data-open="privacy">{footer.privacyLabel}</button>
             </div>
@@ -325,6 +311,14 @@ export default function LandingShow() {
       <div className="prog" aria-hidden="true"><i /></div>
       {/* phones: the stop's name, for a moment on arrival */}
       <p className="here" aria-hidden="true"><b /><span /></p>
+      {/* phones: the roles stop is a row of four role cards swiped sideways; these dots show which is in view and pick one */}
+      <div className="rdots" role="group" aria-label="Roles">
+        {ROLES.map(({ id, content, tint }, i) => (
+          <button key={id} type="button" data-role={i} aria-current={i === 0} style={css({ "--c": TINT[tint] })}>
+            <i aria-hidden="true" /><span>{content.name}</span>
+          </button>
+        ))}
+      </div>
       {/* the scroll cue: "Scroll" at first, "Next: …" late in each stop (show.js); a click goes on to the next stop.
           Hidden from screen readers and the tab order: the nav and the rail already do that job for them */}
       <button className="cue" type="button" tabIndex={-1} aria-hidden="true">

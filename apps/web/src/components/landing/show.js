@@ -364,36 +364,36 @@ export function startShow(root, opts = {}) {
   // the journey: stops along one scroll runway. Each stop holds the camera for its HOLDS entry (in vh of scroll),
   // then the camera flies to the next one over FLY, pulling out to a wide shot on the way.
   // ============================================================================================
-  const STOPS = ["hero", "problem", "audience", "organiser", "vendor", "freelancer", "attendee", "outro"];
+  // the page's sections, in camera order (LandingShow has the same order; links name the section they go to)
+  const SECTIONS = ["hero", "problem", "audience", "organiser", "vendor", "freelancer", "attendee", "outro"];
+  const ROLE_IDS = ["organiser", "vendor", "freelancer", "attendee"];
+  // phones: the four roles are one stop ("roles"), a row of cards swiped sideways (see ROLE); the scroll goes past it
+  const CARDS = innerWidth < 900;
+  const STOPS = CARDS ? ["hero", "problem", "audience", "roles", "outro"] : SECTIONS;
+  const RK = STOPS.indexOf("roles"); // -1 off phones
   // touch screens get shorter holds and flights: every swipe should visibly move the show on
   const TOUCH = matchMedia("(pointer: coarse)").matches || innerWidth < 900;
   const FLY = TOUCH ? 75 : 110;
   // holds are short, so scrolling never goes long without the screen changing; the problem stop keeps a longer one,
-  // which its notes fill as they arrive
-  // phones: each role stop locks in place while the scroll slides its four feature cards across (see CARDSET): after
-  // the stop is built, card 0 rests CARD.land vh into the hold, and each further card takes CARD.step vh of scroll
-  const CARDS = innerWidth < 900;
-  const ROLE_IDS = ["organiser", "vendor", "freelancer", "attendee"];
+  // which its notes fill as they arrive. The roles stop holds long enough to swipe through its cards; scrolling on
+  // while it's held scrolls the LED wall behind it, so the scroll still visibly does something
   const BASE_HOLD = TOUCH ? 45 : 50;
-  const CARD = { land: 0.5 * 45 + 6, step: 40, n: 4 };
-  const isCardStop = (id) => CARDS && ROLE_IDS.includes(id);
-  const HOLDS = STOPS.map((id) => (id === "problem" ? (TOUCH ? 85 : 110) : isCardStop(id) ? CARD.land + (CARD.n - 1) * CARD.step + 16 : BASE_HOLD));
+  const ROLES_LAND = 0.5 * BASE_HOLD + 6; // where a glide to the roles stop rests: just after its build finishes
+  const HOLDS = STOPS.map((id) => (id === "problem" ? (TOUCH ? 85 : 110) : id === "roles" ? 100 : BASE_HOLD));
   // the "who" and role stops are built by the scroll, one line after another, from late in the flight in to the middle
   // of the hold (where the rail, the nav and the settle glide land, so those always arrive on a finished stop)
-  const BUILDS = new Set(["audience", "organiser", "vendor", "freelancer", "attendee"]);
-  const buildSpan = (k) => 0.4 * FLY + 0.5 * (isCardStop(STOPS[k]) ? BASE_HOLD : HOLDS[k]);
-  // which card is in view at a card stop, from how far into its hold the scroll is (vh)
-  const cardPos = (hv) => clamp((hv - CARD.land) / CARD.step, 0, CARD.n - 1);
+  const BUILDS = new Set(["audience", "roles", "organiser", "vendor", "freelancer", "attendee"]);
+  const buildSpan = (k) => 0.4 * FLY + 0.5 * (k === RK ? BASE_HOLD : HOLDS[k]);
   // wording and icon of the scroll cue: a finger or a mouse (a narrow desktop window still has a mouse)
   const COARSE = matchMedia("(pointer: coarse)").matches;
   const STARTS = HOLDS.map((_, i) => HOLDS.slice(0, i).reduce((a, h) => a + h + FLY, 0));
   const U_END = STARTS[STOPS.length - 1] + HOLDS[STOPS.length - 1]; // the end of the last hold, in vh
   const holdCentre = (i) => STARTS[i] + HOLDS[i] / 2;
-  // where a glide to a stop lands (the rail, the nav, the settle): the middle of its hold, or a card stop's first card
-  // (its last when coming back up to it from below)
-  const landU = (i, back = false) => (isCardStop(STOPS[i]) ? STARTS[i] + CARD.land + (back ? (CARD.n - 1) * CARD.step : 0) : holdCentre(i));
-  // the cue's "Next: ..." shows from this far through a hold: halfway, or once a card stop's last card is in view
-  const nextAt = (i) => (isCardStop(STOPS[i]) ? (CARD.land + (CARD.n - 1) * CARD.step - 0.5) / HOLDS[i] : 0.5);
+  // where a glide to a stop lands (the rail, the nav, the settle): the middle of its hold; the roles stop just after
+  // its build (near the end of its hold when coming back up to it from below)
+  const landU = (i, back = false) => (i === RK ? STARTS[i] + (back ? HOLDS[i] - 20 : ROLES_LAND) : holdCentre(i));
+  // the cue's "Next: ..." shows from halfway through a hold
+  const nextAt = () => 0.5;
   const PK = STOPS.indexOf("problem");
   const SEC = { // light tint, button fill
     hero: [[239, 143, 127], [192, 80, 63]], problem: [[239, 143, 127], [192, 80, 63]], audience: [[239, 143, 127], [192, 80, 63]],
@@ -404,16 +404,23 @@ export function startShow(root, opts = {}) {
   const VARS = {};
   // phones: the lamp colour reaches the page (text glows, panels, screens) at most ~10 times a second; every change
   // re-rasters those, and colour fades last seconds, so the steps don't show. The LED wall still gets it every frame.
-  let lampAt = 0;
+  // The section colours (--sec, --sec-fill) get the same treatment: they fade in flights and in the roles stop's
+  // swipes, and a change on every frame re-rasters every glow that uses them (most of a swipe's long frames)
+  const STEPPED = TOUCH ? ["--lamp", "--sec", "--sec-fill"] : [];
+  const varAt = {};
   function setVar(k, v) {
-    if (TOUCH && k === "--lamp" && VARS[k] !== undefined) { const t = performance.now(); if (t - lampAt < 100) return; lampAt = t; }
+    if (STEPPED.includes(k) && VARS[k] !== undefined && VARS[k] !== v) { const t = performance.now(); if (t - (varAt[k] || 0) < 100) return; varAt[k] = t; }
     VARS[k] = v;
   }
   const journeyEl = root.querySelector("#journey");
-  const panels = STOPS.map((id) => {
+  // one panel per section; k is its stop on the journey (on phones the four role sections share the roles stop, and
+  // r is each one's place in its row of cards)
+  const panels = SECTIONS.map((id) => {
     const el = root.querySelector(`[data-stop="${id}"]`);
-    return { id, el, items: [...el.querySelectorAll(".px")].map((n) => ({ n, lvl: -1, g: n.closest("[data-g]")?.dataset.g })), on: false, v: 0 };
+    const r = CARDS ? ROLE_IDS.indexOf(id) : -1;
+    return { id, el, k: r >= 0 ? RK : STOPS.indexOf(id), r, items: [...el.querySelectorAll(".px")].map((n) => ({ n, lvl: -1, g: n.closest("[data-g]")?.dataset.g })), on: false, v: 0, tf: "", op: "" };
   });
+  const panelOf = (id) => panels.find((q) => q.id === id);
   const POOLS = [...root.querySelectorAll("[data-pool]")].map((el) => ({ el, pn: null }));
 
   // Per-frame values are written only where they're used, so a change restyles a few elements instead of the
@@ -437,10 +444,14 @@ export function startShow(root, opts = {}) {
   panels.forEach((p) => target(p.el, ["--sec", "--sec-fill"]));
   target(afterEl, ["--sec", "--sec-fill"]);
   target(root.querySelector(".prog"), ["--prog"]);
+  // phones: each role card keeps its own section colours (the values the page has while that card is picked), so a
+  // swipe never re-rasters the glows of the cards sliding past
+  const OWN = panels.map((p) => (p.r >= 0 ? { "--sec": SEC[p.id][0].join(", "), "--sec-fill": SEC[p.id][1].join(", "), "--lamp": SEC[p.id][0].join(", ") } : null));
   function flushVars(afterIn) {
     for (const t of VT) {
       if (t.g === "after" ? !afterIn : t.g >= 0 && !panels[t.g].on) continue;
-      for (const k of t.keys) { const v = VARS[k]; if (v !== undefined && t.last[k] !== v) { t.last[k] = v; t.el.style.setProperty(k, v); } }
+      const own = t.g >= 0 ? OWN[t.g] : null;
+      for (const k of t.keys) { const v = own?.[k] ?? VARS[k]; if (v !== undefined && t.last[k] !== v) { t.last[k] = v; t.el.style.setProperty(k, v); } }
     }
   }
   const J = { u: 0, us: 0 };
@@ -468,8 +479,12 @@ export function startShow(root, opts = {}) {
       lenis.scrollTo(top, { duration: Math.min(3.2, 1.2 + dist * 0.18), easing: (x) => 0.5 - 0.5 * Math.cos(Math.PI * x), onComplete: onDone });
     } else { scrollTo({ top, behavior: reduce ? "auto" : "smooth" }); onDone?.(); }
   }
-  function goTo(idx) {
-    glideTo(scrollFromU(landU(clamp(idx, 0, STOPS.length - 1))));
+  // a link names a section: glide to its stop (on phones a role picks its card too: slid to while the roles stop is
+  // on screen, set straight away when the glide still has to fly there)
+  function goTo(id) {
+    if (CARDS && ROLE_IDS.includes(id)) { pickRole(ROLE_IDS.indexOf(id), !panelOf(id).on); id = "roles"; }
+    const k = STOPS.indexOf(id);
+    if (k >= 0) glideTo(scrollFromU(landU(k)));
   }
   // in-page links to the sections after the show (Team, Contact) glide there too: a jump would land on them while
   // the camera, still racing through the stops behind, drew those stops under them
@@ -497,15 +512,7 @@ export function startShow(root, opts = {}) {
     const lz = getLenis();
     if (lz && lz.isScrolling === "smooth") return;
     const W = where(u);
-    if (W.i === W.j) {
-      // a card stop resting between two cards slides on to one: the next in the direction of travel, once nudged
-      if (!isCardStop(STOPS[W.i])) return;
-      const cp = cardPos(W.hold * HOLDS[W.i]);
-      if (Math.abs(cp - Math.round(cp)) < 0.02) return;
-      const to = clamp(SNAP.dir > 0 ? Math.ceil(cp - 0.15) : Math.floor(cp + 0.15), 0, CARD.n - 1);
-      snapTo(now, scrollFromU(STARTS[W.i] + CARD.land + to * CARD.step), 0.3, 0.5);
-      return;
-    }
+    if (W.i === W.j) return;
     snapTo(now, scrollFromU(SNAP.dir > 0 ? landU(W.j) : landU(W.i, true)), 0.45, 1.1);
   }
   function snapTo(now, top, d0, dMax) {
@@ -515,16 +522,57 @@ export function startShow(root, opts = {}) {
     if (lz) lz.scrollTo(top, { duration: dur, easing: (x) => 1 - Math.pow(1 - x, 3) });
     else scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
   }
-  // nav, rail and role buttons jump to a stop; [data-open] opens a dialog
-  on(document, "click", (ev) => {
-    const cdEl = ev.target.closest("[data-card]");
-    if (cdEl) {
-      const k = STOPS.indexOf(cdEl.closest(".stop").dataset.stop);
-      if (isCardStop(STOPS[k])) snapTo(performance.now(), scrollFromU(STARTS[k] + CARD.land + +cdEl.dataset.card * CARD.step), 0.35, 0.7);
+  // ---- phones: the roles stop's row of cards. A sideways swipe (or a role dot) picks a card: the row slides to it and
+  // the camera pans across the scene to that role, both in one eased move. pos is where the row is (0..3, eased),
+  // off a brief extra shift (the bounce at either end, the nudge on arrival) that moves the row but not the camera
+  const ROLE = { idx: 0, pos: 0, from: 0, at: -1e9, dur: 650, off: 0, fx: null, step: 0, nudged: false };
+  const PUNCH = { at: -1e9 };
+  const WS = { u: 0, v: 0 }; // the scroll under the roles stop's wall bands: last place, and how fast (0..1)
+  const rdots = root.querySelector(".rdots");
+  const rdotBtns = rdots ? [...rdots.querySelectorAll("button")] : [];
+  function pickRole(i, instant = false) {
+    const now = performance.now();
+    if (i < 0 || i > ROLE_IDS.length - 1) { // past either end: bounce, stay
+      if (!reduce) ROLE.fx = { at: now, dur: 480, amp: (i < 0 ? -1 : 1) * 0.09 }; // a little way after the finger, then back
       return;
     }
+    if (i === ROLE.idx) return;
+    if (instant || reduce) { ROLE.idx = ROLE.pos = ROLE.from = i; ROLE.at = -1e9; return; }
+    ROLE.from = ROLE.pos; ROLE.idx = i; ROLE.at = now;
+    PUNCH.at = now;
+  }
+  function tickRoles(now) {
+    const t = clamp((now - ROLE.at) / ROLE.dur);
+    ROLE.pos = ROLE.from + (ROLE.idx - ROLE.from) * easeInOut(t);
+    ROLE.off = 0;
+    if (ROLE.fx) {
+      const f = (now - ROLE.fx.at) / ROLE.fx.dur;
+      if (f >= 1) ROLE.fx = null;
+      else if (f > 0) ROLE.off = ROLE.fx.amp * Math.sin(Math.PI * Math.min(1, f * 1.6)) * (1 - f);
+    }
+  }
+  // the swipe: decided as soon as the finger has clearly moved sideways (not on lifting it), once per touch
+  const SW = { x: 0, y: 0, done: true };
+  if (CARDS) {
+    on(window, "touchstart", (ev) => { const t0 = ev.touches[0]; SW.x = t0.clientX; SW.y = t0.clientY; SW.done = ev.touches.length > 1; }, { passive: true });
+    on(window, "touchmove", (ev) => {
+      if (SW.done || lastStop !== RK || OPEN.phase !== "done") return;
+      const t0 = ev.touches[0], dx = t0.clientX - SW.x, dy = t0.clientY - SW.y;
+      if (Math.abs(dy) > 60) { SW.done = true; return; } // a scroll, not a swipe
+      if (Math.abs(dx) < 34 || Math.abs(dx) < 1.4 * Math.abs(dy)) return;
+      SW.done = true;
+      pickRole(ROLE.idx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  }
+  // nav, rail and role buttons jump to a stop; [data-open] opens a dialog
+  on(document, "click", (ev) => {
+    const rd = ev.target.closest("[data-role]");
+    if (rd) { pickRole(+rd.dataset.role); return; }
+    // phones: a tap on a role's screenshot moves on to its next feature, and keeps it
+    const shot = CARDS && ev.target.closest(".role .shot");
+    if (shot) { const tb = TABS[shot.closest(".stop").dataset.stop]; selectTab(tb, (tb.idx + 1) % tb.btns.length); tb.user = true; return; }
     const a = ev.target.closest("[data-go]");
-    if (a) { ev.preventDefault(); goTo(+a.dataset.go); return; }
+    if (a) { ev.preventDefault(); goTo(a.dataset.go); return; }
     const h = ev.target.closest('a[href^="#"]');
     const sec = h && h.getAttribute("href").length > 1 && !h.classList.contains("skip-link") ? afterEl.querySelector(h.getAttribute("href")) : null;
     if (sec) {
@@ -547,32 +595,24 @@ export function startShow(root, opts = {}) {
     }
   }
   const rail = root.querySelector(".rail");
-  const RAIL_NAMES = { hero: "Home", problem: "Why Tezera", audience: "Who it's for", organiser: "Organisers", vendor: "Vendors", freelancer: "Freelancers", attendee: "Attendees", outro: "After the show" };
+  const RAIL_NAMES = { hero: "Home", problem: "Why Tezera", audience: "Who it's for", roles: "Roles", organiser: "Organisers", vendor: "Vendors", freelancer: "Freelancers", attendee: "Attendees", outro: "After the show" };
   POOLS.forEach((p) => { const st = p.el.closest(".stop"); p.pn = st ? panels.find((q) => q.el === st) : null; });
-  rail.innerHTML = STOPS.map((id, i) => `<button type="button" data-go="${i}" aria-label="${RAIL_NAMES[id]}" title="${RAIL_NAMES[id]}"></button>`).join("");
+  // the rail's roles dot goes to the first role
+  rail.innerHTML = STOPS.map((id) => `<button type="button" data-go="${id === "roles" ? ROLE_IDS[0] : id}" aria-label="${RAIL_NAMES[id]}" title="${RAIL_NAMES[id]}"></button>`).join("");
 
   // ---- scroll feedback, so it's always clear the page scrolls, where you are and what's next
   const railBtns = [...rail.children];
   const RAIL = railBtns.map(() => ({ hp: "", f: "" }));
   const cue = root.querySelector(".cue");
   const cueText = cue.querySelector(".t");
-  const CUE = { u: -1, at: 0, scrolled: false, mode: "", text: cueText.textContent, go: -1, doneAt: 0 };
-  const NEXT_NAMES = { ...RAIL_NAMES, outro: "Why we're building it" };
+  const CUE = { u: -1, at: 0, scrolled: false, mode: "", text: cueText.textContent, go: "", doneAt: 0 };
+  const NEXT_NAMES = { ...RAIL_NAMES, roles: "Pick your role", outro: "Why we're building it" };
   // the phone progress bar gets a tick where each stop begins
   const progEl = root.querySelector(".prog");
   progEl.insertAdjacentHTML("beforeend", STOPS.slice(1).map((_, i) => `<b style="left:${((STARTS[i + 1] / U_END) * 100).toFixed(2)}%"></b>`).join(""));
   const ticks = [...progEl.querySelectorAll("b")];
   const here = root.querySelector(".here");
-  const HERE = { stop: -1, at: 0 };
-  // phones: each role stop's feature cards. The track slides; the card in view sets the screenshot, the camera's place
-  // (CP) and a punch of light on each change (PUNCH)
-  const CP = {};
-  const PUNCH = { at: -1e9 };
-  const CARDSET = {};
-  for (const id of ROLE_IDS) {
-    const el = root.querySelector(`[data-stop="${id}"] .cards`);
-    if (el) CARDSET[id] = { track: el.querySelector(".track"), cards: [...el.querySelectorAll(".card")], dots: [...el.querySelectorAll(".dots i")], step: 0, tf: "", op: [], idx: -1 };
-  }
+  const HERE = { stop: -1, key: "", at: 0 };
   function tickFeedback(now, W, ef, stopNow) {
     const done = OPEN.phase === "done";
     if (done && !CUE.doneAt) CUE.doneAt = now;
@@ -591,8 +631,8 @@ export function startShow(root, opts = {}) {
       : mode === "idle" ? (COARSE ? "Keep swiping" : "Keep scrolling") : CUE.text;
     if (mode !== CUE.mode) { CUE.mode = mode; cue.classList.toggle("on", !!mode); if (mode) cue.dataset.m = mode; }
     if (text !== CUE.text) { CUE.text = text; cueText.textContent = text; }
-    const go = mode ? W.i + 1 : -1; // a click goes on to the next stop
-    if (go !== CUE.go) { CUE.go = go; if (go >= 0) cue.dataset.go = String(go); else delete cue.dataset.go; }
+    const go = !mode ? "" : STOPS[W.i + 1] === "roles" ? ROLE_IDS[ROLE.idx] : STOPS[W.i + 1]; // a click goes on to the next stop
+    if (go !== CUE.go) { CUE.go = go; if (go) cue.dataset.go = go; else delete cue.dataset.go; }
 
     // the rail: the current dot's ring fills through its hold, the line to the next dot through the flight
     railBtns.forEach((b, k) => {
@@ -603,14 +643,17 @@ export function startShow(root, opts = {}) {
       if (f !== r.f) { r.f = f; b.style.setProperty("--f", f); }
     });
 
-    // phones: light the ticks passed, and name the stop for a moment on arrival
-    if (stopNow !== HERE.stop) {
-      const first = HERE.stop < 0;
-      HERE.stop = stopNow;
-      ticks.forEach((t, k) => t.classList.toggle("on", k < stopNow));
+    // phones: light the ticks passed, and name the stop for a moment on arrival (at the roles stop, the role: on
+    // arrival and after each swipe)
+    if (stopNow !== HERE.stop) { HERE.stop = stopNow; ticks.forEach((t, k) => t.classList.toggle("on", k < stopNow)); }
+    const key = stopNow === RK ? `r${ROLE.idx}` : String(stopNow);
+    if (key !== HERE.key) {
+      const first = !HERE.key;
+      HERE.key = key;
       if (!first && done) {
-        here.firstChild.textContent = RAIL_NAMES[STOPS[stopNow]];
-        here.lastChild.textContent = `${stopNow + 1}/${STOPS.length}`;
+        const role = stopNow === RK;
+        here.firstChild.textContent = RAIL_NAMES[role ? ROLE_IDS[ROLE.idx] : STOPS[stopNow]];
+        here.lastChild.textContent = role ? `${ROLE.idx + 1}/${ROLE_IDS.length}` : `${stopNow + 1}/${STOPS.length}`;
         here.classList.add("on");
         HERE.at = now;
       }
@@ -979,7 +1022,7 @@ export function startShow(root, opts = {}) {
   let powerStart = Infinity;
   const MERGE = { v: 0, to: 0 }, MERGE_S = 1.5; // the problem stop's notes-into-Tezera merge, 0..1, and its length in s
   const bassState = { v: 0 };
-  let lastStop = -1;
+  let lastStop = -1, lastCur = "";
 
   // everything the frame needs to measure, read before any style is written (no forced layouts mid-frame)
   // phones: the role screenshots; the wall draws their glow (see "screen glows" in the frame)
@@ -1050,13 +1093,25 @@ export function startShow(root, opts = {}) {
 
     // stop weights: 1 while held, shared across a flight
     const w = {};
-    STOPS.forEach((id) => (w[id] = 0));
+    for (const id of SECTIONS) w[id] = 0;
+    w.roles = 0;
     w[STOPS[W.i]] += 1 - ef;
     if (W.j !== W.i) w[STOPS[W.j]] += ef;
+    // phones: the roles stop's weight goes to the roles either side of where its row of cards is, so the lights, the
+    // colours and the camera all move with the swipe
+    if (CARDS) {
+      tickRoles(now);
+      ROLE_IDS.forEach((id, r) => (w[id] = w.roles * Math.max(0, 1 - Math.abs(r - ROLE.pos))));
+    }
     const stopNow = W.t < 0.5 ? W.i : W.j;
-    if (stopNow !== lastStop) {
-      lastStop = stopNow;
-      root.querySelectorAll(".rail button, .nav a.l[data-go]").forEach((b) => b.setAttribute("aria-current", String(+b.dataset.go === stopNow)));
+    // the section that's current, for aria-current (on phones, the role picked at the roles stop)
+    const curId = stopNow === RK ? ROLE_IDS[ROLE.idx] : STOPS[stopNow];
+    if (stopNow !== lastStop || curId !== lastCur) {
+      lastStop = stopNow; lastCur = curId;
+      const railGo = stopNow === RK ? ROLE_IDS[0] : curId;
+      root.querySelectorAll(".rail button").forEach((b) => b.setAttribute("aria-current", String(b.dataset.go === railGo)));
+      root.querySelectorAll(".nav a.l[data-go]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.go === curId)));
+      rdotBtns.forEach((b, r) => b.setAttribute("aria-current", String(r === ROLE.idx)));
     }
     // how far through a stop's hold: 0 on arrival, 1 when leaving
     const holdOf = (k) => (W.i === k && W.j === k ? W.hold : W.j === k ? 0 : W.i === k ? 1 : 0);
@@ -1091,7 +1146,7 @@ export function startShow(root, opts = {}) {
       while (q.length > 1 && q[1][0] <= due) q.shift();
       live = q[0][1];
     }
-    // each card change at a phone role stop lands like a kick on the lights
+    // each swipe to another role at the phone roles stop lands like a kick on the lights
     const punch = CARDS && !reduce ? 0.9 * Math.exp(-(now - PUNCH.at) / 220) : 0;
     const kick = Math.max(T.analyser && T.soundOn ? Math.max(gridKick * 0.55, live) : gridKick, punch);
     const pulse = Math.pow(0.5 + 0.5 * Math.cos(TAU * p), 3) * (0.4 + 0.6 * e);
@@ -1126,13 +1181,32 @@ export function startShow(root, opts = {}) {
     // ---- panels: each stop's info resolves from pixels as the camera lands and breaks up as it leaves. The BUILDS
     // stops resolve line by line with the scroll instead (see buildSpan), so each bit of scroll shows a new line
     const intro = OPEN.phase === "done" ? 1 : smooth(0.45, 0.95, bootT);
-    panels.forEach((pn, k) => {
+    // phones: the roles row. Each role card sits a card's width (plus a gap) from the next; the one picked fills the
+    // screen bar a peek of the next at the edge. Cards beyond the neighbours aren't shown at all
+    const rowAt = ROLE.pos + ROLE.off;
+    if (CARDS && !ROLE.step) {
+      const info = panelOf(ROLE_IDS[0]).el.querySelector(".info");
+      if (info && info.offsetWidth) ROLE.step = info.offsetWidth + 12; // read once per layout
+    }
+    panels.forEach((pn) => {
+      const k = pn.k;
       let v = 0;
       if (W.i === k && W.j === k) v = 1;
       else if (W.i === k) v = 1 - smooth(0, 0.38, W.t);
       else if (W.j === k) v = smooth(0.6, 1, W.t);
       if (k === 0) v *= intro;
       if (OPEN.phase !== "done" && OPEN.phase !== "boot") v = 0;
+      if (pn.r >= 0) {
+        const d = pn.r - rowAt;
+        if (Math.abs(d) > 1.02) v = 0;
+        else {
+          const tf = `translate3d(${(d * ROLE.step).toFixed(1)}px, 0, 0)`;
+          if (tf !== pn.tf) { pn.tf = tf; pn.el.style.transform = tf; }
+          const op = (1 - 0.5 * Math.min(1, Math.abs(d))).toFixed(2);
+          if (op !== pn.op) { pn.op = op; pn.el.style.opacity = op; }
+          v *= +op;
+        }
+      }
       const on = v > 0.001;
       if (on !== pn.on) {
         pn.on = on; pn.el.classList.toggle("on", on); pn.el.inert = !on;
@@ -1159,11 +1233,13 @@ export function startShow(root, opts = {}) {
     setVar("--prog", (clamp(J.us / U_END)).toFixed(4));
 
     // ---- feature tabs at each role stop: they move on with the song, one every 8 bars, from the first, once round
-    // and back to the first; then they rest (as they do once you pick one), so the stop stops changing by itself
-    if (!CARDS) for (const id in TABS) {
+    // and back to the first; then they rest (as they do once you pick one), so the stop stops changing by itself.
+    // Phones: only the role card picked, every 2 bars (a phone shows one feature at a time, with no tabs to read)
+    const tabBars = CARDS ? 2 : 8;
+    for (const id in TABS) {
       const tb = TABS[id];
-      if (!panels[STOPS.indexOf(id)].on) { tb.wasOn = false; continue; }
-      const blk = Math.floor(bar / 8); // counted in changes, not differences: a new song restarts the bar count
+      if (!panelOf(id).on || (CARDS && ROLE_IDS[ROLE.idx] !== id)) { tb.wasOn = false; continue; }
+      const blk = Math.floor(bar / tabBars); // counted in changes, not differences: a new song restarts the bar count
       if (!tb.wasOn) { tb.wasOn = true; tb.user = false; tb.blk = blk; tb.count = 0; selectTab(tb, 0); }
       else if (blk !== tb.blk) {
         tb.blk = blk;
@@ -1171,27 +1247,20 @@ export function startShow(root, opts = {}) {
         if (!tb.user && tb.count <= tb.btns.length) selectTab(tb, tb.count % tb.btns.length);
       }
       const resting = tb.user || tb.count >= tb.btns.length;
-      const prog = resting ? 0 : (((beatF / 4) % 8) + 8) % 8 / 8;
+      if (CARDS) continue; // phones hide the tabs
+      const prog = resting ? 0 : (((beatF / 4) % tabBars) + tabBars) % tabBars / tabBars;
       tb.btns.forEach((b, k) => { const v2 = `scaleX(${k === tb.idx ? prog.toFixed(3) : 0})`; if (b.lastChild.dataset.v !== v2) { b.lastChild.dataset.v = v2; b.lastChild.style.transform = v2; } });
     }
 
-    // ---- phones: the role stops' feature cards slide with the scroll, both ways; the screenshot follows the card in
-    // view, and the stage answers each change (the camera eases across the scene, the lights punch)
-    if (CARDS) for (const id of ROLE_IDS) {
-      const k = STOPS.indexOf(id), cd = CARDSET[id];
-      const cp = W.i === k && W.j === k ? cardPos(W.hold * HOLDS[k]) : W.i === k ? CARD.n - 1 : 0;
-      CP[id] = cp;
-      if (!panels[k].on || !cd) { if (cd) cd.idx = -1; continue; }
-      if (!cd.step) cd.step = cd.cards[0].offsetWidth + 10; // the card width plus the gap; measured on arrival
-      const tf = `translate3d(${(-cp * cd.step).toFixed(1)}px, 0, 0)`;
-      if (tf !== cd.tf) { cd.tf = tf; cd.track.style.transform = tf; }
-      cd.cards.forEach((el, j) => { const o = (1 - 0.55 * Math.min(1, Math.abs(j - cp))).toFixed(2); if (o !== cd.op[j]) { cd.op[j] = o; el.style.opacity = o; } });
-      const idx = Math.round(cp);
-      if (idx !== cd.idx) {
-        if (cd.idx >= 0) PUNCH.at = now; // a change, not the arrival
-        cd.idx = idx;
-        selectTab(TABS[id], idx);
-        cd.dots.forEach((d, j) => d.classList.toggle("on", j === idx));
+    // ---- phones: the roles stop shows its role dots, and once its build is done the row nudges once towards the
+    // next card, so it's plain the cards move sideways (again on each arrival)
+    if (CARDS) {
+      const rolesOn = w.roles > 0.5 && OPEN.phase === "done";
+      if (rdots && rolesOn !== rdots.classList.contains("on")) rdots.classList.toggle("on", rolesOn);
+      if (w.roles === 0) ROLE.nudged = false;
+      else if (!ROLE.nudged && W.i === RK && W.j === RK && W.hold * HOLDS[RK] >= ROLES_LAND - 4) {
+        ROLE.nudged = true;
+        if (!reduce && !ROLE.fx) ROLE.fx = { at: now + 250, dur: 900, amp: ROLE.idx < ROLE_IDS.length - 1 ? 0.12 : -0.12 };
       }
     }
 
@@ -1203,12 +1272,19 @@ export function startShow(root, opts = {}) {
       if (id === "hero" || id === "outro") return { x: cols / 2, y: rows / 2, z: 1 };
       if (id === "problem") return { x: cols / 2, y: rows * 0.56, z: 1.22 };
       if (id === "audience") return { x: cols / 2, y: rows / 2 + rows * 0.04, z: 1.12 };
+      if (id === "roles") {
+        // phones: the camera pans across the scene between the roles either side of the row's place, pulling out a
+        // little on the way (as a flight does, smaller), so each swipe travels to the next role's corner of the stage
+        const p = clamp(ROLE.pos, 0, ROLE_IDS.length - 1), a = Math.min(Math.floor(p), ROLE_IDS.length - 2), f = p - a;
+        const S1 = shotOf(ROLE_IDS[a]), S2 = shotOf(ROLE_IDS[a + 1]);
+        const l1 = Math.log(S1.z), l2 = Math.log(S2.z);
+        const out = Math.max(0, Math.min(l1, l2) - Math.log(1.25)) * 0.6 * Math.sin(Math.PI * f);
+        return { x: S1.x + (S2.x - S1.x) * f, y: S1.y + (S2.y - S1.y) * f, z: Math.exp(l1 + (l2 - l1) * f - out) };
+      }
       const sh = L.shots[id];
       if (!desktop) {
         const zp = clamp(Math.min((rows * 0.46) / sh.fh, (cols * 0.96) / sh.fw), 1.1, 2.4);
-        // the feature cards walk the camera across the scene, a little closer each card
-        const cpn = CARDS ? CP[id] ?? 0 : 1.5;
-        return { x: sh.x + (cpn - 1.5) * sh.fw * 0.08, y: sh.y + (0.2 * rows) / zp, z: zp * (1 + 0.025 * cpn) };
+        return { x: sh.x, y: sh.y + (0.2 * rows) / zp, z: zp * 1.0375 };
       }
       const z = Math.max(2.2, rows / sh.fh) * 0.92;
       // desktop: subject right of centre, the info on the left; phones: subject up top, the info below
@@ -1259,12 +1335,16 @@ export function startShow(root, opts = {}) {
     const house = w.outro;
     const level = (0.45 + 0.55 * e) * (0.62 + 0.38 * kick) * (1 - 0.6 * house) * (1 - 0.4 * dis);
     if (!TOUCH) setVar("--lamp", A.map((v) => Math.round(clamp(v, 0, 255))).join(", "));
+    // phones, at the roles stop: the page's colours change once per swipe, halfway (the role nearest the row's place),
+    // not on every frame of it: each change re-rasters every glow that uses them. The LED wall still fades smoothly
+    const secW = (id) => (CARDS && ROLE_IDS.includes(id) ? (ROLE_IDS[Math.round(clamp(ROLE.pos, 0, ROLE_IDS.length - 1))] === id ? w.roles : 0) : w[id]);
     let sl = [0, 0, 0], sf = [0, 0, 0];
-    for (const id of STOPS) {
-      if (!w[id]) continue;
+    for (const id of SECTIONS) {
+      const wk = secW(id);
+      if (!wk) continue;
       const c2 = SEC[id] || SEC.hero;
-      sl = sl.map((v, k) => v + c2[0][k] * w[id]);
-      sf = sf.map((v, k) => v + c2[1][k] * w[id]);
+      sl = sl.map((v, k) => v + c2[0][k] * wk);
+      sf = sf.map((v, k) => v + c2[1][k] * wk);
     }
     setVar("--sec", sl.map(Math.round).join(", "));
     // phones: the page's glows take the section's colour, not the moving lamp colour. Each change re-rasters big
@@ -1339,8 +1419,26 @@ export function startShow(root, opts = {}) {
       hzS1[sx] = Math.sin(TAU * (2 * m + t / 46)); hzS2[sx] = Math.sin(a2); hzC2[sx] = Math.cos(a2); hzS3[sx] = Math.sin(a3); hzC3[sx] = Math.cos(a3);
     }
     const glowK = (0.3 + 0.22 * kick + 0.12 * e + (drop ? 0.1 : 0)) * (1 - 0.45 * c);
+    // phones, at the roles stop: bands of light run up the LED wall with the scroll (screen rows, pinned to how far the
+    // page has scrolled, so they move exactly with the finger and stop when it stops), brighter while moving
+    let scanK = 0;
+    const scanRow = L.scanRow ||= new Float32Array(rows);
+    if (CARDS && w.roles > 0) {
+      const off = ((J.us - STARTS[RK]) / 100) * VH / cssCell; // scroll since the stop began, in wall cells
+      WS.v += (Math.min(1, Math.abs(J.us - WS.u) / Math.max(1e-3, dtF) / 60) - WS.v) * (1 - Math.exp(-dtF / 0.15));
+      WS.u = J.us;
+      scanK = w.roles * (0.3 + 0.6 * WS.v);
+      const PER = 8; // rows from one band to the next
+      for (let sy = 0; sy < rows; sy++) {
+        const ph = (((sy + off) % PER) + PER) % PER; // 0..PER: the band's lit edge at 0..2, a tail trailing below it
+        scanRow[sy] = ph < 2 ? 1 : Math.max(0, 1 - (ph - 2) / 3) ** 2 * 0.55;
+      }
+    }
+    const scanDim = 0.35 * (CARDS ? w.roles : 0); // the rows between the bands dim a little, so the bands stand out
+    const scanC = mix(A, WHITE, 0.3);
     for (let sy = 0; sy < rows; sy++) {
       const wy = toWy(sy);
+      const scanY = scanK * scanRow[sy];
       const glowRow = wy > glowTop ? Math.pow(smooth(glowTop, glowFull, wy), 1.4) * glowK : 0;
       const rS2 = Math.sin(wy * 0.5), rC2 = Math.cos(wy * 0.5), rS3 = Math.sin(wy * 0.9), rC3 = Math.cos(wy * 0.9);
       // per row: the x-range each beam's cone can reach, and which practical lights reach this row at all
@@ -1413,6 +1511,12 @@ export function startShow(root, opts = {}) {
             const kk = (smooth(0.16, 0.05, dd) * 0.36 + smooth(0.035, 0, dd) * 0.3) * (1 - 0.45 * (dy / rows)) * level * lit * L.beamGain;
             const cc = beamCol[j];
             r += cc[0] * kk; g += cc[1] * kk; b += cc[2] * kk;
+          }
+          // the scroll's bands, with a dark column every fourth so they read as LED segments
+          if (scanK > 0) {
+            const dk = 1 - scanDim * (1 - scanRow[sy]);
+            r *= dk; g *= dk; b *= dk;
+            if ((sx & 3) !== 3) { const kk = scanY * lit; r += scanC[0] * kk; g += scanC[1] * kk; b += scanC[2] * kk; }
           }
         }
         for (const h of rowHung) {
@@ -1976,7 +2080,7 @@ export function startShow(root, opts = {}) {
     if (TOUCH && innerWidth === VW && Math.abs(innerHeight - VH) < 160) return;
     const u = uFromScroll();
     VH = innerHeight; VW = innerWidth;
-    for (const id in CARDSET) CARDSET[id].step = 0;
+    ROLE.step = 0;
     layoutJourney(); buildLayout(); measureHung();
     scrollTo(0, scrollFromU(u)); // stay at the same point of the show
   });
