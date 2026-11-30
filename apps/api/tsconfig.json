@@ -16,6 +16,7 @@
       "jest"
     ],
     "sourceMap": true,
+    "rootDir": ".",
     "outDir": "./dist",
     "incremental": true,
     "skipLibCheck": true,

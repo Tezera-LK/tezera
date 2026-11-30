@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { PrismaService } from './prisma/prisma.service';
 
 describe('AppController', () => {
   let appController: AppController;
@@ -8,7 +9,8 @@ describe('AppController', () => {
   beforeEach(async () => {
     const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      // The root route does not touch the database, so an empty stand-in is enough.
+      providers: [AppService, { provide: PrismaService, useValue: {} }],
     }).compile();
 
     appController = app.get<AppController>(AppController);
