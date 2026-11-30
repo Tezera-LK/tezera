@@ -46,6 +46,18 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ap-south-1
 
+      # Applies new migrations to the Neon dev database before the new code goes live. A failure
+      # stops the deploy. The old code runs on the new tables until the deploy ends, so do not
+      # remove or rename a column in the same release. DEV_DIRECT_URL is the repository secret
+      # with the direct (not pooled) owner address. main has no database step yet.
+      - name: Run database migrations
+        if: github.ref_name == 'dev'
+        working-directory: apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DEV_DIRECT_URL }}
+          DIRECT_URL: ${{ secrets.DEV_DIRECT_URL }}
+        run: pnpm exec prisma migrate deploy
+
       # Runs `nest build`, bundles the API and deploys the stack for this branch.
       - name: Deploy TezeraApi-${{ github.ref_name }}
         working-directory: infra
