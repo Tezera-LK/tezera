@@ -6,6 +6,8 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  // Migrations use this one. It must not go through a connection pooler.
+  directUrl = env("DIRECT_URL")
 }
 
 enum UserRole {

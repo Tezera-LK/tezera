@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import { CfnOutput, Duration, RemovalPolicy, Stack, StackProps, Tags } from 'aws-cdk-lib';
 import { HttpApi } from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
@@ -12,11 +13,25 @@ interface ApiStackProps extends StackProps {
   webOrigin: string;
 }
 
+// The Cognito user pool that each stage's site signs users in with. The API accepts tokens from
+// this pool only. These IDs are public (the browser receives them too), so they are not secrets.
+// Source: amplify_outputs.json of the Amplify branch. Update them if Amplify makes a new pool.
+// main has no entry yet.
+const cognitoByStage: Partial<Record<ApiStackProps['stage'], Record<string, string>>> = {
+  dev: {
+    COGNITO_USER_POOL_ID: 'ap-south-1_GNkfUHG6V',
+    COGNITO_CLIENT_ID: '49f7kr503kgc285duuglvs7r5s',
+  },
+};
+
 export class ApiStack extends Stack {
   constructor(scope: Construct, id: string, props: ApiStackProps) {
     super(scope, id, props);
     Tags.of(this).add('project', 'tezera');
     Tags.of(this).add('stage', props.stage);
+
+    // The database address (a SecureString made by hand, never in git).
+    const databaseUrlParameter = `/tezera/${props.stage}/database-url`;
 
     const fn = new NodejsFunction(this, 'ApiFunction', {
       // Bundles the output of `nest build`, not the .ts source: esbuild can't emit
@@ -27,10 +42,14 @@ export class ApiStack extends Stack {
       runtime: Runtime.NODEJS_24_X,
       architecture: Architecture.ARM_64,
       memorySize: 512,
-      timeout: Duration.seconds(10),
+      // A sleeping Neon database can take more than 10 s to answer. API Gateway stops at 30 s.
+      timeout: Duration.seconds(29),
       environment: {
         WEB_ORIGIN: props.webOrigin,
         NODE_OPTIONS: '--enable-source-maps',
+        ...cognitoByStage[props.stage],
+        // The name only. The Lambda reads the value when it starts (src/parameter-store.ts).
+        DATABASE_URL_PARAMETER: databaseUrlParameter,
       },
       logGroup: new LogGroup(this, 'ApiLogs', {
         retention: RetentionDays.TWO_WEEKS,
@@ -49,8 +68,29 @@ export class ApiStack extends Stack {
           '@nestjs/websockets',
           '@nestjs/websockets/socket-module',
         ],
+        commandHooks: {
+          beforeBundling: () => [],
+          beforeInstall: () => [],
+          afterBundling: (inputDir: string, outputDir: string) => [
+            `node "${inputDir}/infra/scripts/copy-prisma.js" "${inputDir}" "${outputDir}"`,
+          ],
+        },
       },
     });
+
+    // Lets the Lambda read its own stage's database address, and no other parameter.
+    fn.addToRolePolicy(
+      new PolicyStatement({
+        actions: ['ssm:GetParameter'],
+        resources: [
+          this.formatArn({
+            service: 'ssm',
+            resource: 'parameter',
+            resourceName: databaseUrlParameter.slice(1),
+          }),
+        ],
+      }),
+    );
 
     const api = new HttpApi(this, 'HttpApi', {
       apiName: `tezera-api-${props.stage}`,

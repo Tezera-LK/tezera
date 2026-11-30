@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "^3.1171.0",
+    "@aws-sdk/client-ssm": "^3.1178.0",
     "@codegenie/serverless-express": "^5.0.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
