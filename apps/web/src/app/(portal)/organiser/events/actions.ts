@@ -7,6 +7,7 @@ import { createMyEvent, getMyEvent, updateMyEvent } from "@/lib/data/portal";
 import type { EventDraft } from "@/lib/data/portal-types";
 import { checkEventDraft, readEventForm, type FieldErrors } from "@/lib/event-form";
 import { routes } from "@/lib/routes";
+import { checkEventDate } from "@/lib/validation";
 
 // What the event form gets back when saving fails: the errors per field, a message for the top
 // of the form, and what was typed, so nothing is lost.
@@ -29,6 +30,7 @@ export async function createEvent(_previous: EventFormState, form: FormData): Pr
 
   revalidatePath(routes.myEvents);
   revalidatePath(routes.dashboard);
+  revalidatePath(routes.events);
   redirect(afterSave(result.event.id, intent));
 }
 
@@ -46,6 +48,13 @@ export async function saveEvent(eventId: string, _previous: EventFormState, form
   const errors = checkEventDraft(draft, publish);
   // an event that has already happened keeps its date; only a new date has to be in the future
   if (errors.date && draft.date === existing.date) delete errors.date;
+  // summary and district became required to publish with SP-15. Public events made before that
+  // have neither, so they're only asked for when an event is first published; an edit to an event
+  // that's already public can leave them empty, as they were.
+  if (isPublic) {
+    if (errors.summary && !draft.summary.trim() && !existing.summary?.trim()) delete errors.summary;
+    if (errors.district && !draft.district && !existing.district) delete errors.district;
+  }
   if (Object.keys(errors).length > 0) return { errors, values: draft, message: FIX_FIRST, nonce: Date.now() };
 
   const becomesPublic = existing.status === "draft" && intent === "publish";
@@ -57,6 +66,7 @@ export async function saveEvent(eventId: string, _previous: EventFormState, form
 
   revalidatePath(routes.myEvents);
   revalidatePath(routes.dashboard);
+  revalidatePath(routes.events);
   revalidatePath(routes.event(eventId));
   redirect(becomesPublic ? routes.eventPublished(eventId) : afterSave(eventId, intent, isPublic));
 }
@@ -86,6 +96,7 @@ function field(form: FormData, name: string): string {
 function refresh(eventId: string) {
   revalidatePath(routes.myEvents);
   revalidatePath(routes.dashboard);
+  revalidatePath(routes.events);
   revalidatePath(routes.manageEvent(eventId));
   revalidatePath(routes.event(eventId));
 }
@@ -122,8 +133,9 @@ export async function postponeEvent(eventId: string, form: FormData) {
 
   const date = field(form, "date");
   const time = field(form, "time");
-  const today = new Date().toISOString().slice(0, 10);
-  if (!date || !time || date < today) redirect(`${routes.eventDialog(eventId, "postpone")}&error=date`);
+  // checkEventDate uses the Sri Lanka day, as the event forms do; a UTC "today" is still
+  // yesterday between 00:00 and 05:30 in Sri Lanka
+  if (!time || checkEventDate(date)) redirect(`${routes.eventDialog(eventId, "postpone")}&error=date`);
 
   await updateMyEvent(session, eventId, {
     status: "postponed",

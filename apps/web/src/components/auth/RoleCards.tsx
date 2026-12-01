@@ -12,6 +12,12 @@
 import styles from "./RoleCards.module.css";
 import { ROLES, ROLE_INFO, type Role } from "@/lib/roles";
 
+// Card lines from the Figma frames (O01, C01) where they differ from
+// lib/roles.ts, a shared file this area cannot change.
+const CARD_TEXT: Partial<Record<Role, string>> = {
+  freelancer: "I work events on my own",
+};
+
 type RoleCardsProps = {
   value: Role;                      // the role whose card is picked
   onChange: (role: Role) => void;   // called with the role the user picks
@@ -39,7 +45,7 @@ export default function RoleCards({ value, onChange }: RoleCardsProps) {
             {/* Must come straight after the input for ".radio:checked + .dot". */}
             <span className={styles.dot} aria-hidden="true" />
             <span className={styles.name}>{ROLE_INFO[role].name}</span>
-            <span className={styles.description}>{ROLE_INFO[role].cardText}</span>
+            <span className={styles.description}>{CARD_TEXT[role] ?? ROLE_INFO[role].cardText}</span>
           </label>
         ))}
       </div>

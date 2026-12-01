@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
     BUILD_BRANCH: process.env.AWS_BRANCH ?? "local",
     BUILD_COMMIT: (process.env.AWS_COMMIT_ID ?? "local").slice(0, 7),
     PORTAL_PREVIEW,
+    // read by server code (lib/api-server.ts) while the site runs. Amplify Hosting doesn't pass
+    // build-time variables to the running server, so they're copied into the build here.
+    API_URL,
+    // "1" once the events endpoints (SP-11, SP-12) are deployed; see lib/api-server.ts
+    EVENTS_API: process.env.EVENTS_API ?? "0",
   },
   async rewrites() {
     return [

@@ -2,10 +2,18 @@
 // Used by the server actions; the form's checklist (EventForm.tsx) uses `checklist` to show the
 // same rules while the organiser types.
 import type { AgeRating, EventDraft } from "@/lib/data/portal-types";
+import {
+  checkDistrict,
+  checkEventDate,
+  checkEventSummary,
+  checkEventTime,
+  checkEventTitle,
+} from "@/lib/validation";
 
 // The field names the form sends; one place, so the form and the parser can't drift apart.
 export const FIELD = {
   title: "title",
+  summary: "summary",
   category: "category",
   ageRating: "ageRating",
   date: "date",
@@ -13,6 +21,7 @@ export const FIELD = {
   endTime: "endTime",
   venueName: "venueName",
   address: "address",
+  district: "district",
   description: "description",
   lineupTime: "lineupTime",
   lineupAct: "lineupAct",
@@ -52,10 +61,13 @@ export const AGE_RATINGS: { value: AgeRating; label: string }[] = [
 ];
 
 // The fields that can show an error, and the field names of everything else
-export type FieldErrors = Partial<Record<"title" | "category" | "date" | "startTime" | "venueName" | "price", string>>;
+export type FieldErrors = Partial<
+  Record<"title" | "summary" | "category" | "date" | "startTime" | "venueName" | "district" | "price", string>
+>;
 
 export const EMPTY_DRAFT: EventDraft = {
   title: "",
+  summary: "",
   category: "",
   ageRating: "all",
   date: "",
@@ -63,6 +75,7 @@ export const EMPTY_DRAFT: EventDraft = {
   endTime: "",
   venueName: "",
   address: "",
+  district: "",
   description: "",
   lineup: [],
   entry: { kind: "free" },
@@ -85,6 +98,7 @@ export function readEventForm(form: FormData): { draft: EventDraft; intent: Inte
 
   const draft: EventDraft = {
     title: text(form, FIELD.title),
+    summary: text(form, FIELD.summary),
     category: text(form, FIELD.category),
     ageRating: age === "18+" || age === "21+" ? age : "all",
     date: text(form, FIELD.date),
@@ -92,6 +106,7 @@ export function readEventForm(form: FormData): { draft: EventDraft; intent: Inte
     endTime: text(form, FIELD.endTime),
     venueName: text(form, FIELD.venueName),
     address: text(form, FIELD.address),
+    district: text(form, FIELD.district),
     description: text(form, FIELD.description),
     lineup: acts.flatMap((act, i) => (act ? [{ time: times[i] ?? "", act }] : [])),
     entry:
@@ -110,28 +125,33 @@ export function readEventForm(form: FormData): { draft: EventDraft; intent: Inte
   return { draft, intent: intent === "publish" || intent === "preview" ? intent : "draft" };
 }
 
-// What has to be filled in. A draft only needs a title, so it can be found again; publishing
-// needs everything people need to turn up: title, category, date, start time and venue, and a
-// price for paid events.
+// What has to be filled in. A draft only needs a title, so it can be found again (anything else
+// it has must still be valid); publishing needs everything people need to find it and turn up:
+// title, summary, category, date, start time, venue and district, and a price for paid events.
+// The field rules themselves live in lib/validation.ts.
 export function checkEventDraft(draft: EventDraft, publish: boolean): FieldErrors {
-  const errors: FieldErrors = {};
-  if (!draft.title) errors.title = "Give the event a title.";
-  if (!publish) return errors;
-  if (!draft.category) errors.category = "Pick a category.";
-  if (!draft.date) errors.date = "Pick the date.";
-  else if (draft.date < new Date().toISOString().slice(0, 10)) errors.date = "Pick a date that hasn't passed.";
-  if (!draft.startTime) errors.startTime = "Add the start time.";
-  if (!draft.venueName) errors.venueName = "Add where it's happening.";
-  if (draft.entry.kind === "paid" && !draft.entry.priceLkr) errors.price = "Add the ticket price, or choose free entry.";
-  return errors;
+  const found: FieldErrors = {
+    title: checkEventTitle(draft.title) ?? undefined,
+    summary: checkEventSummary(draft.summary, publish) ?? undefined,
+    district: checkDistrict(draft.district, publish) ?? undefined,
+  };
+  if (publish) {
+    if (!draft.category) found.category = "Pick a category.";
+    found.date = checkEventDate(draft.date) ?? undefined;
+    found.startTime = checkEventTime(draft.startTime) ?? undefined;
+    if (!draft.venueName) found.venueName = "Add where it's happening.";
+    if (draft.entry.kind === "paid" && !draft.entry.priceLkr) found.price = "Add the ticket price, or choose free entry.";
+  }
+  // only the fields that have an error, so callers can count them with Object.keys
+  return Object.fromEntries(Object.entries(found).filter(([, message]) => message)) as FieldErrors;
 }
 
 // The right-hand checklist (O08): which sections are done. "Know before you go" is optional,
 // so it's only ticked once something's in it.
 export function checklist(draft: EventDraft) {
   return {
-    basics: Boolean(draft.title && draft.category && draft.date && draft.startTime),
-    venue: Boolean(draft.venueName),
+    basics: Boolean(draft.title && draft.summary && draft.category && draft.date && draft.startTime),
+    venue: Boolean(draft.venueName && draft.district),
     about: Boolean(draft.description),
     lineup: draft.lineup.length > 0,
     entry: draft.entry.kind === "free" || Boolean(draft.entry.priceLkr),

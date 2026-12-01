@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { readVerifiedToken } from "@/lib/auth/amplify-server";
-import { DEV_ROLE_COOKIE, DEV_ROLE_DEFAULT } from "@/lib/auth/dev-role";
+import { DEV_ROLE_COOKIE, DEV_ROLE_DEFAULT, DEV_USER_ID } from "@/lib/auth/dev-role";
 import { previewMode } from "@/lib/preview";
 import { isPortalRole, type PortalRole } from "@/lib/portal-roles";
 import { routes } from "@/lib/routes";
@@ -26,7 +26,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   if (previewMode) {
     const picked = cookieStore.get(DEV_ROLE_COOKIE)?.value ?? DEV_ROLE_DEFAULT;
-    return { userId: "dev-user", role: isPortalRole(picked) ? picked : null };
+    return { userId: DEV_USER_ID, role: isPortalRole(picked) ? picked : null };
   }
 
   const token = await readVerifiedToken();

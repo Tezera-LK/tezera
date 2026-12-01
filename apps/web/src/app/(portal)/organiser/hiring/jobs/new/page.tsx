@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Columns from "@/components/portal/Columns";
 import Panel from "@/components/portal/Panel";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import JobForm from "@/components/portal/hiring/JobForm";
 import tables from "@/components/portal/tables.module.css";
 import ui from "@/components/portal/ui.module.css";
@@ -69,7 +70,7 @@ export default async function NewJobPage({
       endTime: e.endTime,
       location: e.address || e.venueName,
       // the district named in the address, if any
-      district: DISTRICTS.find((d) => `${e.address} ${e.venueName}`.includes(d)) ?? "",
+      district: e.district || (DISTRICTS.find((d) => `${e.address} ${e.venueName}`.includes(d)) ?? ""),
     }));
 
   const aside = from && fromProvider ? (
@@ -89,9 +90,10 @@ export default async function NewJobPage({
 
   return (
     <Columns aside={aside}>
+      <BackLink href={event ? routes.eventHiring(event.id) : routes.hiring} />
       <header className={styles.pageHeadText}>
         <h1 className={styles.pageTitle}>{TEXT.title}</h1>
-        <p className={styles.lede}>{fromProvider ? TEXT.fromLede(fromProvider.name) : TEXT.lede}</p>
+        <p className={`${styles.lede} ${styles.ledeTight}`}>{fromProvider ? TEXT.fromLede(fromProvider.name) : TEXT.lede}</p>
       </header>
       {event ? (
         <JobForm

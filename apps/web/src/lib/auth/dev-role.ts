@@ -4,6 +4,10 @@ import type { PortalRole } from "@/lib/portal-roles";
 
 export const DEV_ROLE_COOKIE = "tezera-dev-role";
 
+// Who you are in preview mode, whatever role you pick: the owner of the stand-in organiser events
+// (lib/data/portal-samples.ts) and the user the Going button saves for.
+export const DEV_USER_ID = "dev-user";
+
 // "none" = signed in but not in any group yet (what a failed sign-up trigger would look like)
 export type DevRole = PortalRole | "none";
 

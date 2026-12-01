@@ -63,6 +63,7 @@ function signed(r: PaymentRecord): string {
   return amount;
 }
 
+// O60: "Paid", "Received" and "Refunded" carry a status dot; "Not charged" is a plain grey tag
 const CHIP_TONE = { paid: "good", received: "good", refunded: "soft", commission: "neutral" } as const;
 
 // Payments (Figma O60): the PayHere account, every payment with its receipt, what's due next,
@@ -105,7 +106,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             ))}
             <Link
               href={routes.payInstalment(upcoming[0].booking.id, upcoming[0].part!.index)}
-              className={`${ui.rowButton} ${ui.rowButtonPrimary} ${tables.panelLink}`}
+              className={`${ui.rowButton} ${ui.rowButtonPrimary} ${tables.panelLink} ${styles.button12}`}
             >
               {TEXT.pay(upcoming[0].part!.amountLkr)}
             </Link>
@@ -134,9 +135,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
 
   return (
     <Columns aside={aside}>
+      {/* O60: the blocks sit 16px apart, the header 18px above the banner */}
+      <div className={styles.mainStack}>
       <header className={styles.pageHeadText}>
         <h1 className={styles.pageTitle}>{TEXT.title}</h1>
-        <p className={styles.lede}>{TEXT.lede}</p>
+        <p className={`${styles.lede} ${styles.ledeTight}`}>{TEXT.lede}</p>
       </header>
       <TestBanner />
       {query.connected && (
@@ -150,7 +153,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
           <h2 id="account-title" className={styles.cardTitle}>
             {TEXT.account}
           </h2>
-          {account ? <Chip tone="good">{TEXT.connectedChip}</Chip> : <Chip tone="warn">{TEXT.notConnected}</Chip>}
+          {account ? <Chip tone="good" dot>{TEXT.connectedChip}</Chip> : <Chip tone="warn">{TEXT.notConnected}</Chip>}
         </div>
         <div className={books.ledgerRow}>
           <Thumb size={36} radius={4} />
@@ -158,7 +161,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             <span className={ui.rowTitle}>{account ? TEXT.merchant : TEXT.noAccount}</span>
             <span className={styles.sub}>{account ? TEXT.merchantLine(account.merchantId, account.accountName) : TEXT.noAccountLine}</span>
           </span>
-          <Link href={routes.connectPayments} className={`${ui.rowButton} ${books.plainRowButton}`}>
+          <Link href={routes.connectPayments} className={`${ui.rowButton} ${books.manageButton}`}>
             {account ? TEXT.manage : TEXT.connect}
           </Link>
         </div>
@@ -196,13 +199,14 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                     <span className={styles.sub}>{`${daysFrom(now, r.at) === 0 ? TEXT.today : formatShortDate(r.at)} · ${r.label}`}</span>
                   </span>
                   <span className={books.amount}>{signed(r)}</span>
-                  <Chip tone={CHIP_TONE[r.kind]}>{TEXT.chip[r.kind]}</Chip>
+                  <Chip tone={CHIP_TONE[r.kind]} dot={r.kind !== "commission"}>{TEXT.chip[r.kind]}</Chip>
                 </Link>
               </li>
             ))}
           </ul>
         )}
       </section>
+      </div>
     </Columns>
   );
 }

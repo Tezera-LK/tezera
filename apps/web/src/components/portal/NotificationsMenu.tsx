@@ -68,7 +68,8 @@ export default function NotificationsMenu({ latest, unread, text }: Notification
           <p className={styles.popoverEmpty}>{text.empty}</p>
         )}
 
-        <Link href={routes.notifications} className={`${ui.wideButton} ${styles.popoverSeeAll}`}>
+        {/* O81 draws "See all notifications" as a white 40px button (#fff, 12px corners) under the rows */}
+        <Link href={routes.notifications} className={ui.wideButton}>
           {text.seeAll}
         </Link>
       </div>

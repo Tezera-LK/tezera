@@ -64,13 +64,29 @@ a.textLink:hover {
   padding: 0 10px;
   border-radius: 11px;
   font-size: 11px;
-  font-weight: 700;
+  /* Figma's Tag is semibold (O07, O14, O28, O31, O60) */
+  font-weight: 600;
   line-height: 1;
   white-space: nowrap;
 }
 
 /* The status colours are the same for every role in Figma: green for published, amber for a
    live problem. The rest come from the role's palette. */
+/* with a status dot (Figma O07's "Tag"): 7px in, a 6px dot, 4px, then semibold text */
+.chipDot {
+  gap: 4px;
+  padding: 0 8px 0 7px;
+}
+
+.chipDot::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .chipGood {
   background: #d4ebda;
   color: #2b6b38;
@@ -220,7 +236,8 @@ a.row:hover {
   height: 32px;
   padding: 0 14px;
   border: 0;
-  border-radius: 16px;
+  /* 10px corners on every 32px button in the organiser frames (O05, O07, O09, O13, O14, O17, O23–O29) */
+  border-radius: 10px;
   background: var(--page);
   color: var(--t);
   font: 700 12px/1 var(--font-instrument), var(--font);
@@ -251,7 +268,8 @@ a.rowButton:hover {
   box-sizing: border-box;
   height: 40px;
   padding: 0 16px;
-  border-radius: 20px;
+  /* 12px corners (O05, O06, O25, O80, O81) */
+  border-radius: 12px;
   background: var(--card);
   color: var(--t);
   font-size: 14px;

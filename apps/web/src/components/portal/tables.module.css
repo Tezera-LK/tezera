@@ -120,7 +120,8 @@ a.panelLink,
 button.panelLink {
   justify-content: center;
   height: 40px;
-  border-radius: 20px;
+  /* 12px corners (O14, O18, O22, O60) */
+  border-radius: 12px;
   font-size: 14px;
 }
 

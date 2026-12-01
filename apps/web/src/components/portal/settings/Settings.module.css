@@ -24,18 +24,23 @@
   background: var(--card);
 }
 
-/* one 58px row: a 16px square, the text, and a switch or a link on the right */
+/* one row: a 16px square, the text, and a switch or a link on the right; 57.7px with a second
+   line, 56px without ("Log out", "New messages") (O32) */
 .row {
   display: flex;
   align-items: center;
   gap: 12px;
   box-sizing: border-box;
-  min-height: 58px;
+  min-height: 56px;
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--page);
   color: var(--t);
   text-decoration: none;
+}
+
+.row:has(.small) {
+  min-height: 58px;
 }
 
 label.row {
@@ -80,12 +85,23 @@ a.rowAsLink:hover {
   text-decoration: underline;
 }
 
+/* "Manage" for the payment account: a 70 x 28 white button with 8px corners, 12px bold (O32) */
 .rowLinkStrong {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 13px;
+  border-radius: 8px;
+  background: var(--card);
   color: var(--t);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   text-decoration: none;
+}
+
+.rowLinkStrong:hover {
+  box-shadow: inset 0 0 0 2px var(--pill);
 }
 
 /* Language and Theme side by side */
@@ -142,4 +158,55 @@ a.rowAsLink:hover {
   .pair {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Language and Theme: 93px cards, the 16px title 17px from the top and the 28px pills 13px under it (O32) */
+.prefCard.prefCard {
+  gap: 13px;
+  padding: 17px 16px 16px;
+}
+
+/* the switches are 46 x 24 with an 18px knob 3px in (O32) */
+.switch24.switch24 {
+  height: 24px;
+  border-radius: 12px;
+}
+
+.switch24.switch24::after {
+  width: 18px;
+  height: 18px;
+}
+
+.switch24.switch24:has(input:checked)::after {
+  transform: translateX(22px);
+}
+
+/* ---------- Dialogs (O95, O96, O98), Figma check 1 Dec ---------- */
+/* "Cancel" (140px) and the action button: 48px with 14px corners */
+.dialogButton.dialogButton {
+  border-radius: 14px;
+}
+
+/* "Log out on other devices": an 18px box in the role colour, 12px bold (O96) */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--p);
+}
+
+/* the line under "Log out of Tezera?" is 12px (O98) */
+.logOutText {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
 }

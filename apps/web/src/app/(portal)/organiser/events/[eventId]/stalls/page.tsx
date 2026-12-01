@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Chip from "@/components/portal/Chip";
-import Columns from "@/components/portal/Columns";
 import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
 import Thumb from "@/components/portal/Thumb";
 import Dialog from "@/components/portal/events/Dialog";
-import EventHeader from "@/components/portal/events/EventHeader";
+import EventHeader, { EventLayout } from "@/components/portal/events/EventHeader";
+import events from "@/components/portal/events/EventPages.module.css";
 import InviteVendorForm from "@/components/portal/events/InviteVendorForm";
 import StallNumberForm from "@/components/portal/events/StallNumberForm";
 import StallSlotsForm, { type SlotValues } from "@/components/portal/events/StallSlotsForm";
@@ -131,7 +131,11 @@ export default async function EventStallsPage({ params, searchParams }: Props) {
               {TEXT.collectedValue(record.collected.paid, approvedTotal, record.collected.amountLkr)}
             </span>
           </span>
-          {record.collected.paid > 0 && <Chip tone="good">{TEXT.paid}</Chip>}
+          {record.collected.paid > 0 && (
+            <Chip tone="good" dot>
+              {TEXT.paid}
+            </Chip>
+          )}
         </div>
         <p className={tables.panelText}>{TEXT.feesText}</p>
         <MaybeLink href={routes.payments} className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink}`}>{TEXT.payments}</MaybeLink>
@@ -149,8 +153,7 @@ export default async function EventStallsPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <Columns aside={aside}>
-        <EventHeader event={event} current="stalls" />
+      <EventLayout header={<EventHeader event={event} current="stalls" />} aside={aside}>
         {query.error === "save" && (
           <p className={forms.alert} role="alert">
             {TEXT.saveError}
@@ -164,10 +167,10 @@ export default async function EventStallsPage({ params, searchParams }: Props) {
             </h2>
             {open && (
               <div className={tables.headButtons}>
-                <Link href={href({ dialog: "invite" })} scroll={false} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+                <Link href={href({ dialog: "invite" })} scroll={false} className={`${ui.rowButton} ${ui.rowButtonWhite} ${events.btn10}`}>
                   {TEXT.invite}
                 </Link>
-                <Link href={href({ dialog: "slots" })} scroll={false} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+                <Link href={href({ dialog: "slots" })} scroll={false} className={`${ui.rowButton} ${ui.rowButtonPrimary} ${events.btn10}`}>
                   {TEXT.open}
                 </Link>
               </div>
@@ -207,7 +210,7 @@ export default async function EventStallsPage({ params, searchParams }: Props) {
                           <Link
                             href={href({ dialog: "slots", type: s.type })}
                             scroll={false}
-                            className={`${ui.rowButton} ${ui.rowButtonWhite}`}
+                            className={`${ui.rowButton} ${events.btn10}`}
                             aria-label={TEXT.editType(s.type)}
                           >
                             {TEXT.edit}
@@ -252,7 +255,13 @@ export default async function EventStallsPage({ params, searchParams }: Props) {
                       <td>{a.type}</td>
                       <td>{formatDayMonth(a.receivedAt)}</td>
                       <td>
-                        {a.status === "applied" ? <Chip tone="soft">{TEXT.applied}</Chip> : <Chip tone="neutral">{TEXT.invited}</Chip>}
+                        {a.status === "applied" ? (
+                          <Chip tone="soft" dot>
+                            {TEXT.applied}
+                          </Chip>
+                        ) : (
+                          <Chip tone="neutral">{TEXT.invited}</Chip>
+                        )}
                       </td>
                       <td>
                         {a.status === "invited" ? (
@@ -263,7 +272,7 @@ export default async function EventStallsPage({ params, searchParams }: Props) {
                               <Link
                                 href={href({ dialog: "reject", application: a.id })}
                                 scroll={false}
-                                className={`${ui.rowButton} ${ui.rowButtonWhite}`}
+                                className={`${ui.rowButton} ${events.btn10}`}
                                 aria-label={TEXT.rejectWho(a.vendor.name)}
                               >
                                 {TEXT.reject}
@@ -271,7 +280,7 @@ export default async function EventStallsPage({ params, searchParams }: Props) {
                               <Link
                                 href={href({ dialog: "approve", application: a.id })}
                                 scroll={false}
-                                className={`${ui.rowButton} ${ui.rowButtonPrimary}`}
+                                className={`${ui.rowButton} ${ui.rowButtonPrimary} ${events.btn10}`}
                                 aria-label={TEXT.approveWho(a.vendor.name)}
                               >
                                 {TEXT.approve}
@@ -321,7 +330,7 @@ export default async function EventStallsPage({ params, searchParams }: Props) {
             </div>
           )}
         </section>
-      </Columns>
+      </EventLayout>
 
       {open && <StallDialog event={event} stalls={record} query={query} />}
     </>
@@ -355,11 +364,17 @@ function ApprovedRow({
   const numberHref = href({ dialog: "number", stall: stall.id });
   const fee =
     stall.fee === "paid" ? (
-      <Chip tone="good">{TEXT.paid}</Chip>
+      <Chip tone="good" dot>
+        {TEXT.paid}
+      </Chip>
     ) : stall.fee === "paid-outside" ? (
-      <Chip tone="good">{TEXT.paidOutside}</Chip>
+      <Chip tone="good" dot>
+        {TEXT.paidOutside}
+      </Chip>
     ) : (
-      <Chip tone="warn">{TEXT.due(stall.feeDue ? formatShortDate(`${stall.feeDue}T12:00:00+05:30`) : "")}</Chip>
+      <Chip tone="warn" dot>
+        {TEXT.due(stall.feeDue ? formatShortDate(`${stall.feeDue}T12:00:00+05:30`) : "")}
+      </Chip>
     );
 
   return (
@@ -396,14 +411,14 @@ function ApprovedRow({
               <Link
                 href={href({ dialog: "listing", stall: stall.id })}
                 scroll={false}
-                className={`${ui.rowButton} ${ui.rowButtonWhite}`}
+                className={`${ui.rowButton} ${events.btn10}`}
                 aria-label={TEXT.viewWho(stall.vendor.name)}
               >
                 {TEXT.view}
               </Link>
               {open && (
                 <form action={toggleListing.bind(null, event.id, stall.id)}>
-                  <button type="submit" className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+                  <button type="submit" className={`${ui.rowButton} ${events.btn10}`}>
                     {stall.hidden ? TEXT.showListing : TEXT.hideListing}
                   </button>
                 </form>
@@ -412,7 +427,7 @@ function ApprovedRow({
           ) : (
             open &&
             !stall.number && (
-              <Link href={numberHref} scroll={false} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+              <Link href={numberHref} scroll={false} className={`${ui.rowButton} ${events.btn10}`}>
                 {TEXT.giveNumber}
               </Link>
             )
@@ -675,10 +690,10 @@ function RejectDialog({
           <textarea name="note" rows={2} placeholder={DIALOG_TEXT.notePlaceholder} className={`${forms.input} ${styles.rules}`} />
         </label>
         <div className={tables.dialogActions}>
-          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+          <Link href={close} scroll={false} className={`${forms.bigButton} ${styles.bigButton} ${forms.bigButtonQuiet}`}>
             {DIALOG_TEXT.cancel}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonDanger}`}>
+          <button type="submit" className={`${forms.bigButton} ${styles.bigButton} ${forms.bigButtonDanger}`}>
             {DIALOG_TEXT.reject}
           </button>
         </div>
@@ -721,11 +736,11 @@ function ListingDialog({ event, stall, close }: { event: ManagedEvent; stall: Ap
       <div className={styles.listingActions}>
         <form action={toggleListing.bind(null, event.id, stall.id)}>
           <input type="hidden" name="back" value="listing" />
-          <button type="submit" className={`${forms.bigButton} ${stall.hidden ? forms.bigButtonQuiet : forms.bigButtonDanger}`}>
+          <button type="submit" className={`${forms.bigButton} ${styles.bigButton} ${stall.hidden ? forms.bigButtonQuiet : forms.bigButtonDanger}`}>
             {stall.hidden ? DIALOG_TEXT.showAll : DIALOG_TEXT.hideAll}
           </button>
         </form>
-        <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.done}`}>
+        <Link href={close} scroll={false} className={`${forms.bigButton} ${styles.bigButton} ${forms.bigButtonPrimary} ${styles.done}`}>
           {DIALOG_TEXT.done}
         </Link>
       </div>

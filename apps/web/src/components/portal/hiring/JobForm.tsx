@@ -240,10 +240,10 @@ export default function JobForm({ action, events, eventId, category, discardHref
       </section>
 
       <div className={styles.formActions}>
-        <Link href={discardHref} className={forms.bigButton}>
+        <Link href={discardHref} className={`${forms.bigButton} ${styles.button14}`}>
           {TEXT.discard}
         </Link>
-        <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.send}`} disabled={pending}>
+        <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.send} ${styles.button14}`} disabled={pending}>
           {pending ? TEXT.posting : TEXT.post}
         </button>
       </div>

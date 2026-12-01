@@ -6,6 +6,7 @@ import Columns from "@/components/portal/Columns";
 import MaybeLink from "@/components/portal/MaybeLink";
 import forms from "@/components/portal/forms.module.css";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import { ProviderSummary } from "@/components/portal/hiring/ProviderBits";
 import tables from "@/components/portal/tables.module.css";
 import ui from "@/components/portal/ui.module.css";
@@ -95,10 +96,11 @@ export default async function BookingRequestPage({ params }: { params: Promise<{
 
   return (
     <Columns aside={aside}>
+      <BackLink href={routes.eventHiring(request.eventId)} />
       <header className={styles.pageHead}>
         <div className={styles.pageHeadText}>
           <h1 className={styles.pageTitle}>{title}</h1>
-          <p className={styles.lede}>{[request.brief.service || provider.role, event?.title, day(request.date)].filter(Boolean).join(" · ")}</p>
+          <p className={`${styles.lede} ${styles.ledeTight}`}>{[request.brief.service || provider.role, event?.title, day(request.date)].filter(Boolean).join(" · ")}</p>
         </div>
         <StatusChip status={request.status} />
       </header>
@@ -144,16 +146,16 @@ export default async function BookingRequestPage({ params }: { params: Promise<{
       {request.status === "quoted" ? (
         <div className={styles.quoteActions}>
           <form action={acceptQuote.bind(null, request.id)}>
-            <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+            <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.button14}`}>
               {TEXT.accept}
             </button>
           </form>
           <form action={declineQuote.bind(null, request.id)}>
-            <button type="submit" className={`${forms.bigButton} ${forms.bigButtonDanger}`}>
+            <button type="submit" className={`${forms.bigButton} ${forms.bigButtonDanger} ${styles.button14}`}>
               {TEXT.decline}
             </button>
           </form>
-          <MaybeLink href={`${routes.messages}?to=${encodeURIComponent(provider.id)}`} className={forms.bigButton}>
+          <MaybeLink href={`${routes.messages}?to=${encodeURIComponent(provider.id)}`} className={`${forms.bigButton} ${styles.button14}`}>
             {TEXT.messageWho(first)}
           </MaybeLink>
         </div>
@@ -182,5 +184,5 @@ function Facts({ rows }: { rows: { label: string; value: string }[] }) {
 
 function StatusChip({ status }: { status: BookingRequest["status"] }) {
   const tone = status === "quoted" ? "warn" : status === "accepted" ? "good" : status === "waiting" ? "neutral" : "danger";
-  return <Chip tone={tone}>{TEXT.chip[status]}</Chip>;
+  return <Chip tone={tone} dot={tone !== "neutral"}>{TEXT.chip[status]}</Chip>;
 }

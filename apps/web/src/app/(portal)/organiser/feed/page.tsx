@@ -8,6 +8,7 @@ import CopyLink from "@/components/portal/events/CopyLink";
 import Dialog from "@/components/portal/events/Dialog";
 import { compactCount } from "@/components/portal/events/eventText";
 import FeedComposer from "@/components/portal/feed/FeedComposer";
+import BackButton from "@/components/portal/people/BackButton";
 import styles from "@/components/portal/feed/Feed.module.css";
 import forms from "@/components/portal/forms.module.css";
 import hiring from "@/components/portal/hiring/Hiring.module.css";
@@ -25,6 +26,7 @@ export const metadata: Metadata = { title: "Feed and promotion" };
 
 const TEXT = {
   title: "Feed and promotion",
+  back: "Back",
   lede: "Only organisers post to the feed. Your followers see your posts in their feed.",
   posted: "Posted. Your followers see it in their feed.",
   yourPosts: "Your posts",
@@ -32,14 +34,14 @@ const TEXT = {
   filters: [
     ["", "All"],
     ["images", "Images"],
-    ["reels", "Reels"],
+    ["reels", "Promos"],
   ],
-  kind: { reel: "Reel", poster: "Poster", image: "Image" },
+  kind: { reel: "Promo", poster: "Poster", image: "Image" },
   stats: (p: FeedPost, when: string) => `${compactCount(p.likes)} likes · ${p.comments.length} comments · ${when}`,
   share: "Share",
   comments: "Comments",
   commentsFor: (caption: string) => `Comments on ${caption}`,
-  none: "No posts yet. Post an image or a reel above.",
+  none: "No posts yet. Post an image or a promo above.",
   shareTitle: "Share",
   shortLink: "Short link",
   copy: "Copy link",
@@ -55,7 +57,7 @@ const TEXT = {
   byEvent: "Posts by event",
   analytics: "Analytics",
   byEventLine: (posts: number, likes: number) => `${posts} ${posts === 1 ? "post" : "posts"} · ${compactCount(likes)} likes`,
-  reelNote: "Reels play in the feed",
+  reelNote: "Promos play in the feed",
   reelNoteText: "They autoplay muted. People tap to hear sound and open the event.",
 } as const;
 
@@ -89,14 +91,14 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           <div className={hiring.whiteRow}>
             <span className={ui.rowText}>
               <span className={ui.rowTitle}>{TEXT.shortLink}</span>
-              <span className={hiring.sub}>{routes.event(shareEvent.id)}</span>
+              <span className={styles.small}>{routes.event(shareEvent.id)}</span>
             </span>
             <CopyLink path={routes.event(shareEvent.id)} label={TEXT.copy} copied={TEXT.copied} className={ui.rowButton} />
           </div>
           <div className={hiring.whiteRow}>
             <span className={ui.rowText}>
               <span className={ui.rowTitle}>{TEXT.story}</span>
-              <span className={hiring.sub}>{TEXT.storyText}</span>
+              <span className={styles.small}>{TEXT.storyText}</span>
             </span>
             {/* making the story image is a later story (US-C15) */}
             <MaybeLink className={ui.rowButton}>{TEXT.make}</MaybeLink>
@@ -118,9 +120,11 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <Columns aside={aside}>
-        <header className={hiring.pageHeadText}>
+        {/* O99 has "‹ Back" above the title while posting a promo */}
+        {reel && <BackButton label={TEXT.back} />}
+        <header className={`${hiring.pageHeadText} ${styles.pageHead}`}>
           <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-          <p className={hiring.lede}>{TEXT.lede}</p>
+          <p className={`${hiring.lede} ${styles.pageLede}`}>{TEXT.lede}</p>
         </header>
         {query.posted && (
           <p className={styles.notice} role="status">
@@ -137,7 +141,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
         />
 
         {!reel && (
-          <section className={tables.section} aria-labelledby="posts-title">
+          <section className={`${tables.section} ${styles.postsSection}`} aria-labelledby="posts-title">
             <div className={tables.sectionHead}>
               <h2 id="posts-title" className={ui.sectionTitle}>
                 {TEXT.yourPosts}
@@ -153,7 +157,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
             {shown.length === 0 ? (
               <p className={ui.muted}>{TEXT.none}</p>
             ) : (
-              <ul className={ui.rows}>
+              <ul className={`${ui.rows} ${styles.postList}`}>
                 {shown.map((p) => (
                   <li key={p.id} className={styles.post}>
                     <span className={styles.postThumb}>
@@ -174,7 +178,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                       <Link
                         href={`${routes.feed}?comments=${encodeURIComponent(p.id)}`}
                         scroll={false}
-                        className={`${ui.rowButton} ${styles.plain}`}
+                        className={ui.rowButton}
                         aria-label={TEXT.commentsFor(p.caption)}
                       >
                         {TEXT.comments}
@@ -209,7 +213,7 @@ function ByEvent({ posts, events }: { posts: FeedPost[]; events: ManagedEvent[] 
           <Thumb size={32} radius={4} />
           <span className={ui.rowText}>
             <span className={ui.rowTitle}>{r.event.title}</span>
-            <span className={hiring.sub}>{TEXT.byEventLine(r.count, r.likes)}</span>
+            <span className={styles.small}>{TEXT.byEventLine(r.count, r.likes)}</span>
           </span>
         </Link>
       ))}
@@ -256,12 +260,12 @@ function CommentsDialog({ post, reply, error }: { post: FeedPost; reply?: string
               {!c.mine && (
                 <span className={styles.commentButtons}>
                   {!c.hidden && (
-                    <Link href={`${open}&reply=${encodeURIComponent(c.id)}`} scroll={false} className={`${ui.rowButton} ${styles.plain}`} aria-label={DIALOG.replyTo(c.by)}>
+                    <Link href={`${open}&reply=${encodeURIComponent(c.id)}`} scroll={false} className={`${ui.rowButton} ${styles.commentButton}`} aria-label={DIALOG.replyTo(c.by)}>
                       {DIALOG.reply}
                     </Link>
                   )}
                   <form action={toggleComment.bind(null, post.id, c.id)}>
-                    <button type="submit" className={`${ui.rowButton} ${styles.plain}`}>
+                    <button type="submit" className={`${ui.rowButton} ${styles.commentButton}`}>
                       {c.hidden ? DIALOG.show : DIALOG.hide}
                     </button>
                   </form>

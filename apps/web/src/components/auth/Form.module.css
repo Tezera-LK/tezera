@@ -9,26 +9,29 @@
    ───────────────────────────────────────────────────────────── */
 
 /* ── PAGE HEADING ─────────────────────────────────────────── */
+/* O01: Bricolage 26px bold; the subtitle starts 6px under it. */
 .title {
   margin: 0;
+  font-family: var(--font);
   font-size: 26px;
   font-weight: 700;
   line-height: 1.2;
 }
 
+/* O02: 14px, and the first field starts 19px under it. */
 .subtitle {
-  margin: 4px 0 24px;         /* 24px gap before the form */
-  font-size: 15px;
+  margin: 6px 0 19px;
+  font-size: 14px;
   color: var(--auth-muted);
 }
 
 /* ── FORM LAYOUT ──────────────────────────────────────────── */
-/* Stacks everything in the form with an even 20px gap, so no
-   field needs its own margins. */
+/* Stacks everything in the form with an even gap, so no field needs its
+   own margins. O02: 16px between the fields, the tick-box row and the button. */
 .form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 /* Two fields side by side (e.g. Password + Confirm password). */
@@ -60,35 +63,42 @@
 }
 
 /* ── TEXT FIELD (label + input + message) ────────────────── */
+/* O02: the box starts 8px under its label. */
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
+/* O02: 13px bold. */
 .label {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 /* Text boxes, text areas and drop-down lists share this look. */
+/* O02: a white 460 x 46 box with 12px corners and no border, text 14px
+   starting 14px in. (The transparent border still shows in Windows
+   high-contrast mode.) */
 .input {
   height: 46px;
   box-sizing: border-box;     /* padding + border count inside the 46px */
   padding: 0 14px;
-  border: 1px solid var(--auth-line);
+  border: 1px solid transparent;
   border-radius: 12px;
   background: var(--auth-surface);
   color: var(--auth-text);
   font: inherit;              /* inputs don't inherit the page font by default */
-  font-size: 15px;
+  font-size: 14px;
 }
 
 /* A text area grows taller and needs padding on all sides. */
+/* O04: 84px high, text 13px from the top, lines 20.4px apart. */
 textarea.input {
   height: auto;
-  min-height: 96px;
-  padding: 12px 14px;
+  min-height: 84px;
+  padding: 13px 14px;
+  line-height: 1.45;
   resize: vertical;           /* people can drag it taller, not wider */
 }
 
@@ -103,21 +113,31 @@ textarea.input {
   border-color: var(--auth-primary);
 }
 
-/* An ATTRIBUTE SELECTOR: inputs TextField marks as wrong turn red. */
+/* An ATTRIBUTE SELECTOR: inputs TextField marks as wrong. O35 fills them
+   pink (#f3d6d2) with no border. Roles without --auth-error-fill (vendor,
+   freelancer) keep a white box with a red border. */
 .input[aria-invalid="true"] {
-  border-color: var(--auth-error);
+  background: var(--auth-error-fill, var(--auth-surface));
+  border-color: var(--auth-error-fill, var(--auth-error));
 }
 
+/* O01: 12px grey help under a box. */
 .hint {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--auth-muted);
 }
 
+/* O35: 12px bold red. */
 .error {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--auth-error);
+}
+
+.error a {
+  color: inherit;
 }
 
 /* ── BUTTONS ──────────────────────────────────────────────── */
@@ -128,7 +148,7 @@ textarea.input {
   gap: 10px;
   height: 48px;
   padding: 0 24px;
-  border-radius: 999px;       /* fully rounded "pill" ends */
+  border-radius: 14px;        /* O01 */
   border: 1px solid transparent;
   font: inherit;
   font-size: 15px;
@@ -147,10 +167,10 @@ textarea.input {
   background: color-mix(in srgb, var(--auth-primary) 88%, #000); /* a bit darker */
 }
 
-/* Button with a border: secondary actions (Google, Skip for now). */
+/* White button: secondary actions (Google, Skip for now). O04 and C01
+   draw it with no border. */
 .outline {
   background: var(--auth-surface);
-  border-color: var(--auth-line);
   color: var(--auth-text);
 }
 
@@ -162,11 +182,13 @@ textarea.input {
   width: 100%;                /* full width of the form */
 }
 
-/* Smaller buttons inside rows (Follow, Remove, Add). */
+/* Smaller buttons inside rows (Follow, Remove, Add). C19: 32px high,
+   10px corners, 12px bold. */
 .small {
-  height: 36px;
-  padding: 0 16px;
-  font-size: 13px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 12px;
 }
 
 /* Not full width: stop a flex column stretching it. */
@@ -184,22 +206,30 @@ textarea.input {
   outline-offset: 3px;
 }
 
-/* ── "or" DIVIDER ─────────────────────────────────────────── */
-/* line, "or", line. The lines are ::before and ::after. */
+/* ── DIVIDER under the Google button ──────────────────────── */
+/* C01: a centred row: a small "Rec." pill, then "or use email or phone". */
 .divider {
+  margin: 0;
   display: flex;
   align-items: center;
-  gap: 16px;
-  font-size: 13px;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
   color: var(--auth-muted);
 }
 
-.divider::before,
-.divider::after {
-  content: "";
-  flex: 1;                    /* each line fills the spare space */
-  height: 1px;
-  background: var(--auth-line);
+/* C01: 34 x 18, fully rounded, 10px bold. */
+.rec {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--auth-rec, var(--auth-selected));
+  color: var(--auth-rec-ink, var(--auth-text));
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;      /* <abbr> is dotted-underlined by default */
 }
 
 /* ── LINKS, SMALL TEXT, MESSAGES ──────────────────────────── */
@@ -211,50 +241,66 @@ textarea.input {
   background: none;
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--auth-link);
-  text-decoration: underline;
+  text-decoration: none;
   cursor: pointer;
 }
 
-/* A real link, e.g. "Forgot password?" or "Back to log in". */
+/* A real link, e.g. "Forgot password?" or "Back to log in".
+   O02: 13px bold in the link colour, not underlined (underlined on hover). */
 .link {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--auth-link);
+  text-decoration: none;
 }
 
-/* "New to Tezera? Create an account" */
+.linkButton:hover,
+.link:hover,
+.footer a:hover,
+.metaRow a:hover {
+  text-decoration: underline;
+}
+
+/* "New to Tezera? Create an account". O02: 12px, the link 13px bold. */
 .footer {
   margin: 0;
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .footer a {
   color: var(--auth-link);
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
-/* Grey small print, e.g. the terms line. */
+/* Grey small print, e.g. the terms line. O01: 12px. */
 .smallPrint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--auth-muted);
 }
 
-/* A row of small text and links, e.g. "Resend code in 0:24 · Change email". */
+/* A row of small text and links under the button. O03: "Resend code in
+   0:24" (12px grey) on the left, "Change number" (13px bold) on the right. */
 .metaRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
-  margin: 0;
-  font-size: 13px;
+  margin: 0;                  /* O03: 16px under the button (the form gap) */
+  font-size: 12px;
   color: var(--auth-muted);
 }
 
 .metaRow a {
   color: var(--auth-link);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 /* Success or info message after submitting. Soft accent colour. */
@@ -266,14 +312,56 @@ textarea.input {
   font-size: 14px;
 }
 
-/* A grey-bordered box with a short explanation. */
+/* A white box with a short explanation. */
 .note {
   margin: 0;
-  padding: 16px 18px;
-  border-radius: 14px;
+  padding: 14px;
+  border-radius: 12px;
   background: var(--auth-surface);
-  border: 1px solid var(--auth-line);
+  font-size: 13px;
+}
+
+/* ── BANNER: a coloured box with a dot, a bold line and a grey line ──
+   O04 "Next, get verified" (green, --auth-selected) and O35 "3 things to
+   fix" (yellow, .bannerWarning). 16px corners; the dot is 18px in, the
+   text 42px in. */
+.banner {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  align-items: center;
+  column-gap: 14px;
+  margin: 0;
+  padding: 15px 18px;
+  border-radius: 16px;
+  background: var(--auth-selected);
+}
+
+.banner::before {
+  content: "";
+  grid-row: 1 / span 2;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--auth-primary);
+}
+
+.bannerTitle {
   font-size: 14px;
+  font-weight: 700;
+}
+
+.bannerText {
+  font-size: 13px;
+  color: var(--auth-muted);
+}
+
+/* O35: #f6e3b4 with a #7a5200 dot. */
+.bannerWarning {
+  background: var(--auth-banner, color-mix(in srgb, var(--auth-accent) 40%, var(--auth-bg)));
+}
+
+.bannerWarning::before {
+  background: #7a5200;
 }
 
 /* A section box inside a form (e.g. "Then set a new password"). */
@@ -317,20 +405,75 @@ textarea.input {
 }
 
 /* ── TICK BOX ─────────────────────────────────────────────── */
+/* O02 "Keep me logged in": a 20px box with 6px corners, white when off;
+   when on, filled with the role colour with an 8px white square in the
+   middle. Text 12px; O01's sign-up boxes add .checkboxStrong. */
 .checkbox {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 14px;
+  font-size: 12px;
   cursor: pointer;
 }
 
 .checkbox input {
-  width: 18px;
-  height: 18px;
-  margin: 1px 0 0;
-  accent-color: var(--auth-primary);  /* colours the browser's own tick box */
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid transparent;      /* shows in high-contrast mode */
+  border-radius: 6px;
+  background: var(--auth-surface);
   flex-shrink: 0;                     /* long text can't squash the box */
+  cursor: pointer;
+}
+
+.checkbox input::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--auth-surface);
+  transform: scale(0);
+}
+
+.checkbox input:checked {
+  background: var(--auth-primary);
+}
+
+.checkbox input:checked::before {
+  transform: scale(1);
+}
+
+.checkbox input:focus-visible {
+  outline: 2px solid var(--auth-primary);
+  outline-offset: 2px;
+}
+
+/* One-line text sits on the box's middle line. */
+.checkbox > span {
+  align-self: center;
+}
+
+/* O01 "I am 16 or older": 13px bold, with a 12px grey line under it. */
+.checkboxStrong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.checkboxStrong > span {
+  align-self: flex-start;
+  padding-top: 1px;
+}
+
+.checkboxStrong small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--auth-muted);
 }
 
 /* ── PASSWORD FIELD with a Show / Hide button ─────────────── */

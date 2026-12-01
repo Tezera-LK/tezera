@@ -44,6 +44,8 @@ const TEXT = {
   verifiedTitle: "You're verified",
   verifiedText: (when: string) => `Approved ${when}. The badge shows on your profile, events and posts.`,
   verified: "Verified",
+  // the tick in the green circles (O40)
+  check: "✓",
   unlocked: "Now unlocked",
   unlocks: [
     ["Open stall slots", "Let vendors apply for stalls at your events", routes.myEvents],
@@ -101,7 +103,7 @@ export default async function VerificationPage({ searchParams }: { searchParams:
           {TEXT.steps.map(([title, detail], i) => (
             <div key={title} className={`${hiring.whiteRow} ${i === step ? styles.stepCurrent : ""}`} aria-current={i === step ? "step" : undefined}>
               <span className={`${styles.stepNumber} ${i < step ? styles.stepDone : ""}`} aria-hidden="true">
-                {i < step ? "" : i + 1}
+                {i < step ? TEXT.check : i + 1}
               </span>
               <span className={ui.rowText}>
                 <span className={ui.rowTitle}>{title}</span>
@@ -114,12 +116,12 @@ export default async function VerificationPage({ searchParams }: { searchParams:
           <Panel title={TEXT.questions}>
             <p className={tables.panelText}>{TEXT.questionsText}</p>
             {/* support conversations are the Messages slice */}
-            <MaybeLink className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink}`}>{TEXT.support}</MaybeLink>
+            <MaybeLink className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink} ${styles.supportButton}`}>{TEXT.support}</MaybeLink>
           </Panel>
         ) : (
           <Panel title={TEXT.locked}>
             {TEXT.lockedItems.map((item) => (
-              <div key={item} className={hiring.whiteRow}>
+              <div key={item} className={`${hiring.whiteRow} ${styles.lockRow}`}>
                 <span className={styles.lockIcon} aria-hidden="true" />
                 <span className={ui.rowTitle}>{item}</span>
               </div>
@@ -133,7 +135,7 @@ export default async function VerificationPage({ searchParams }: { searchParams:
     <Columns aside={aside}>
       <header className={hiring.pageHeadText}>
         <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-        <p className={hiring.lede}>{TEXT.lede}</p>
+        <p className={`${hiring.lede} ${styles.lede}`}>{TEXT.lede}</p>
       </header>
       {v.status === "not-started" && <NotStarted error={error} />}
       {v.status === "pending" && <Pending v={v} now={now} />}
@@ -146,7 +148,7 @@ export default async function VerificationPage({ searchParams }: { searchParams:
 // O28: what the badge does, and the upload.
 function NotStarted({ error }: { error?: string }) {
   return (
-    <>
+    <div className={styles.stack}>
       <section className={styles.card} aria-labelledby="get-title">
         <div className={styles.cardHead}>
           <h2 id="get-title" className={hiring.cardTitle}>
@@ -163,7 +165,7 @@ function NotStarted({ error }: { error?: string }) {
         {error === "none" && <p className={styles.error}>{TEXT.none}</p>}
         <DocumentPicker action={submitDocuments} again={false} />
       </section>
-    </>
+    </div>
   );
 }
 
@@ -171,15 +173,15 @@ function NotStarted({ error }: { error?: string }) {
 function Pending({ v, now }: { v: Verification; now: Date }) {
   const when = v.submittedAt ? `${formatWhen(v.submittedAt, now) === formatTime(v.submittedAt) ? "today" : formatShortDate(v.submittedAt)}, ${formatTime(v.submittedAt)}` : "";
   return (
-    <>
+    <div className={styles.stack}>
       <div className={styles.softNotice}>
         <span className={styles.dot} aria-hidden="true" />
         <span className={ui.rowText}>
           <span className={ui.rowTitle}>{TEXT.sentTitle}</span>
-          <span className={styles.hint}>{TEXT.sentText(when)}</span>
+          <span className={styles.noticeText}>{TEXT.sentText(when)}</span>
         </span>
       </div>
-      <Documents v={v} chip={<Chip tone="warn">{TEXT.pending}</Chip>} note={TEXT.frozen} />
+      <Documents v={v} chip={<Chip tone="warn" dot>{TEXT.pending}</Chip>} note={TEXT.frozen} />
       {dev && (
         <div className={styles.devRow}>
           <form action={devDecide.bind(null, "approve")}>
@@ -195,19 +197,19 @@ function Pending({ v, now }: { v: Verification; now: Date }) {
           <span className={styles.hint}>{TEXT.devNote}</span>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
 // O39: why it wasn't approved, which document to fix, and the upload again.
 function Rejected({ v }: { v: Verification }) {
   return (
-    <>
+    <div className={styles.stack}>
       <div className={styles.dangerNotice} role="status">
         <span className={styles.dangerDot} aria-hidden="true" />
         <span className={ui.rowText}>
           <span className={ui.rowTitle}>{TEXT.rejectedTitle}</span>
-          <span className={styles.hint}>{v.reason}</span>
+          <span className={styles.noticeText}>{v.reason}</span>
         </span>
       </div>
       <section className={styles.card} aria-labelledby="docs-title">
@@ -215,12 +217,12 @@ function Rejected({ v }: { v: Verification }) {
           <h2 id="docs-title" className={hiring.cardTitle}>
             {TEXT.yourDocs}
           </h2>
-          <Chip tone="danger">{TEXT.rejected}</Chip>
+          <Chip tone="danger" dot>{TEXT.rejected}</Chip>
         </div>
         <DocumentRows v={v} />
         <DocumentPicker action={submitDocuments} again />
       </section>
-    </>
+    </div>
   );
 }
 
@@ -228,25 +230,31 @@ function Rejected({ v }: { v: Verification }) {
 function Approved({ v }: { v: Verification }) {
   return (
     <>
-      <section className={hiring.hero} aria-labelledby="verified-title">
-        <span className={hiring.heroDot} aria-hidden="true" />
-        <h2 id="verified-title" className={hiring.heroTitle}>
+      <section className={`${hiring.hero} ${styles.verifiedHero}`} aria-labelledby="verified-title">
+        <span className={`${hiring.heroDot} ${styles.heroCheck}`} aria-hidden="true">
+          {TEXT.check}
+        </span>
+        <h2 id="verified-title" className={`${hiring.heroTitle} ${styles.verifiedTitle}`}>
           {TEXT.verifiedTitle}
         </h2>
-        <p className={hiring.heroText}>{TEXT.verifiedText(v.decidedAt ? formatShortDate(v.decidedAt) : "")}</p>
+        <p className={`${hiring.heroText} ${styles.verifiedText}`}>{TEXT.verifiedText(v.decidedAt ? formatShortDate(v.decidedAt) : "")}</p>
         <div className={`${hiring.chipRow} ${hiring.heroChips}`}>
-          <Chip tone="good">{TEXT.verified}</Chip>
+          <Chip tone="good" dot>
+            {TEXT.verified}
+          </Chip>
         </div>
       </section>
       <section className={tables.section} aria-labelledby="unlocked-title">
         <h2 id="unlocked-title" className={ui.sectionTitle}>
           {TEXT.unlocked}
         </h2>
-        <ul className={ui.rows}>
+        <ul className={`${ui.rows} ${styles.unlockList}`}>
           {TEXT.unlocks.map(([title, detail, href]) => (
             <li key={title}>
               <Link href={href} className={styles.unlockRow}>
-                <span className={styles.greenDot} aria-hidden="true" />
+                <span className={styles.greenDot} aria-hidden="true">
+                  {TEXT.check}
+                </span>
                 <span className={ui.rowText}>
                   <span className={ui.rowTitle}>{title}</span>
                   <span className={hiring.sub}>{detail}</span>
@@ -293,7 +301,7 @@ function DocumentRows({ v }: { v: Verification }) {
             <span className={ui.rowTitle}>{d.name}</span>
             <span className={styles.hint}>{d.state === "fix" ? `${d.kind} · ${TEXT.needsCopy}` : d.kind}</span>
           </span>
-          {d.state === "fix" && <Chip tone="danger">{TEXT.fixThis}</Chip>}
+          {d.state === "fix" && <Chip tone="danger" dot>{TEXT.fixThis}</Chip>}
           {d.state === "ok" && v.status === "rejected" && <Chip tone="good">{TEXT.ok}</Chip>}
         </div>
       ))}

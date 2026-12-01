@@ -41,7 +41,7 @@ export default function AttachPicker({ action, closeHref }: { action: (form: For
   }
 
   return (
-    <form action={action} className={tables.dialogForm}>
+    <form action={action} className={`${tables.dialogForm} ${styles.attachForm}`}>
       <input type="hidden" name="fileName" value={tooBig ? "" : (file?.name ?? "")} />
       <div className={styles.attachKinds}>
         <button type="button" className={styles.attachKind} onClick={() => pick("image/jpeg,image/png,video/mp4")}>
@@ -68,7 +68,7 @@ export default function AttachPicker({ action, closeHref }: { action: (form: For
           </span>
           <button
             type="button"
-            className={`${ui.rowButton} ${styles.plain}`}
+            className={`${ui.rowButton} ${styles.removeButton}`}
             onClick={() => {
               setFile(null);
               if (inputRef.current) inputRef.current.value = "";

@@ -83,6 +83,30 @@
   font: 700 16px/1.2 var(--title-font);
 }
 
+/* "Save draft", "Publish", "Discard", "Save changes" beside the title: 40px, 12px corners (O08, O54) */
+.headButton.headButton {
+  border-radius: 12px;
+}
+
+/* "Replace" beside the cover: 32px on the page colour, 10px corners (O08) */
+.replace.replace {
+  border-radius: 10px;
+}
+
+/* O54's cards sit 16px apart */
+form.publicForm {
+  gap: 16px;
+}
+
+/* the two 48px buttons under the form: 16px under the last card, 14px corners (O08) */
+.formActions {
+  margin-top: -4px;
+}
+
+.bigButton.bigButton {
+  border-radius: 14px;
+}
+
 @media (max-width: 640px) {
   .cover {
     flex-direction: column;

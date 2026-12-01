@@ -1,17 +1,26 @@
 // ─────────────────────────────────────────────────────────────
-// DIVIDER: the "──── or ────" line between Google and the form
+// DIVIDER: the line between the Google button and the form
 // File: src/components/auth/Divider.tsx
-// The lines are drawn in CSS (.divider::before and ::after).
+// Figma C01/C02: a small "Rec." (recommended) pill for the Google button
+// above, then "or use email or phone", centred.
 // ─────────────────────────────────────────────────────────────
 
 import styles from "./Form.module.css";
 
-// { label = "or" } takes the label prop with a default of "or";
-// { label?: string } is its type ("an optional piece of text").
-export default function Divider({ label = "or" }: { label?: string }) {
+const TEXT = {
+  rec: "Rec.",
+  recFull: "Recommended",
+  or: "or use email or phone",
+};
+
+export default function Divider() {
   return (
-    <div className={styles.divider} role="separator">
-      {label}
-    </div>
+    <p className={styles.divider}>
+      {/* <abbr> gives screen readers and a hover tip the full word. */}
+      <abbr className={styles.rec} title={TEXT.recFull}>
+        {TEXT.rec}
+      </abbr>
+      {TEXT.or}
+    </p>
   );
 }

@@ -8,13 +8,16 @@ export type PublicEvent = {
   id: string;
   title: string;
   summary: string;
+  // "Music · jazz", the first tag on the event page (Figma C75); "" when the organiser gave none
+  category: string;
   // ISO 8601 date and time with offset, e.g. 2026-12-12T18:00:00+05:30
   startsAt: string;
   venueName: string;
   district: string;
   // postponed and cancelled events stay visible (PRD EV-02)
   status: EventStatus;
-  organiser: { id: string; name: string };
+  // verified = the "✓ Verified organiser" tag (Figma C75)
+  organiser: { id: string; name: string; verified: boolean };
 };
 
 export type EventSummary = Pick<PublicEvent, "id" | "title" | "startsAt" | "status">;

@@ -6,6 +6,7 @@ import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
 import Tabs from "@/components/portal/Tabs";
 import Thumb from "@/components/portal/Thumb";
+import BackLink from "@/components/portal/events/BackLink";
 import styles from "@/components/portal/events/EventPages.module.css";
 import { compactCount, entryLabel, whenLong } from "@/components/portal/events/eventText";
 import shell from "@/components/portal/PortalShell.module.css";
@@ -22,7 +23,7 @@ const TEXT = {
   bar: "Preview: what people see on the event page",
   barHint: "Empty Know before you go fields are hidden.",
   back: "Back to editing",
-  verified: "✓ Verified organiser",
+  verified: "Verified organiser",
   runningLate: "Running late",
   going: "Going",
   interested: "Interested",
@@ -94,92 +95,97 @@ export default async function PreviewEventPage({
 
   return (
     <Columns aside={aside}>
-      <div className={styles.previewBar} role="note">
-        <span className={styles.previewDot} aria-hidden="true" />
-        <span className={ui.rowText}>
-          <span className={ui.rowTitle}>{TEXT.bar}</span>
-          <span className={styles.liveDetail}>{TEXT.barHint}</span>
-        </span>
-        <MaybeLink href={routes.editEvent(event.id)} className={ui.textLink}>
-          {TEXT.back}
-        </MaybeLink>
-      </div>
-
-      <div className={styles.previewPhoto}>
-        <Thumb size={744} height={240} shape="image" />
-      </div>
-
-      <div>
-        <div className={styles.eventChips}>
-          {event.category && <span className={ui.searchChip}>{event.category}</span>}
-          {event.liveStatus?.kind === "late" && (
-            <Chip tone="warn">{`${TEXT.runningLate} · ${formatTime(event.liveStatus.newStartAt)}`}</Chip>
-          )}
-          {profile?.verified && <span className={`${ui.searchChip} ${ui.chipSoft}`}>{TEXT.verified}</span>}
+      {/* a draft goes back to its form; a published event to its overview */}
+      <BackLink href={event.status === "draft" ? routes.editEvent(event.id) : routes.manageEvent(event.id)} />
+      {/* O52's blocks sit 16px apart */}
+      <div className={styles.stack16}>
+        <div className={styles.previewBar} role="note">
+          <span className={styles.previewDot} aria-hidden="true" />
+          <span className={ui.rowText}>
+            <span className={ui.rowTitle}>{TEXT.bar}</span>
+            <span className={styles.liveDetail}>{TEXT.barHint}</span>
+          </span>
+          <MaybeLink href={routes.editEvent(event.id)} className={ui.textLink}>
+            {TEXT.back}
+          </MaybeLink>
         </div>
-        <h1 className={styles.previewTitle}>{event.title}</h1>
-        <p className={styles.eventMeta}>
-          {[whenLong(event), event.address || event.venueName, entryLabel(event)].filter(Boolean).join(" · ")}
-        </p>
+
+        <div className={styles.previewPhoto}>
+          <Thumb size={744} height={240} shape="image" />
+        </div>
+
+        <div>
+          <div className={styles.eventChips}>
+            {event.category && <span className={ui.searchChip}>{event.category}</span>}
+            {event.liveStatus?.kind === "late" && (
+              <Chip tone="warn" dot>{`${TEXT.runningLate} · ${formatTime(event.liveStatus.newStartAt)}`}</Chip>
+            )}
+            {profile?.verified && <span className={`${ui.searchChip} ${ui.chipSoft}`}>{TEXT.verified}</span>}
+          </div>
+          <h1 className={styles.previewTitle}>{event.title}</h1>
+          <p className={styles.eventMeta}>
+            {[whenLong(event), event.address || event.venueName, entryLabel(event)].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+
+        {/* the real buttons are the public page's (US-C03-T3); here they only show the layout */}
+        <div className={styles.previewButtons} aria-hidden="true">
+          <span className={`${shell.button} ${shell.buttonPrimary} ${styles.r12}`}>{TEXT.going}</span>
+          <span className={`${shell.button} ${styles.r12}`}>{TEXT.interested}</span>
+          <span className={`${shell.button} ${styles.r12}`}>{TEXT.share}</span>
+        </div>
+
+        <Tabs
+          label={TEXT.tabsLabel}
+          current={section}
+          tabs={[
+            { key: "about", label: "About", href: base },
+            { key: "lineup", label: "Line-up", href: `${base}?section=lineup` },
+            { key: "stalls", label: "Stall vendors" },
+            { key: "map", label: "Venue map" },
+            { key: "qa", label: "Q&A" },
+          ]}
+        />
+
+        {section === "about" ? (
+          <section className={styles.card} aria-labelledby="know-title">
+            {event.description && <p className={styles.panelText}>{event.description}</p>}
+            <h2 id="know-title" className={styles.cardTitle}>
+              {TEXT.know}
+            </h2>
+            {filledKnow.length > 0 ? (
+              <dl className={styles.facts}>
+                {filledKnow.map((row) => (
+                  <div key={row.key} style={{ display: "contents" }}>
+                    <dt>{row.label}</dt>
+                    <dd>{event.know[row.key]}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className={ui.muted}>{TEXT.nothingYet}</p>
+            )}
+          </section>
+        ) : (
+          <section className={styles.card} aria-labelledby="lineup-title">
+            <h2 id="lineup-title" className={styles.cardTitle}>
+              {TEXT.lineup}
+            </h2>
+            {event.lineup.length > 0 ? (
+              <dl className={styles.facts}>
+                {event.lineup.map((item, i) => (
+                  <div key={i} style={{ display: "contents" }}>
+                    <dt>{item.time ? formatTime(`2000-01-01T${item.time}:00+05:30`) : ""}</dt>
+                    <dd>{item.act}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className={ui.muted}>{TEXT.nothingYet}</p>
+            )}
+          </section>
+        )}
       </div>
-
-      {/* the real buttons are the public page's (US-C03-T3); here they only show the layout */}
-      <div className={styles.previewButtons} aria-hidden="true">
-        <span className={`${shell.button} ${shell.buttonPrimary}`}>{TEXT.going}</span>
-        <span className={shell.button}>{TEXT.interested}</span>
-        <span className={shell.button}>{TEXT.share}</span>
-      </div>
-
-      <Tabs
-        label={TEXT.tabsLabel}
-        current={section}
-        tabs={[
-          { key: "about", label: "About", href: base },
-          { key: "lineup", label: "Line-up", href: `${base}?section=lineup` },
-          { key: "stalls", label: "Stall vendors" },
-          { key: "map", label: "Venue map" },
-          { key: "qa", label: "Q&A" },
-        ]}
-      />
-
-      {section === "about" ? (
-        <section className={styles.card} aria-labelledby="know-title">
-          {event.description && <p className={styles.panelText}>{event.description}</p>}
-          <h2 id="know-title" className={styles.cardTitle}>
-            {TEXT.know}
-          </h2>
-          {filledKnow.length > 0 ? (
-            <dl className={styles.facts}>
-              {filledKnow.map((row) => (
-                <div key={row.key} style={{ display: "contents" }}>
-                  <dt>{row.label}</dt>
-                  <dd>{event.know[row.key]}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className={ui.muted}>{TEXT.nothingYet}</p>
-          )}
-        </section>
-      ) : (
-        <section className={styles.card} aria-labelledby="lineup-title">
-          <h2 id="lineup-title" className={styles.cardTitle}>
-            {TEXT.lineup}
-          </h2>
-          {event.lineup.length > 0 ? (
-            <dl className={styles.facts}>
-              {event.lineup.map((item, i) => (
-                <div key={i} style={{ display: "contents" }}>
-                  <dt>{item.time ? formatTime(`2000-01-01T${item.time}:00+05:30`) : ""}</dt>
-                  <dd>{item.act}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className={ui.muted}>{TEXT.nothingYet}</p>
-          )}
-        </section>
-      )}
     </Columns>
   );
 }

@@ -138,10 +138,10 @@ export default function StallSlotsForm({ action, initial, editing, lastDay, clos
       )}
 
       <div className={tables.dialogActions}>
-        <Link href={closeHref} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+        <Link href={closeHref} scroll={false} className={`${forms.bigButton} ${styles.bigButton} ${forms.bigButtonQuiet}`}>
           {TEXT.cancel}
         </Link>
-        <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+        <button type="submit" className={`${forms.bigButton} ${styles.bigButton} ${forms.bigButtonPrimary}`}>
           {editing ? TEXT.save(type) : TEXT.open(Number(slots), type)}
         </button>
       </div>

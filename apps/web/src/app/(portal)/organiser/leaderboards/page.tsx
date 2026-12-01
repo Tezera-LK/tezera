@@ -30,7 +30,9 @@ const TEXT = {
   rating: "Rating",
   tier: "Tier",
   you: (name: string) => `${name} (you)`,
-  ratingLine: (rating: number, reviews: number) => `${rating} · ${formatCount(reviews)} reviews`,
+  // "★ 4.8 · 412 reviews" for organisers, "★ 4.7" for providers (O31)
+  ratingLine: (rating: number, reviews: number) => `★ ${rating} · ${formatCount(reviews)} reviews`,
+  stars: (rating: number) => `★ ${rating}`,
   none: "Nobody ranked here yet.",
   yourRank: "Your rank",
   rankLine: "among organisers · up 2 this month",
@@ -38,7 +40,8 @@ const TEXT = {
   howText: "Rating, number of reviews, events that went ahead as planned and paying providers on time. Newer reviews count more.",
 } as const;
 
-const tone = (tier: string) => (tier === "Top Rated" ? "strong" : tier === "Rising" ? "soft" : "neutral");
+// O31: "● Top Rated" and "● Rising" in the pale #edf1f6 tag, "New" in the plain one without a dot
+const tone = (tier: string) => (tier === "New" ? "neutral" : "soft");
 
 // Leaderboards (Figma O31): top organisers, with the signed-in one marked, and the top providers
 // in a category and district. Each table's filters are a small GET form.
@@ -73,10 +76,10 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
     <Columns aside={aside}>
       <header className={hiring.pageHeadText}>
         <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-        <p className={hiring.lede}>{TEXT.lede}</p>
+        <p className={`${hiring.lede} ${styles.lede}`}>{TEXT.lede}</p>
       </header>
 
-      <section className={tables.section} aria-labelledby="org-title">
+      <section className={`${tables.section} ${tables.sectionTight}`} aria-labelledby="org-title">
         <div className={tables.sectionHead}>
           <h2 id="org-title" className={ui.sectionTitle}>
             {TEXT.organisers}
@@ -93,7 +96,7 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
                 <option key={d}>{d}</option>
               ))}
             </select>
-            <button type="submit" className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+            <button type="submit" className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.showButton}`}>
               {TEXT.show}
             </button>
           </form>
@@ -110,7 +113,7 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
         />
       </section>
 
-      <section className={tables.section} aria-labelledby="prov-title">
+      <section className={`${tables.section} ${tables.sectionTight}`} aria-labelledby="prov-title">
         <div className={tables.sectionHead}>
           <h2 id="prov-title" className={ui.sectionTitle}>
             {TEXT.providers}
@@ -133,7 +136,7 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
                 <option key={d}>{d}</option>
               ))}
             </select>
-            <button type="submit" className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+            <button type="submit" className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.showButton}`}>
               {TEXT.show}
             </button>
           </form>
@@ -144,7 +147,7 @@ export default async function LeaderboardsPage({ searchParams }: { searchParams:
             rank: p.rank ?? 0,
             name: p.name,
             href: routes.provider(p.id),
-            rating: String(p.rating),
+            rating: TEXT.stars(p.rating),
             tier: p.badge ?? "New",
             you: false,
           }))}
@@ -186,7 +189,9 @@ function RankTable({ rows }: { rows: Row[] }) {
               </th>
               <td>{r.rating}</td>
               <td>
-                <Chip tone={tone(r.tier)}>{r.tier}</Chip>
+                <Chip tone={tone(r.tier)} dot={r.tier !== "New"}>
+                  {r.tier}
+                </Chip>
               </td>
             </tr>
           ))}

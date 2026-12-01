@@ -88,10 +88,10 @@ export default function StallNumberForm({ action, numbers, zone, initial, verb, 
       )}
 
       <div className={tables.dialogActions}>
-        <Link href={closeHref} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+        <Link href={closeHref} scroll={false} className={`${forms.bigButton} ${styles.bigButton} ${forms.bigButtonQuiet}`}>
           {TEXT.cancel}
         </Link>
-        <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+        <button type="submit" className={`${forms.bigButton} ${styles.bigButton} ${forms.bigButtonPrimary}`}>
           {`${verb} ${number}`.trim()}
         </button>
       </div>

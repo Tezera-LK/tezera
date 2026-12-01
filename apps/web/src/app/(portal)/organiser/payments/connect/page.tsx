@@ -4,6 +4,7 @@ import Columns from "@/components/portal/Columns";
 import forms from "@/components/portal/forms.module.css";
 import books from "@/components/portal/hiring/Bookings.module.css";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import { TestBanner } from "@/components/portal/hiring/PaymentBits";
 import tables from "@/components/portal/tables.module.css";
 import ui from "@/components/portal/ui.module.css";
@@ -60,9 +61,10 @@ export default async function ConnectPaymentsPage({ searchParams }: { searchPara
 
   return (
     <Columns aside={aside}>
+      <BackLink href={routes.payments} />
       <header className={styles.pageHeadText}>
         <h1 className={styles.pageTitle}>{TEXT.title}</h1>
-        <p className={styles.lede}>{TEXT.lede}</p>
+        <p className={`${styles.lede} ${styles.ledeTight}`}>{TEXT.lede}</p>
       </header>
       <TestBanner />
       <div className={books.warnNotice}>
@@ -85,7 +87,7 @@ export default async function ConnectPaymentsPage({ searchParams }: { searchPara
           </h2>
           <p className={books.noticeText}>{TEXT.step1Text}</p>
           {/* PayHere's own site, in a new tab */}
-          <a href="https://www.payhere.lk" target="_blank" rel="noopener noreferrer" className={`${ui.rowButton} ${books.plainRowButton} ${books.centredLink}`}>
+          <a href="https://www.payhere.lk" target="_blank" rel="noopener noreferrer" className={`${ui.rowButton} ${styles.greyButton} ${books.centredLink} ${styles.button10}`}>
             {TEXT.signUp}
           </a>
         </section>
@@ -122,10 +124,10 @@ export default async function ConnectPaymentsPage({ searchParams }: { searchPara
           </div>
         </section>
         <div className={books.payActions}>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.button14}`}>
             {TEXT.connect}
           </button>
-          <Link href={routes.payments} className={forms.bigButton}>
+          <Link href={routes.payments} className={`${forms.bigButton} ${styles.button14}`}>
             {TEXT.notNow}
           </Link>
         </div>

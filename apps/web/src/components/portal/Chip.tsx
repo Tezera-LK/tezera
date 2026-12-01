@@ -13,7 +13,16 @@ const TONE: Record<ChipTone, string> = {
   danger: ui.chipDanger,
 };
 
+type ChipProps = {
+  tone: ChipTone;
+  // Figma's "Tag" with a 6px status dot in the text colour and semibold text, as on My events (O07):
+  // "● Published", "● Running late", "● Unpublished by an admin". Off by default, because other
+  // screens draw the plain pill.
+  dot?: boolean;
+  children: React.ReactNode;
+};
+
 // A 22px status pill.
-export default function Chip({ tone, children }: { tone: ChipTone; children: React.ReactNode }) {
-  return <span className={`${ui.chip} ${TONE[tone]}`}>{children}</span>;
+export default function Chip({ tone, dot = false, children }: ChipProps) {
+  return <span className={`${ui.chip} ${TONE[tone]} ${dot ? ui.chipDot : ""}`}>{children}</span>;
 }

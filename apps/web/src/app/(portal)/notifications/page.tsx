@@ -125,7 +125,7 @@ function Group({ title, items, now }: { title: string; items: PortalNotification
                 {n.title}
               </p>
               <p className={ui.muted}>{n.detail}</p>
-              <p className={ui.muted}>{`${n.kind} · ${formatWhen(n.at, now)}`}</p>
+              <p className={`${ui.muted} ${styles.when}`}>{`${n.kind} · ${formatWhen(n.at, now)}`}</p>
             </div>
             {/* each button opens a screen from a later slice (bookings O22, quotes O21, stalls O13) */}
             <MaybeLink href={n.action.href} className={ui.rowButton}>

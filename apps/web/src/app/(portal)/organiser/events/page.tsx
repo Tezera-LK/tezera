@@ -126,7 +126,10 @@ export default async function MyEventsPage({ searchParams }: { searchParams: Pro
                       {[review.eventTitle, event?.startsAt && whenShort(event).split(" · ")[0]].filter(Boolean).join(" · ")}
                     </span>
                   </span>
-                  <MaybeLink href={routes.writeReview(review.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+                  <MaybeLink
+                    href={routes.writeReview(review.id)}
+                    className={`${ui.rowButton} ${ui.rowButtonPrimary} ${styles.panelButton}`}
+                  >
                     {TEXT.review}
                   </MaybeLink>
                 </li>
@@ -161,7 +164,7 @@ export default async function MyEventsPage({ searchParams }: { searchParams: Pro
       {shown.length === 0 ? (
         <EmptyState {...TEXT.empty[tab]} action={{ label: TEXT.create, href: routes.newEvent }} />
       ) : (
-        <ul className={ui.rows}>
+        <ul className={`${ui.rows} ${styles.eventList}`}>
           {shown.map((event) => (
             <li key={event.id}>
               <EventCard event={event} />
@@ -172,6 +175,9 @@ export default async function MyEventsPage({ searchParams }: { searchParams: Pro
     </Columns>
   );
 }
+
+// the statuses whose tag has a status dot in Figma (O07)
+const DOTTED = new Set<ManagedEvent["status"]>(["published", "unpublished"]);
 
 // Earliest first; events with no date go last.
 function byStart(a: ManagedEvent, b: ManagedEvent) {
@@ -196,16 +202,21 @@ function EventCard({ event }: { event: ManagedEvent }) {
           {`${event.status === "postponed" ? TEXT.newDate : ""}${[whenShort(event), event.venueName].filter(Boolean).join(" · ")}`}
         </p>
         <div className={styles.eventCardFoot}>
-          <Chip tone={ended && !draft ? "neutral" : status.tone}>{ended && !draft ? "Ended" : status.label}</Chip>
+          {/* Figma's dotted tags are the live states; postponed, ended and draft are plain (O07) */}
+          <Chip tone={ended && !draft ? "neutral" : status.tone} dot={!ended && DOTTED.has(event.status)}>
+            {ended && !draft ? "Ended" : status.label}
+          </Chip>
           {!ended && event.liveStatus?.kind === "late" && (
-            <Chip tone="warn">{`${TEXT.runningLate} · ${formatTime(event.liveStatus.newStartAt)}`}</Chip>
+            <Chip tone="warn" dot>
+              {`${TEXT.runningLate} · ${formatTime(event.liveStatus.newStartAt)}`}
+            </Chip>
           )}
           {unpublished ? <span>{event.unpublishedReason}</span> : !draft && <span>{turnout(event)}</span>}
         </div>
       </div>
       <MaybeLink
         href={draft ? routes.editEvent(event.id) : routes.manageEvent(event.id)}
-        className={`${ui.rowButton} ${ui.rowButtonWhite}`}
+        className={`${ui.rowButton} ${styles.cardButton}`}
       >
         {draft ? TEXT.edit : unpublished ? TEXT.seeWhy : TEXT.manage}
       </MaybeLink>

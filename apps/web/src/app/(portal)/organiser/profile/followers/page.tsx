@@ -9,7 +9,6 @@ import forms from "@/components/portal/forms.module.css";
 import hiring from "@/components/portal/hiring/Hiring.module.css";
 import shell from "@/components/portal/PortalShell.module.css";
 import styles from "@/components/portal/profile/Profile.module.css";
-import tables from "@/components/portal/tables.module.css";
 import ui from "@/components/portal/ui.module.css";
 import { requireRole } from "@/lib/auth/session";
 import { getMyOrganiserProfile, listFollowers } from "@/lib/data/portal";
@@ -18,6 +17,7 @@ import { routes } from "@/lib/routes";
 export const metadata: Metadata = { title: "Followers" };
 
 const TEXT = {
+  back: "Back",
   title: "Followers",
   lede: (n: string, name: string) => `${n} people follow ${name}`,
   search: "Search followers",
@@ -40,16 +40,22 @@ export default async function FollowersPage({ searchParams }: { searchParams: Pr
 
   const aside = (
     <Panel title={TEXT.growth} link={{ label: TEXT.analytics, href: routes.analytics }}>
-      <p className={styles.bigNumber}>{`+${profile?.followersThisWeek ?? 0}`}</p>
-      <p className={tables.panelText}>{TEXT.thisWeek}</p>
+      <p className={styles.reviewNumber}>{`+${profile?.followersThisWeek ?? 0}`}</p>
+      <p className={styles.panelSmall}>{TEXT.thisWeek}</p>
     </Panel>
   );
 
   return (
     <Columns aside={aside}>
-      <header className={hiring.pageHeadText}>
+      <div className={styles.stack}>
+      <header className={`${hiring.pageHeadText} ${styles.editHead}`}>
+        {/* "‹  Back" to the profile, above the title (O43) */}
+        <Link href={routes.myProfile} className={styles.back}>
+          <span aria-hidden="true">‹</span>
+          {TEXT.back}
+        </Link>
         <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-        <p className={hiring.lede}>{TEXT.lede(compactCount(profile?.followers ?? 0), profile?.name ?? "you")}</p>
+        <p className={`${hiring.lede} ${styles.editLede}`}>{TEXT.lede(compactCount(profile?.followers ?? 0), profile?.name ?? "you")}</p>
       </header>
       <form action={routes.followers} role="search">
         <label className={shell.srOnly} htmlFor="follower-search">
@@ -69,12 +75,12 @@ export default async function FollowersPage({ searchParams }: { searchParams: Pr
                 <span className={hiring.sub}>{`${f.role} · ${f.detail}`}</span>
               </span>
               {f.providerId ? (
-                <Link href={routes.provider(f.providerId)} className={ui.rowButton} aria-label={TEXT.viewWho(f.name)}>
+                <Link href={routes.provider(f.providerId)} className={`${ui.rowButton} ${styles.cardButton}`} aria-label={TEXT.viewWho(f.name)}>
                   {TEXT.view}
                 </Link>
               ) : (
                 // conversations are the Messages slice
-                <MaybeLink className={ui.rowButton}>
+                <MaybeLink className={`${ui.rowButton} ${styles.cardButton}`}>
                   <span aria-hidden="true">{TEXT.message}</span>
                   <span className={shell.srOnly}>{TEXT.messageWho(f.name)}</span>
                 </MaybeLink>
@@ -83,6 +89,7 @@ export default async function FollowersPage({ searchParams }: { searchParams: Pr
           ))}
         </ul>
       )}
+      </div>
     </Columns>
   );
 }

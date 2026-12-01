@@ -8,19 +8,26 @@
   gap: 10px;
 }
 
+/* O03: white 62 x 66 boxes, 14px corners, no border, 10px apart; the
+   digit in Bricolage 26px bold. An empty box shows a grey "·". */
 .box {
-  width: 56px;
-  height: 60px;
+  width: 62px;
+  height: 66px;
   box-sizing: border-box;
   padding: 0;
-  border: 1px solid var(--auth-line);
-  border-radius: 12px;
+  border: 1px solid transparent;  /* shows in high-contrast mode */
+  border-radius: 14px;
   background: var(--auth-surface);
   color: var(--auth-text);
   font: inherit;
-  font-size: 22px;
+  font-family: var(--font);
+  font-size: 26px;
   font-weight: 700;
   text-align: center;         /* the digit sits in the middle */
+}
+
+.box::placeholder {
+  color: var(--auth-muted);
 }
 
 /* The box you're typing in gets the role's colour, as in the designs. */
@@ -30,9 +37,12 @@
   border-color: var(--auth-primary);
 }
 
-/* Wrong code: every box turns red. */
+/* Wrong code (O36): every box turns pink and the digits red. Roles
+   without --auth-error-fill keep a red border instead. */
 .box[aria-invalid="true"] {
-  border-color: var(--auth-error);
+  background: var(--auth-error-fill, var(--auth-surface));
+  border-color: var(--auth-error-fill, var(--auth-error));
+  color: var(--auth-error);
 }
 
 /* Smaller boxes on narrow phones so all six fit. */
@@ -43,5 +53,6 @@
   .box {
     width: 44px;
     height: 52px;
+    font-size: 22px;
   }
 }

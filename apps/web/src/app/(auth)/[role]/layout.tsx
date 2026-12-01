@@ -9,7 +9,7 @@
 // This layout:
 //   1. checks the word is a real role (anything else gets a 404 page)
 //   2. puts the role's class on the page, which sets its colours
-//   3. draws the brand panel and the form column
+//   3. draws the brand panel and the form column (Figma O01, C01)
 //   4. connects the forms to our AWS backend (<ConfigureAmplify />)
 // ─────────────────────────────────────────────────────────────
 
@@ -17,6 +17,7 @@ import { notFound } from "next/navigation";
 
 import ConfigureAmplify from "@/components/ConfigureAmplify";
 import BrandPanel from "@/components/auth/BrandPanel";
+import { PanelCopyProvider } from "@/components/auth/PanelCopy";
 import styles from "@/components/auth/AuthLayout.module.css";
 import { ROLES, isRole } from "@/lib/roles";
 
@@ -46,10 +47,13 @@ export default async function RoleLayout({ children, params }: RoleLayoutProps) 
     // styles[role] looks up styles.attendee, styles.organiser and so on.
     <div className={`${styles.page} ${styles[role]}`}>
       <ConfigureAmplify />
-      <BrandPanel role={role} />
-      <main className={styles.formSide}>
-        <div className={styles.formBox}>{children}</div>
-      </main>
+      {/* Lets a form change the panel's wording (attendee setup steps). */}
+      <PanelCopyProvider>
+        <BrandPanel role={role} />
+        <main className={styles.formSide}>
+          <div className={styles.formBox}>{children}</div>
+        </main>
+      </PanelCopyProvider>
     </div>
   );
 }

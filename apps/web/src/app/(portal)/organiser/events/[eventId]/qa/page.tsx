@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Columns from "@/components/portal/Columns";
 import Panel from "@/components/portal/Panel";
 import Thumb from "@/components/portal/Thumb";
-import EventHeader from "@/components/portal/events/EventHeader";
+import EventHeader, { EventLayout } from "@/components/portal/events/EventHeader";
 import styles from "@/components/portal/events/EventPages.module.css";
 import forms from "@/components/portal/forms.module.css";
 import shell from "@/components/portal/PortalShell.module.css";
@@ -84,8 +83,7 @@ export default async function EventQaPage({ params, searchParams }: Props) {
     ) : null;
 
   return (
-    <Columns aside={aside}>
-      <EventHeader event={event} current="qa" />
+    <EventLayout header={<EventHeader event={event} current="qa" />} aside={aside}>
       <div className={styles.listHead}>
         <div className={styles.listHeadText}>
           <h2 className={ui.sectionTitle}>{TEXT.title}</h2>
@@ -104,7 +102,7 @@ export default async function EventQaPage({ params, searchParams }: Props) {
       {shown.length === 0 ? (
         <p className={ui.muted}>{showAnswered ? TEXT.noneAnswered : TEXT.noneWaiting}</p>
       ) : (
-        <ul className={ui.rows}>
+        <ul className={`${ui.rows} ${styles.postList}`}>
           {shown.map((q) => (
             <li key={q.id}>
               <QuestionCard
@@ -118,7 +116,7 @@ export default async function EventQaPage({ params, searchParams }: Props) {
           ))}
         </ul>
       )}
-    </Columns>
+    </EventLayout>
   );
 }
 
@@ -149,7 +147,7 @@ function QuestionCard({
           <span className={ui.muted}>{`${question.askedBy} · ${question.askedByRole} · ${when}`}</span>
         </span>
         {!question.answer && !open && (
-          <Link href={`${routes.eventQa(eventId)}?answer=${question.id}`} scroll={false} className={ui.rowButton}>
+          <Link href={`${routes.eventQa(eventId)}?answer=${question.id}`} scroll={false} className={`${ui.rowButton} ${styles.btn10}`}>
             {TEXT.answer}
           </Link>
         )}
@@ -163,10 +161,10 @@ function QuestionCard({
           <textarea id={boxId} name="answer" rows={3} required autoFocus className={forms.input} aria-invalid={error || undefined} />
           {error && <p className={forms.error}>{TEXT.empty}</p>}
           <div className={styles.answerActions}>
-            <Link href={routes.eventQa(eventId)} scroll={false} className={ui.rowButton}>
+            <Link href={routes.eventQa(eventId)} scroll={false} className={`${ui.rowButton} ${styles.btn10}`}>
               {TEXT.cancel}
             </Link>
-            <button type="submit" className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+            <button type="submit" className={`${ui.rowButton} ${ui.rowButtonPrimary} ${styles.btn10}`}>
               {TEXT.post}
             </button>
           </div>

@@ -23,9 +23,12 @@ export default async function SetupPage({ params }: Props) {
   const role = (await params).role as Role;
 
   // data-wide asks the layout for the wider form column (see
-  // AuthLayout.module.css). The conditions pick one form per role.
+  // AuthLayout.module.css). Organiser and attendee setup keep the 460px
+  // column of their frames (O04, C04); vendor and freelancer setup have
+  // more side-by-side fields. The conditions below pick one form per role.
+  const wide = role === "vendor" || role === "freelancer";
   return (
-    <div data-wide>
+    <div data-wide={wide || undefined}>
       <RequireUser role={role}>
         {role === "attendee" && <AttendeeSetupForm />}
         {role === "organiser" && <OrganiserSetupForm />}

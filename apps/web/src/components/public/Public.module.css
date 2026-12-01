@@ -1,73 +1,13 @@
-/* Public pages (events, organiser and vendor profiles): open to anyone, cached, same HTML for every visitor.
-   The page around them uses the page colours: background and text from globals.css, lines and muted
-   text from here (PR #14 removed those two from globals.css; see docs/learning/web-portal-shell-colour-tokens.md).
-   Each event or profile card picks a role palette with data-palette (see Palette.module.css). */
-
-.page {
-  --page-muted: #4c5866;
-  --page-line: #b9c4d2;
-
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  background: var(--page-bg);
-  color: var(--page-ink);
-}
+/* The public profile cards (vendor and organiser pages) and the standalone "Page not found".
+   The page around them is the attendee shell (PublicShell.tsx). The muted text colour lives on
+   .standalone; PR #14 removed it from globals.css (see docs/learning/web-portal-shell-colour-tokens.md).
+   Each card picks a role palette with data-palette (see Palette.module.css). */
 
 /* PR #14 moved globals.css's `body { margin: 0 }` onto the landing page only, which left an 8px
-   border round these pages. Put it back while one of them is on screen; delete this once globals.css
-   resets the margin for every page again (same fix as PortalShell.module.css). */
-:global(body):has(> .page),
+   border round a page outside the layouts, like the app-wide "Page not found". Put it back while one
+   is on screen. The public pages themselves sit in PublicShell, which does the same. */
 :global(body):has(> .standalone) {
   margin: 0;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  /* safe-area insets keep it clear of notches on phones */
-  padding-top: calc(14px + env(safe-area-inset-top, 0px));
-  padding-bottom: 14px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  border-bottom: 1px solid var(--page-line);
-}
-
-.wordmark {
-  font-weight: 800;
-  font-size: 24px;
-  letter-spacing: -.02em;
-  color: inherit;
-  text-decoration: none;
-}
-
-.headerLink {
-  padding: 6px 16px;
-  border: 1px solid var(--page-line);
-  border-radius: 999px;
-  color: inherit;
-  font-weight: 600;
-  font-size: 15px;
-  text-decoration: none;
-}
-
-.headerLink:hover {
-  background: color-mix(in srgb, var(--page-ink) 8%, transparent);
-}
-
-.main {
-  flex: 1;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 880px;
-  margin: 0 auto;
-  padding: 32px 16px 56px;
-  display: grid;
-  gap: 24px;
-  align-content: start;
 }
 
 /* ---------- The event or profile itself ---------- */
@@ -165,39 +105,6 @@
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -.01em;
-}
-
-/* list of an organiser's events */
-.events {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 8px;
-  width: 100%;
-}
-
-.events a {
-  display: grid;
-  gap: 2px;
-  padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--t) 18%, transparent);
-  border-radius: 14px 14px 3px 14px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.events a:hover {
-  border-color: var(--p);
-}
-
-.eventTitle {
-  font-weight: 700;
-}
-
-.eventMeta {
-  font-size: 14px;
-  opacity: .8;
 }
 
 /* contact details: only for people who are logged in */

@@ -7,6 +7,7 @@ import Thumb from "@/components/portal/Thumb";
 import forms from "@/components/portal/forms.module.css";
 import books from "@/components/portal/hiring/Bookings.module.css";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import { TestBanner } from "@/components/portal/hiring/PaymentBits";
 import shell from "@/components/portal/PortalShell.module.css";
 import tables from "@/components/portal/tables.module.css";
@@ -99,9 +100,10 @@ export default async function PayInstalmentPage({ params, searchParams }: Props)
 
   return (
     <Columns aside={aside}>
+      <BackLink href={routes.booking(booking.id)} />
       <header className={styles.pageHeadText}>
         <h1 className={styles.pageTitle}>{TEXT.title(state.label)}</h1>
-        <p className={styles.lede}>{TEXT.lede(provider?.name ?? "", service.toLowerCase(), event?.title ?? "")}</p>
+        <p className={`${styles.lede} ${styles.ledeTight}`}>{TEXT.lede(provider?.name ?? "", service.toLowerCase(), event?.title ?? "")}</p>
       </header>
       <TestBanner />
 
@@ -168,10 +170,10 @@ export default async function PayInstalmentPage({ params, searchParams }: Props)
           <p className={`${books.noticeText} ${books.notCard}`}>{TEXT.otherMethod}</p>
         </section>
         <div className={books.payActions}>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.button14}`}>
             {TEXT.pay(state.amountLkr)}
           </button>
-          <button type="submit" formAction={failPayment.bind(null, booking.id, index)} formNoValidate className={forms.bigButton}>
+          <button type="submit" formAction={failPayment.bind(null, booking.id, index)} formNoValidate className={`${forms.bigButton} ${styles.button14}`}>
             {TEXT.fail}
           </button>
         </div>

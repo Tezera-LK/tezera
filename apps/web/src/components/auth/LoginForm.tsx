@@ -36,6 +36,16 @@ import { authErrorMessage } from "@/lib/authErrors";
 import { checkRoleAfterLogin, roleWithArticle } from "@/lib/session";
 import { ROLE_INFO, type Role } from "@/lib/roles";
 
+// Wording from Figma O02 and C02.
+const TEXT = {
+  title: "Log in",
+  subtitle: "Use the email or phone number you signed up with.",
+  keep: "Keep me logged in",
+  forgot: "Forgot password?",
+  newHere: "New to Tezera?",
+  create: "Create an account",
+};
+
 type Errors = {
   identifier?: string;
   password?: string;
@@ -152,15 +162,20 @@ export default function LoginForm({ role, verified = false }: LoginFormProps) {
         goToVerify(parsed.value, parsed.kind, "signup");
         return;
       }
-      setErrors({ form: authErrorMessage(error) });
+      // O37: a wrong password marks the password box and says so under it.
+      const wrongPassword =
+        parsed.kind === "email" &&
+        error instanceof Error &&
+        (error.name === "NotAuthorizedException" || error.name === "UserNotFoundException");
+      setErrors(wrongPassword ? { password: authErrorMessage(error) } : { form: authErrorMessage(error) });
       setBusy(false);
     }
   }
 
   return (
     <div>
-      <h2 className={formStyles.title}>Welcome back</h2>
-      <p className={formStyles.subtitle}>Log in with your email or phone number.</p>
+      <h2 className={formStyles.title}>{TEXT.title}</h2>
+      <p className={formStyles.subtitle}>{TEXT.subtitle}</p>
 
       {verified && (
         // The wrapper adds space below; .status itself has no margin.
@@ -209,12 +224,12 @@ export default function LoginForm({ role, verified = false }: LoginFormProps) {
         <div className={styles.options}>
           <label className={formStyles.checkbox}>
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-            Keep me logged in
+            <span>{TEXT.keep}</span>
           </label>
           {/* Only password accounts can forget a password. */}
           {!usesPhone && (
             <Link href={`/${role}/reset-password`} className={formStyles.link}>
-              Forgot password?
+              {TEXT.forgot}
             </Link>
           )}
         </div>
@@ -234,7 +249,7 @@ export default function LoginForm({ role, verified = false }: LoginFormProps) {
         </Button>
 
         <p className={formStyles.footer}>
-          New to Tezera? <Link href={`/${role}/signup`}>Create an account</Link>
+          {TEXT.newHere} <Link href={`/${role}/signup`}>{TEXT.create}</Link>
         </p>
       </form>
     </div>

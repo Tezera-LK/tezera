@@ -17,7 +17,7 @@ const TEXT = {
 export default function ThreadList({ threads, back }: { threads: CommunityThread[]; back: string }) {
   if (threads.length === 0) return <p className={ui.muted}>{TEXT.none}</p>;
   return (
-    <ul className={ui.rows}>
+    <ul className={`${ui.rows} ${styles.threadList}`}>
       {threads.map((t) => (
         <li key={t.id} className={styles.thread}>
           <Votes threadId={t.id} count={t.upvotes} voted={Boolean(t.voted)} back={back} label={t.title} />

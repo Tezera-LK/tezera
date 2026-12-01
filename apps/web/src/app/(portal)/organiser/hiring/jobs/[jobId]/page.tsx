@@ -6,6 +6,7 @@ import Thumb from "@/components/portal/Thumb";
 import Dialog from "@/components/portal/events/Dialog";
 import forms from "@/components/portal/forms.module.css";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import { BadgeChip } from "@/components/portal/hiring/ProviderBits";
 import QuotePicker from "@/components/portal/hiring/QuotePicker";
 import shell from "@/components/portal/PortalShell.module.css";
@@ -85,14 +86,15 @@ export default async function JobPage({ params, searchParams }: Props) {
   return (
     // no right-hand column here: the three quotes use the full width, as in Figma
     <>
+      <BackLink href={routes.eventHiring(job.eventId)} />
       <header className={styles.pageHead}>
         <div className={styles.pageHeadText}>
           <h1 className={styles.pageTitle}>{job.title}</h1>
-          <p className={styles.lede}>
+          <p className={`${styles.lede} ${styles.ledeTight}`}>
             {TEXT.lede(event?.title ?? "", formatDayMonth(`${job.date}T12:00:00+05:30`), job.budgetMinLkr, job.budgetMaxLkr, formatDayMonth(job.closesAt))}
           </p>
         </div>
-        {job.status === "open" ? <Chip tone="soft">{TEXT.open}</Chip> : <Chip tone="neutral">{TEXT.closed}</Chip>}
+        {job.status === "open" ? <Chip tone="soft" dot>{TEXT.open}</Chip> : <Chip tone="neutral">{TEXT.closed}</Chip>}
       </header>
 
       <div className={styles.compareBar}>
@@ -141,7 +143,7 @@ function QuoteCard({ quote, provider, eventId, picked }: { quote: JobQuote; prov
         <span className={ui.rowText}>
           <span className={ui.rowTitle}>{provider.name}</span>
           <span className={styles.chipRow}>
-            {provider.verified && <Chip tone="good">{TEXT.verified}</Chip>}
+            {provider.verified && <Chip tone="good" dot>{TEXT.verified}</Chip>}
             <BadgeChip badge={provider.badge} />
           </span>
         </span>
@@ -172,7 +174,7 @@ function QuoteCard({ quote, provider, eventId, picked }: { quote: JobQuote; prov
           {TEXT.accept}
         </label>
       ) : (
-        <Chip tone={quote.status === "accepted" ? "good" : "neutral"}>{quote.status === "accepted" ? TEXT.booked : TEXT.notChosen}</Chip>
+        <Chip tone={quote.status === "accepted" ? "good" : "neutral"} dot={quote.status === "accepted"}>{quote.status === "accepted" ? TEXT.booked : TEXT.notChosen}</Chip>
       )}
     </li>
   );
@@ -209,10 +211,10 @@ function AcceptDialog({ job, providers, picks }: { job: JobPost; providers: Map<
           </span>
         </label>
         <div className={tables.dialogActions}>
-          <Link href={back} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+          <Link href={back} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.button14}`}>
             {TEXT.goBack}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.button14}`}>
             {TEXT.create(chosen.length)}
           </button>
         </div>
