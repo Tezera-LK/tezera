@@ -336,6 +336,8 @@ export default function LandingShow() {
           <svg className="spk" viewBox="0 0 16 16" aria-hidden="true" />
           <span className="track" aria-hidden="true" />
           <span className="state" aria-hidden="true">Off</span>
+          {/* shown when the deck is folded, past the hero (show.js) */}
+          <span className="eq" aria-hidden="true"><i /><i /><i /></span>
         </button>
         <input className="vol" type="range" min={0} max={100} step={1} defaultValue={50} aria-label="Volume" title="Volume 50%" />
         <div className="now" aria-live="polite"><span className="t" /><small className="a" /></div>

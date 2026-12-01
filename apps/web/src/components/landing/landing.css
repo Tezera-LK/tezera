@@ -209,6 +209,16 @@ html.tz-opening:has(.tz.tz-touch) { overflow: visible; touch-action: none; }
 .tz .tabs button[aria-selected="true"] .led { opacity: 1; }
 .tz .tabs button .bar { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; border-radius: 2px; background: rgba(var(--c), 0.9); transform-origin: 0 50%; transform: scaleX(0); }
 .tz .role .go { margin-top: 16px; align-self: flex-start; }
+/* desktop: the column stops above the folded music deck (bottom left), and on short screens the screenshot gives up
+   height (cropped from the bottom) so the tabs and the sign-up button stay on screen */
+@media not all and (max-width: 900px) {
+  .tz .role .info { bottom: max(3vh, 76px); }
+  .tz .role .info > * { flex: none; }
+  .tz .role .info > .shot, .tz .shot > .face { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+  .tz .shot .imgs { flex: 0 1 auto; min-height: 96px; }
+  .tz .shot .cap { flex: none; }
+  .tz .shot img { object-position: 50% 0; }
+}
 @media (max-width: 900px) {
   .tz .pwrap { grid-template-columns: 1fr; align-content: end; inset: calc(var(--nav-h) + 2vh) var(--gutter) 92px; gap: 0; }
   .tz .pstage { position: absolute; left: 0; right: 0; top: 0; height: 42vh; }
@@ -400,6 +410,23 @@ html.tz-opening .tz .cue, html.tz-opening .tz .here { visibility: hidden; }
 @media (max-width: 560px) {
   .tz .now, .tz .vol { display: none; }
 }
+/* folded past the hero (show.js sets .mini, and .open while a mouse is over it, focus is in it or after a tap): only the
+   speaker and a small equaliser on the beat. Hidden parts keep their place in the tab order; focusing one opens it */
+.tz .deck .pause, .tz .vol, .tz .now, .tz .sw .track, .tz .sw .state, .tz .sw .eq { transition: max-width 0.35s var(--ease), opacity 0.25s, margin 0.35s var(--ease), padding 0.35s var(--ease), background-color 0.2s, color 0.2s; }
+.tz .sw { transition: background-color 0.2s, color 0.2s, gap 0.35s var(--ease), padding 0.35s var(--ease); }
+.tz .deck .pause { max-width: 38px; }
+.tz .vol { max-width: 88px; }
+.tz .now { max-width: 230px; }
+.tz .sw .track { max-width: 36px; }
+.tz .sw .state { max-width: 30px; }
+.tz .sw .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; max-width: 0; margin-left: -10px; opacity: 0; overflow: hidden; }
+.tz .sw .eq i { flex: none; width: 3px; height: 100%; border-radius: 1px; background: rgb(var(--coral-rgb)); box-shadow: 0 0 6px rgba(var(--coral-rgb), 0.6); transform-origin: 50% 100%; transform: scaleY(calc(0.3 + 0.7 * var(--pulse))); }
+.tz .sw .eq i:nth-child(2) { transform: scaleY(calc(0.2 + 0.8 * var(--pulse))); }
+.tz .sw .eq i:nth-child(3) { transform: scaleY(calc(0.45 + 0.45 * var(--pulse))); }
+.tz .sw[aria-checked="false"] .eq i { background: var(--ink-faint); box-shadow: none; }
+.tz .deck.mini:not(.open) :is(.pause, .vol, .now, .track, .state) { max-width: 0; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
+.tz .deck.mini:not(.open) .sw { gap: 0; padding: 0 12px; }
+.tz .deck.mini:not(.open) .sw .eq { max-width: 13px; margin-left: 8px; opacity: 1; }
 /* ---------- cursor: an LED dot with a ring that hugs what it's over (mouse and trackpad only) ---------- */
 .tz .cur { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; display: none; }
 html.tz-cursor .tz .cur { display: block; }

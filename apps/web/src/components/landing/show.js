@@ -342,6 +342,23 @@ export function startShow(root, opts = {}) {
   pauseBtn.innerHTML = ICON.pause;
   soundBtn.addEventListener("click", () => setSound(!T.soundOn));
   pauseBtn.addEventListener("click", () => setPaused(!T.paused));
+
+  // past the hero the deck folds to its speaker and a small equaliser (.mini, set in the frame loop), so it stops
+  // covering the stops. A mouse over it or keyboard focus in it opens it again; on touch screens the first tap only
+  // opens it, and a tap anywhere else folds it
+  const deckEl = root.querySelector(".deck");
+  const setDeckOpen = (o) => deckEl.classList.toggle("open", o);
+  const deckFocused = () => deckEl.matches(":has(:focus-visible)");
+  deckEl.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") setDeckOpen(true); });
+  deckEl.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !deckFocused()) setDeckOpen(false); });
+  deckEl.addEventListener("focusin", () => { if (deckFocused()) setDeckOpen(true); });
+  deckEl.addEventListener("focusout", (e) => { if (!deckEl.contains(e.relatedTarget) && !deckEl.matches(":hover")) setDeckOpen(false); });
+  deckEl.addEventListener("click", (e) => {
+    if (!deckEl.classList.contains("mini") || deckEl.classList.contains("open")) return;
+    e.preventDefault(); e.stopPropagation();
+    setDeckOpen(true);
+  }, true);
+  on(document, "pointerdown", (e) => { if (e.pointerType !== "mouse" && !deckEl.contains(e.target)) setDeckOpen(false); });
   // the switch shows the state (on or off), never the action
   function setSwitch(on, label) {
     soundBtn.setAttribute("aria-checked", String(on));
@@ -428,7 +445,7 @@ export function startShow(root, opts = {}) {
   // them; the inherited --sec and --sec-fill on the page's top-level parts; --prog on the progress bar.
   // Parts inside a stop are written only while it's on stage, the sections after the show only while in view.
   const USES = {
-    "--pulse": TOUCH ? ".led, .screen, .one, .sw .track" : ".panel, .led, .screen, .one, .sw .track",
+    "--pulse": TOUCH ? ".led, .screen, .one, .sw .track, .sw .eq i" : ".panel, .led, .screen, .one, .sw .track, .sw .eq i",
     "--lamp": ".nav .logo, .panel, .lab, .led, .screen, .lit h2, #hero-main h1, .hub .brand",
   };
   const afterEl = root.querySelector(".after");
@@ -1112,6 +1129,9 @@ export function startShow(root, opts = {}) {
       root.querySelectorAll(".rail button").forEach((b) => b.setAttribute("aria-current", String(b.dataset.go === railGo)));
       root.querySelectorAll(".nav a.l[data-go]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.go === curId)));
       rdotBtns.forEach((b, r) => b.setAttribute("aria-current", String(r === ROLE.idx)));
+      const mini = STOPS[stopNow] !== "hero";
+      deckEl.classList.toggle("mini", mini);
+      if (!mini) setDeckOpen(false);
     }
     // how far through a stop's hold: 0 on arrival, 1 when leaving
     const holdOf = (k) => (W.i === k && W.j === k ? W.hold : W.j === k ? 0 : W.i === k ? 1 : 0);
