@@ -21,7 +21,7 @@ import type { BookingRequest, HireProvider, ManagedEvent } from "@/lib/data/port
 import { formatCount, formatDayMonth, formatShortDate } from "@/lib/format";
 import { priceOf } from "@/lib/hiring";
 import { routes } from "@/lib/routes";
-import { cancelBooking, markCompleted, reportProblem } from "../actions";
+import { answerProviderTerms, cancelBooking, markCompleted, reportProblem } from "../actions";
 
 export const metadata: Metadata = { title: "Booking" };
 
@@ -90,6 +90,10 @@ const TEXT = {
     completed: "Marked completed. Reviews are open for both of you.",
   },
   pending: (first: string) => `New terms are waiting for ${first}.`,
+  // terms the provider proposed from their side (F65)
+  theirTerms: (first: string, price: string, note: string) => `${first} proposed new terms: ${price}.${note ? ` “${note}”` : ""}`,
+  acceptTerms: "Accept new terms",
+  declineTerms: "Decline",
   // the cancelled view (O85)
   theyCancelled: (name: string) => `${name} cancelled`,
   youCancelled: "You cancelled this booking",
@@ -223,7 +227,25 @@ export default async function BookingPage({ params, searchParams }: Props) {
             {sent}
           </p>
         )}
-        {!sent && booking.proposedTerms && <p className={books.notice}>{TEXT.pending(first)}</p>}
+        {!sent && booking.proposedTerms?.by !== "provider" && booking.proposedTerms && <p className={books.notice}>{TEXT.pending(first)}</p>}
+        {booking.proposedTerms?.by === "provider" && (
+          // terms the provider proposed (F65, F66): the booking keeps its terms until you accept
+          <div className={books.notice} role="status">
+            <p className={books.theirTerms}>{TEXT.theirTerms(first, lkr(booking.proposedTerms.priceLkr), booking.proposedTerms.note)}</p>
+            <div className={books.headActions}>
+              <form action={answerProviderTerms.bind(null, booking.id, true)}>
+                <button type="submit" className={`${ui.rowButton} ${ui.rowButtonPrimary} ${styles.button10}`}>
+                  {TEXT.acceptTerms}
+                </button>
+              </form>
+              <form action={answerProviderTerms.bind(null, booking.id, false)}>
+                <button type="submit" className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.button10}`}>
+                  {TEXT.declineTerms}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
 
         <section className={tables.section} aria-labelledby="agreed-title">
           <h2 id="agreed-title" className={ui.sectionTitle}>

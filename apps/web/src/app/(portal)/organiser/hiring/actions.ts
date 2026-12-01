@@ -48,6 +48,9 @@ function refresh(eventId: string) {
   revalidatePath(routes.manageEvent(eventId));
   revalidatePath(routes.hiring);
   revalidatePath(routes.dashboard);
+  // the providers' lists read the same records (F47, F10)
+  revalidatePath(routes.providerRequests);
+  revalidatePath(routes.providerJobs);
 }
 
 const FIX_FIRST = "Some details are missing. They're marked below.";
@@ -119,9 +122,24 @@ export async function acceptQuote(requestId: string) {
   const session = await requireRole("organiser");
   const request = await getBookingRequest(session, requestId);
   if (!request || request.status !== "quoted") redirect(routes.bookingRequest(requestId));
-  await updateBookingRequest(session, requestId, { status: "accepted", answeredAt: new Date().toISOString() });
+  // the quote's payments replace the request's, so both sides' booking pages (O22, F13) show them
+  await updateBookingRequest(session, requestId, {
+    status: "accepted",
+    answeredAt: new Date().toISOString(),
+    ...(request.quote ? { payments: request.quote.payments } : {}),
+  });
   refresh(request.eventId);
+  refreshProvider(requestId);
   redirect(routes.eventHiring(request.eventId));
+}
+
+// Clears the provider's pages that show a request (F47, F08, F12, F13, F17).
+function refreshProvider(requestId: string) {
+  revalidatePath(routes.providerRequests);
+  revalidatePath(routes.providerRequest(requestId));
+  revalidatePath(routes.providerBookings);
+  revalidatePath(routes.providerBooking(requestId));
+  revalidatePath(routes.availability);
 }
 
 // "Decline" (O78): the provider is told (EN-09); the request shows as declined.
@@ -131,6 +149,7 @@ export async function declineQuote(requestId: string) {
   if (!request || request.status !== "quoted") redirect(routes.bookingRequest(requestId));
   await updateBookingRequest(session, requestId, { status: "declined", answeredAt: new Date().toISOString() });
   refresh(request.eventId);
+  refreshProvider(requestId);
   redirect(routes.eventHiring(request.eventId));
 }
 
@@ -224,11 +243,14 @@ export async function acceptJobQuotes(jobId: string, form: FormData) {
       location: event?.address || event?.venueName || job.district,
       budgetLkr: quote.priceLkr,
       brief: job.brief,
-      payments: [],
+      // the provider's own payment and cancellation terms from their quote (F11), when it has them
+      payments: quote.payments ?? [],
       sentAt: now,
       status: "accepted",
       answeredAt: now,
-      quote: null,
+      quote: quote.payments
+        ? { priceLkr: quote.priceLkr, payments: quote.payments, cancellation: quote.cancellation ?? "", message: quote.message, sentAt: quote.sentAt }
+        : null,
       fromJob: job.id,
     });
   }
@@ -237,10 +259,18 @@ export async function acceptJobQuotes(jobId: string, form: FormData) {
   await updateJobPost(session, jobId, {
     status: close ? "closed" : job.status,
     quotes: job.quotes.map((q) =>
-      picked.has(q.id) && q.status === "open" ? { ...q, status: "accepted" } : close && q.status === "open" ? { ...q, status: "not-chosen" } : q,
+      picked.has(q.id) && q.status === "open"
+        ? { ...q, status: "accepted", decidedAt: now }
+        : close && q.status === "open"
+          ? { ...q, status: "not-chosen", decidedAt: now }
+          : q,
     ),
   });
   refresh(job.eventId);
   revalidatePath(routes.job(jobId));
+  // the providers' job pages and bookings (F59, F60, F61, F12)
+  revalidatePath(routes.providerJobs);
+  revalidatePath(routes.providerJob(jobId));
+  revalidatePath(routes.providerBookings);
   redirect(routes.eventHiring(job.eventId));
 }

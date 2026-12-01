@@ -1,0 +1,602 @@
+/* The vendor's and freelancer's pages: an event as they see it (Figma V07, V88, V89, F07, F88,
+   F89) and the vendor's Stalls page with its dialogs (V14, V74, V75, V76, V83). Sizes are the
+   frames' (light desktop, 1440 wide); colours come from the palette (data-palette="ven") except
+   where Figma uses a literal the palette doesn't have. */
+
+/* ---------- The event page's main column (V07, V88) ---------- */
+
+/* the blocks sit 16px apart; the ones that differ say so */
+.stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* V07's Back is #d4d2ce (the organiser's is #c4cbd5), 12px above the photo */
+.back {
+  background: #d4d2ce;
+  margin-bottom: -4px;
+}
+
+/* the photo: 744 x 260 on the event's home tab (V07, F07), 744 x 200 on the others (V88, V89) */
+.photo {
+  line-height: 0;
+}
+
+.photo > span {
+  width: 100% !important;
+}
+
+/* "Food", "● On time", "✓ Verified organiser": 28px pills and a 22px tag, 6–8px apart (V07) */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+/* the 28px pills (ui.searchChip) are white (the category); these recolour them: the page colour
+   (in a white row), green ("You") */
+.pillGrey {
+  background: var(--page);
+}
+
+.pillGreen {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+/* "✓ Verified organiser" and the receipt chip (V07, V83): #d3dce4 with #40596b text */
+.pillBlue {
+  background: #d3dce4;
+  color: #40596b;
+}
+
+/* the 30px title 15px under the chips, or 15px under the photo when there are none (V88) */
+.title {
+  margin: 15px 0 0;
+  font: 700 30px/1.2 var(--title-font);
+}
+
+.titleFirst {
+  margin-top: -1px;
+}
+
+/* "Sat 12 Dec · 4:00 PM – 11:30 PM · Viharamahadevi Park, Colombo": 14px, 6px under the title */
+.meta {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.22;
+}
+
+/* the block after the when line starts 18px under it (V07's organiser row, V88's buttons) */
+.afterMeta {
+  margin-top: 2px;
+}
+
+/* "Agastra Events ✓ · Organiser · ★ 4.6 …" and Follow: a 60px white row (V07) */
+.organiserRow {
+  min-height: 60px;
+  padding: 0 14px;
+}
+
+.organiserName {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.organiserName:hover {
+  text-decoration: underline;
+}
+
+/* "My stall · B-14", "Ask a question", "Share": three 240 x 40 buttons, 12px apart, 12px corners */
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* two buttons when there's no stall or booking to open */
+.buttons:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.buttons > * {
+  justify-content: center;
+  min-width: 0;
+}
+
+/* "Share" is a <button> (it copies the link) that looks like the others */
+button.shareButton {
+  cursor: pointer;
+}
+
+/* a heading with its rows: 19px apart, and 20px under the tabs or the rows above (V07, F07) */
+.section {
+  display: grid;
+  gap: 19px;
+  margin-top: 4px;
+  min-width: 0;
+}
+
+.section + .section {
+  margin-top: 3px;
+}
+
+/* a 58px white row: "B-14 · Spice Route Catering", a question, a line-up act (V07, V89, F07) */
+.row {
+  min-height: 58px;
+  padding: 0 14px;
+}
+
+/* your own row: "You" at B-14 (V07), your question (V89), the act you shoot next (F07) */
+.rowMine {
+  background: #dfe5d6;
+}
+
+/* the 36px square in a stall vendor's row (V07) */
+.rowThumb {
+  border-radius: 6px;
+}
+
+/* the pills on the right of a row, 8px apart */
+.rowEnd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- About, Line-up and Q&A cards (V88, V89) ---------- */
+
+/* a white card, 16px in, 20px corners */
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 17px 16px 16px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.cardTitle {
+  margin: 0;
+  font: 700 16px/1.2 var(--title-font);
+}
+
+/* the description: 13px in the text colour */
+.text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* V88's line-up rows: 60px, the page colour, 12px corners, a 40px circle */
+.lineupRows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* F07's line-up rows are white */
+.lineupRowWhite {
+  min-height: 60px;
+  padding: 0 14px;
+}
+
+.lineupRow {
+  min-height: 60px;
+  padding: 0 14px;
+  background: var(--page);
+}
+
+/* "Ask the organiser" (V89): a 76px box of the page colour, then the note and "Post question" */
+.askForm {
+  display: grid;
+  gap: 10px;
+}
+
+textarea.askBox {
+  min-height: 76px;
+  padding-block: 12px;
+  resize: vertical;
+}
+
+.askFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+/* ---------- Right-hand panels ---------- */
+
+/* the venue map's 308 x 150 box (V07) */
+.mapThumb {
+  line-height: 0;
+}
+
+.mapThumb > span {
+  width: 100% !important;
+}
+
+/* "Private question?" (V89, F89): #d3dce4, with a 14px Instrument title */
+.panelBlue {
+  background: #d3dce4;
+}
+
+.panelSmallTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+/* a panel's grey text: 13px */
+.panelText {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* a 32px button inside a panel row ("Apply", "Pay"): 10px corners */
+.rowButton {
+  justify-content: center;
+}
+
+/* F07's "Your booking": the two-line service name next to its 36px square */
+.bookingRow {
+  min-height: 78px;
+  padding: 10px 14px;
+}
+
+/* ---------- Stalls (V14, V75) ---------- */
+
+/* "Hill Events invited you to a food stall": #c8ded4, 16px corners, a 10px green dot (V14) */
+.banner {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 16px;
+  background: var(--pill);
+}
+
+.bannerDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--p);
+}
+
+.bannerText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bannerDetail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.22;
+}
+
+/* "See invitation" and "Decline": two 40px buttons sharing the width, 10px under the banner */
+.bannerButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: -6px;
+}
+
+.bannerButtons > * {
+  justify-content: center;
+}
+
+.bannerButtons form {
+  display: grid;
+  justify-content: stretch;
+}
+
+.bannerButtons form > *,
+.inviteButtons form > * {
+  width: 100%;
+  justify-content: center;
+}
+
+/* "Stall type  Food  Drinks …": 12px label and 28px pills, 8px apart */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.filterLabel {
+  margin-right: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* one event's stall slots (V14): 96px picture, the text, the status tag and two 150px buttons */
+.slotCard {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto 150px;
+  align-items: start;
+  column-gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.slotThumbWrap {
+  line-height: 0;
+}
+
+.slotText {
+  display: grid;
+  min-width: 0;
+}
+
+/* "Colombo Music Fest": 17px Instrument bold */
+.slotTitle {
+  margin: 1px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.slotTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.slotTitle a:hover {
+  text-decoration: underline;
+}
+
+.slotSub {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+.slotChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* "Fee LKR 15,000   Apply by Sat 5 Dec   3 slots left": 12px, the values bold */
+.slotFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+.slotFacts b {
+  color: var(--t);
+}
+
+/* the status tag 11px left of the buttons, level with the first one */
+.slotTag {
+  margin-right: -5px;
+  padding-top: 0;
+}
+
+.slotButtons {
+  display: grid;
+  gap: 8px;
+}
+
+.slotButtons > *,
+.slotButtons form > * {
+  justify-content: center;
+  width: 100%;
+}
+
+/* the form around a button stretches it (the rule above would centre its grid instead) */
+.slotButtons form {
+  display: grid;
+  justify-content: stretch;
+}
+
+/* My applications (V75): a 64px picture, the text, the tag and the buttons, centred */
+.appCard {
+  grid-template-columns: 64px minmax(0, 1fr) auto 150px;
+  align-items: center;
+}
+
+/* the organiser's note on a rejected application, where the buttons would be */
+.appNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* "Stall slots are for vendors only. Freelancers cannot apply." */
+.footnote {
+  margin: 1px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+/* ---------- The invitation (V76) ---------- */
+
+.inviteHead {
+  display: grid;
+  gap: 8px;
+}
+
+/* "Accept invitation", "Decline", "Ask a question": 48px, 14px corners; the last one 149px */
+.inviteButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr 149px;
+  gap: 12px;
+}
+
+.inviteButtons form {
+  display: grid;
+}
+
+/* "Hill Events · Verified · 9 past events" (V76): a white row with a 40px circle */
+.organiserCard {
+  min-height: 58px;
+  padding: 0 14px;
+}
+
+/* ---------- Dialogs (V74, V83) ---------- */
+
+/* "Stall type": 15px bold */
+.dialogHeading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+/* the stall types as 28px pills you pick one of; the picked one is green */
+.typePicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* used with ui.searchChip */
+.typeChip {
+  position: relative;
+  background: var(--page);
+  cursor: pointer;
+}
+
+.typeChip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.typeChip:has(input:checked) {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.typeChip:has(input:focus-visible) {
+  outline: 2px solid var(--t);
+  outline-offset: 2px;
+}
+
+/* "What you will sell" and "What happened": an 80px box */
+textarea.dialogBox {
+  min-height: 80px;
+  resize: vertical;
+}
+
+/* "I have read the event rules": a 20px green box, the line in bold and the rules under it */
+.check {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  cursor: pointer;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--p);
+}
+
+.checkText {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* the rules under it: 12px, regular */
+.checkRules {
+  font-weight: 400;
+}
+
+/* V83's event row: the page colour, 12px corners, a 36px square */
+.reportRow {
+  min-height: 57px;
+  padding: 0 14px;
+  background: var(--page);
+}
+
+.reportRow input {
+  accent-color: var(--p);
+}
+
+.reportThumb {
+  border-radius: 8px;
+  background: var(--card);
+}
+
+/* ---------- Narrow windows ---------- */
+
+@media (max-width: 640px) {
+  /* a shorter photo on a phone */
+  .photo > span {
+    height: 180px !important;
+  }
+
+  .buttons,
+  .bannerButtons,
+  .inviteButtons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slotCard,
+  .appCard {
+    grid-template-columns: 64px minmax(0, 1fr);
+    row-gap: 12px;
+  }
+
+  .slotThumbWrap > span {
+    width: 64px !important;
+    height: 64px !important;
+  }
+
+  .buttons:has(> :nth-child(2):last-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slotTag {
+    grid-column: 2;
+    justify-self: start;
+    margin-right: 0;
+  }
+
+  .slotButtons,
+  .appNote {
+    grid-column: 1 / -1;
+  }
+
+  .row {
+    flex-wrap: wrap;
+    padding-block: 10px;
+  }
+}

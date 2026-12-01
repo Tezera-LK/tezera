@@ -1,0 +1,1264 @@
+/* The vendor's and freelancer's work pages: booking requests (Figma F47, F08, F46, F48–F53, F55,
+   F56, F09), job posts (F10, F62, F57, F11, F58–F61), my bookings (F12, F13, F63–F69, F72, F73)
+   and availability (F17, F42). Sizes are the light desktop frames' (1440 wide: a 744px main
+   column and a 340px right-hand column); colours come from the vendor palette
+   (data-palette="ven") except where Figma uses a literal the palette doesn't have. */
+
+/* ---------- Page heads (F08, F13, F51…) ---------- */
+
+/* Back, then the 26px title with its tag on the right and the 14px line under it */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 16px;
+  row-gap: 8px;
+}
+
+.headText {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* the tag sits level with the title's cap height (F51: 5px down) */
+.headTag {
+  margin-top: 4px;
+}
+
+/* ---------- Tags ---------- */
+/* Figma's 22px "Tag" in the vendor file's own colours; with ui.chip (and ui.chipDot for the dot) */
+
+.tagBlue {
+  background: #d3dce4;
+  color: #40596b;
+}
+
+.tagGood {
+  background: #d4e9da;
+  color: #2a6a3c;
+}
+
+.tagWarn {
+  background: #f1e2b9;
+  color: #6e5200;
+}
+
+.tagDanger {
+  background: #f3d6d2;
+  color: #b3261e;
+}
+
+/* "Waiting", "Upcoming", "Same": no dot, the page colour */
+.tagPlain {
+  background: var(--page);
+  color: var(--muted);
+}
+
+/* the round "✓" on a done timeline step (F51, F13): 22 x 22, #d4e9da */
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 22px;
+  border-radius: 11px;
+  background: #d4e9da;
+  color: #2a6a3c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ---------- Banners (F46, F51, F52, F64, F66, F67, F69, F73) ---------- */
+/* a 66px band, 16px corners: a 10px dot, a 13px bold line and a 12px grey one, and a link on the right */
+.banner {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  box-sizing: border-box;
+  min-height: 66px;
+  padding: 12px 18px;
+  border-radius: 16px;
+}
+
+.bannerDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.bannerText {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--t);
+}
+
+.bannerTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.bannerDetail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+/* "Get verified ›", "Withdraw", "Write your review ›": 12px bold, grey */
+.bannerLink {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font: 700 12px/1.22 var(--font-instrument), var(--font);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+a.bannerLink:hover,
+button.bannerLink:hover {
+  text-decoration: underline;
+}
+
+.bannerWarn {
+  background: #f1e2b9;
+  color: #6e5200;
+}
+
+.bannerInfo {
+  background: #d3dce4;
+  color: #40596b;
+}
+
+.bannerGood {
+  background: #d4e9da;
+  color: #2a6a3c;
+}
+
+/* ---------- White cards ---------- */
+
+/* a white card, 16px in, 20px corners: "Agreed", "Your quote", "The job", a form section */
+.card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 17px 16px 16px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+/* a pale green card ("The post" on F11, "Are you free on Sun 27 Dec?" on F67) */
+.cardTint {
+  background: var(--tint);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* "Waiting", "Decided" (F59), "December" (F12): 15px Bricolage */
+.cardTitleSmall {
+  margin: 0;
+  font: 700 15px/1.2 var(--title-font);
+}
+
+/* "Agreed", "Payment terms": 16px Bricolage */
+.cardTitle {
+  margin: 0;
+  font: 700 16px/1.2 var(--title-font);
+}
+
+/* "Only the fields the organiser filled are shown", "Your terms replace theirs if they accept" */
+.cardNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+  text-align: right;
+}
+
+/* label and value rows: a 162px grey label and the bold value, 27px apart, 13px */
+.facts {
+  display: grid;
+  grid-template-columns: 162px minmax(0, 1fr);
+  gap: 11px 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.22;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* an event name in the facts links to its page (V07, F07) */
+.factLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.factLink:hover {
+  text-decoration: underline;
+}
+
+/* the 1px rule between a request's head, its facts and its brief (F08) */
+.rule {
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--page);
+}
+
+/* "Brief" in the request card: 15px bold */
+.subTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* plain 12–13px text in a card (their note, your message) */
+.text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.textMuted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* "brief-v2.pdf · 240 KB": a 16px file mark and the link (F08 → F56) */
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.file::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--avatar);
+}
+
+a.file:hover {
+  text-decoration: underline;
+}
+
+/* the request's head inside its card (F08): a 48px circle, the 17px title, the line and the tag */
+.who {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.whoTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+/* ---------- Rows inside cards: payments, the proposal, grouped lists (F08, F12, F13, F59) ---------- */
+
+.rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* a 58px row of the page colour, 12px corners: the title, a grey line, and tags or a button */
+.payRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 58px;
+  padding: 9px 8px 9px 14px;
+  border-radius: 12px;
+  background: var(--page);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.payRow:hover {
+  box-shadow: inset 0 0 0 2px var(--pill);
+}
+
+/* a white row instead, in a pale panel (F08's payment terms, F13's timeline) */
+.payRowWhite {
+  background: var(--card);
+}
+
+.rowText {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rowTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.rowSub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+/* the bold amount or day on the right of a row ("Due on confirm", "LKR 180,000") */
+.rowValue {
+  flex: none;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* the tags and 32px buttons on the right of a row, 8px apart */
+.rowEnd {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rowEnd form {
+  display: contents;
+}
+
+/* "Receipt": a white 32px button on a page-colour row */
+.whiteButton.whiteButton {
+  background: var(--card);
+}
+
+/* a 36px square in a list row (F12, F59) */
+.rowThumb {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--avatar);
+}
+
+/* ---------- Big buttons under a card ---------- */
+
+/* 48px buttons sharing the width, 12px apart (F08, F52, F57); Figma's Decline is 98px */
+.actions {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+}
+
+.actions > form {
+  display: grid;
+}
+
+.actions > * > button,
+.actions > button {
+  width: 100%;
+}
+
+/* F08: Accept and Send my own quote 311px each, Decline 99px */
+.actionsRequest {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 99px;
+  grid-auto-flow: row;
+}
+
+/* F09, F11, F65: the wide green button and a 114px white Cancel */
+.actionsForm {
+  grid-template-columns: minmax(0, 1fr) 114px;
+  grid-auto-flow: row;
+}
+
+/* F57: Apply 315px, Save and Ask a question 148px and 149px */
+.actionsJob {
+  grid-template-columns: minmax(0, 1fr) 148px 149px;
+  grid-auto-flow: row;
+}
+
+/* 40px buttons (F51, F13, F73): white, the danger one pale red */
+.actions40 > a,
+.actions40 > span,
+.actions40 > form > button {
+  justify-content: center;
+}
+
+.danger.danger {
+  background: #f3d6d2;
+  color: #b3261e;
+}
+
+/* "Accept booking · locked" (F46): the pale green, the text faded */
+.locked.locked {
+  background: #cdded4;
+  color: color-mix(in srgb, var(--t) 45%, #cdded4);
+  cursor: not-allowed;
+}
+
+/* one full-width 40px button (F64's Message) */
+.wide.wide {
+  justify-content: center;
+  width: 100%;
+}
+
+/* the footnote under the buttons (F08): 12px grey */
+.footnote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* ---------- Booking requests list (F47) ---------- */
+
+/* one request: an 80px white card, a 48px circle, the 17px title and a 12px line, the tag on the right */
+.listCard {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  box-sizing: border-box;
+  min-height: 80px;
+  padding: 12px 11px 12px 16px;
+  border-radius: 20px;
+  background: var(--card);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.listCard:hover {
+  box-shadow: inset 0 0 0 2px var(--pill);
+}
+
+.listTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.listSub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+/* a section heading and its cards: 19px between them, 16px between cards */
+.group {
+  display: grid;
+  gap: 16px;
+}
+
+.group > h2 {
+  margin-bottom: 3px;
+}
+
+/* "96%": 30px Bricolage, with the "Great" tag on its right (F47's Response rate) */
+.bigNumber {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bigNumber strong {
+  font: 700 30px/1.2 var(--title-font);
+}
+
+.panelText {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* "Sat 5 Dec", "Sun 6 Dec": white 28px pills */
+.dayChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Panels: white rows (F08, F13, F49, F51) ---------- */
+
+/* a 58px white row in a pale panel: the title, a grey line, a tag or tick on the right */
+.panelRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 58px;
+  padding: 9px 7px 9px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.panelRow:hover {
+  box-shadow: inset 0 0 0 2px var(--p);
+}
+
+/* "Agastra Events ✓ · Verified organiser · Colombo" with a 52px circle (F08) */
+.panelWho {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.panelWho:hover .rowTitle {
+  text-decoration: underline;
+}
+
+/* a panel in the blue-grey (#d3dce4): "What happens next", "This does not affect your rank" */
+.panelBlue {
+  background: #d3dce4;
+}
+
+/* a 14px title, as the blue panels have */
+.panelSmallTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+/* "Accept" and "Decline" in "What Agastra Events sees" (F09): 32px, side by side */
+.panelButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.panelButtons > * {
+  justify-content: center;
+}
+
+/* ---------- Done cards (F49, F58) ---------- */
+
+/* a white card, everything centred: a 72px pale circle, the 22px title, chips, text and buttons */
+.done {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 48px 32px;
+  border-radius: 20px;
+  background: var(--card);
+  text-align: center;
+}
+
+.doneMark {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #d4e9da;
+}
+
+.doneTitle {
+  margin: 19px 0 0;
+  font: 700 24px/1.2 var(--title-font);
+}
+
+.doneLede {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.22;
+}
+
+.doneChips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+/* the grey 28px pills on a done card ("Ref TZ-24817", "Quote LKR 310,000") */
+.greyPill.greyPill {
+  background: var(--page);
+}
+
+.doneText {
+  max-width: 440px;
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.doneButtons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.doneButtons > * {
+  height: 48px;
+  justify-content: center;
+}
+
+.greyButton.greyButton {
+  background: var(--page);
+}
+
+/* ---------- Forms (F09, F11, F55, F65) ---------- */
+
+.form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* an input with a grey hint at its right end ("LKR 78,000", "was 126,000") */
+.withHint {
+  position: relative;
+}
+
+.withHint > input {
+  padding-right: 96px;
+}
+
+.inputHint {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+/* a read-only input, as F65's "Current" price */
+.fields input[readonly] {
+  color: var(--muted);
+}
+
+/* "+ Add an instalment": 12px bold, the darker green */
+.addLink {
+  justify-self: start;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--current-ink);
+  font: 700 12px/1.22 var(--font-instrument), var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* tick boxes drawn as choice rows (F09's cancellation terms): the box is hidden, the dot shows it */
+.checkChoice input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.checkChoice.checkChoice:has(input:checked) {
+  background: var(--page);
+}
+
+/* the vendor frames' grey dot and green picked dot (F50, F63) */
+span.dot {
+  background: var(--avatar);
+}
+
+/* "What it includes": a 46px box that grows to two lines (F09) */
+textarea.shortBox.shortBox {
+  min-height: 46px;
+  padding-block: 8px;
+}
+
+/* instalments 2 and 3 under "+ Add an instalment" */
+.more {
+  display: grid;
+  gap: 12px;
+}
+
+.more > summary {
+  list-style: none;
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more[open] > summary {
+  margin-bottom: 4px;
+}
+
+/* the quote as the organiser will see it (F09): "Quote  LKR 195,000" and the 11px lines under it */
+.quoteSummary {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+}
+
+.quoteLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.quoteLine b {
+  color: var(--t);
+  font-size: 14px;
+}
+
+/* a field's red line under it (F55) */
+.fieldError {
+  margin: 0;
+  color: #b3261e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* "rate-card-2027.pdf ×" and "+ Attach file" (F11, F72) */
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fileChip.fileChip {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #d3dce4;
+  color: #40596b;
+  font-size: 11px;
+}
+
+.attachChip.attachChip {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--page);
+  font-size: 11px;
+}
+
+/* a total that's off, in red (F55's Totals panel) */
+.bad {
+  color: #b3261e;
+}
+
+/* ---------- Dialogs (F48, F50, F56, F63, F68, F72, F42) ---------- */
+
+.dialogBody {
+  display: grid;
+  gap: 14px;
+}
+
+/* the dialog's facts: 13px, a 115px label column (F48), tighter rows */
+.dialogFacts {
+  grid-template-columns: 115px minmax(0, 1fr);
+  gap: 8px 0;
+}
+
+/* "I agree to these payment and cancellation terms": an 18px green box and a 13px bold line */
+.agree {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.agree input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--p);
+}
+
+/* "Go back" 140px and the main button the rest (F48, F50, F63, F68, F72) */
+.dialogActions {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* the pale green box of outcomes in the cancel dialog (F63) */
+.outcome {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--tint);
+}
+
+/* F56's page preview: a 412px box of the page colour with the brief on it */
+.preview {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 300px;
+  padding: 40px 60px;
+  border-radius: 12px;
+  background: var(--page);
+}
+
+.previewTitle {
+  margin: 0 0 6px;
+  font: 700 18px/1.2 var(--title-font);
+}
+
+.previewFoot {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.previewFoot > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------- Job posts (F10, F57, F59, F62) ---------- */
+
+/* "Photographer ×", "Budget": 28px pills; picked ones green */
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filterOn.filterOn {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+/* one post: a white card, the 17px title, the grey line, its chips, the facts and three buttons */
+.jobCard {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.jobTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jobTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.jobTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.jobTitle a:hover {
+  text-decoration: underline;
+}
+
+.jobChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* "Budget LKR 250,000 – 350,000   Quotes by Sat 28 Nov   6 quotes so far": 12px, values bold */
+.jobFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+.jobFacts b {
+  color: var(--t);
+}
+
+/* "Apply with a quote" 168px, "View post" 110px, "Save" 76px: 40px, 12px corners */
+.jobButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.jobButtons form {
+  display: contents;
+}
+
+.jobButtons > * {
+  justify-content: center;
+}
+
+.saveButton.saveButton {
+  background: var(--page);
+  cursor: pointer;
+}
+
+/* the green chips on a post: "Matches your category", "In your districts" (F57) */
+.chipMatch.chipMatch {
+  background: #dfe5d6;
+  color: #3f4d31;
+}
+
+/* "25 days": 30px Bricolage in the Deadline panel (F57) */
+.deadline {
+  margin: 0;
+  font: 700 30px/1.2 var(--title-font);
+}
+
+/* the bar and the Filters popover under it (F62) */
+.filterWrap {
+  position: relative;
+}
+
+/* a 400px pale green box over the posts, 10px under the bar, lined up with "Budget" */
+.filterBox {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 10px);
+  left: 178px;
+  width: min(400px, 100%);
+  box-sizing: border-box;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--tint);
+}
+
+.filterRow {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.filterRow input {
+  background: var(--card);
+}
+
+.pickChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pickChip {
+  position: relative;
+  cursor: pointer;
+}
+
+.pickChip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pickChip:has(input:checked) {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.pickChip:has(input:focus-visible) {
+  outline: 2px solid var(--t);
+  outline-offset: 2px;
+}
+
+.filterLegend {
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------- Availability (F17) ---------- */
+
+.monthBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.month {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.monthName {
+  margin: 0;
+  font: 700 19px/1.2 var(--title-font);
+}
+
+/* "‹" and "›": 32px white squares, 10px corners */
+.monthStep {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--t);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.markButtons {
+  display: flex;
+  gap: 8px;
+}
+
+/* "Mark unavailable": #d3dce4 */
+.markBlue.markBlue {
+  background: #d3dce4;
+  color: #40596b;
+}
+
+/* seven 99px columns, 8px apart; each day an 86px white tile, 12px corners */
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekday {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dayCell {
+  display: grid;
+  align-content: space-between;
+  box-sizing: border-box;
+  min-height: 86px;
+  padding: 11px 10px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--t);
+  text-decoration: none;
+}
+
+a.dayCell:hover {
+  box-shadow: inset 0 0 0 2px var(--p);
+}
+
+.dayNum {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dayLabel {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.dayBooked.dayBooked {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.dayUnavailable.dayUnavailable {
+  background: #d3dce4;
+  color: #40596b;
+}
+
+.dayQuote.dayQuote {
+  background: #dfe5d6;
+}
+
+/* the day you started a range on (F42) */
+.dayPicked {
+  box-shadow: inset 0 0 0 2px var(--t);
+}
+
+.dayEmpty {
+  min-height: 0;
+}
+
+/* the cancellation terms panel keeps its lines at the top (F08) */
+.termsPanel {
+  align-content: start;
+}
+
+/* a page's grey line under the title runs the column's width (F08's is 614px) */
+.ledeWide {
+  max-width: none;
+}
+
+/* "Booked  Unavailable  Quote out  Free": 14px squares and 12px labels */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend li::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--swatch);
+}
+
+/* ---------- Narrow windows ---------- */
+
+@media (max-width: 640px) {
+  .filterBox {
+    position: static;
+    width: auto;
+    margin-top: 10px;
+  }
+
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .headTag {
+    margin-top: 0;
+  }
+
+  .facts,
+  .dialogFacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .facts dd {
+    margin-bottom: 6px;
+  }
+
+  .actions,
+  .actionsRequest,
+  .actionsForm,
+  .actionsJob,
+  .fields,
+  .dialogActions,
+  .filterRow {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+  }
+
+  .banner {
+    grid-template-columns: 10px minmax(0, 1fr);
+  }
+
+  .banner > :last-child:not(.bannerText) {
+    grid-column: 2;
+  }
+
+  .listCard {
+    grid-template-columns: 40px minmax(0, 1fr);
+    row-gap: 8px;
+  }
+
+  .listCard > :last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .payRow {
+    flex-wrap: wrap;
+  }
+
+  .calendar {
+    gap: 4px;
+  }
+
+  .dayCell {
+    min-height: 56px;
+    padding: 6px;
+  }
+
+  .dayLabel {
+    font-size: 9px;
+  }
+
+  .preview {
+    padding: 20px;
+  }
+}

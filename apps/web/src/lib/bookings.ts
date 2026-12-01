@@ -16,6 +16,10 @@ export type PartState = {
   daysLeft: number | null;
 };
 
+// The method on a payment the provider marked received (F68): paid outside Tezera, "Outside
+// Tezera · bank transfer · BOC 88412-77".
+export const OUTSIDE_TEZERA = "Outside Tezera";
+
 // A date input's "2026-12-12", read as noon in Sri Lanka so it stays on that day.
 export const dayIso = (date: string) => `${date}T12:00:00+05:30`;
 export const dayLabel = (date: string) => (date ? formatDayMonth(dayIso(date)) : "");
@@ -66,11 +70,15 @@ export function bookingHistory(booking: BookingRequest, records: PaymentRecord[]
     const part = r.partIndex !== null ? booking.payments[r.partIndex]?.label : "Payment";
     items.push({
       title: `${part} ${r.kind === "paid" ? "paid" : "refunded"}`,
-      detail: `${formatDayMonth(r.at)} · test payment`,
+      // paid outside Tezera and marked received by the provider (F68), or a sandbox payment
+      detail: `${formatDayMonth(r.at)} · ${r.method.startsWith(OUTSIDE_TEZERA) ? "marked received" : "test payment"}`,
       at: r.at,
     });
   }
-  if (booking.proposedTerms) {
+  if (booking.proposedTerms?.by === "provider") {
+    // the provider proposed them (F65): the organiser answers
+    items.push({ title: `New terms from ${first}`, detail: `${stamp(booking.proposedTerms.sentAt)} · waiting for you`, at: booking.proposedTerms.sentAt });
+  } else if (booking.proposedTerms) {
     items.push({ title: "New terms sent", detail: `${stamp(booking.proposedTerms.sentAt)} · waiting for ${first}`, at: booking.proposedTerms.sentAt });
   }
   for (const report of booking.reports ?? []) items.push({ title: "Problem reported", detail: stamp(report.at), at: report.at });

@@ -81,6 +81,35 @@ export const routes = {
   eventDialog: (eventId: string, dialog: "postpone" | "cancel" | "announce") =>
     `/organiser/events/${segment(eventId)}?dialog=${dialog}`,
   vendorTools: "/vendor",
+  // a vendor's Stalls page (V14); ?tab=applications (V75) or invitations (V76, &invitation=<id>),
+  // and ?dialog=apply (V74, &event=<id>) or report (V83). Vendors only: freelancers don't take stalls.
+  vendorStalls: "/vendor/stalls",
+  // the vendor's listing at one event where they have a stall (V15, V82); ?event=<id> picks the
+  // event, ?dialog=add (V77) or ?dialog=edit&item=<id> opens an item. Vendors only.
+  vendorListing: "/vendor/listing",
+  vendorListingFor: (eventId: string, query?: Record<string, string>) =>
+    `/vendor/listing?${new URLSearchParams({ event: eventId, ...query })}`,
+  // an event as a vendor or freelancer sees it (V07, F07); ?tab= about, lineup, vendors or qa
+  // (V88, F88, V89, F89). The public page stays at /events/<id>.
+  vendorEvent: (eventId: string) => `/vendor/events/${segment(eventId)}`,
+  // a vendor's or freelancer's work (Figma F47–F73, V08–V17). Booking requests (F47; ?tab= new,
+  // quoted, accepted or declined) and one request (F08, F46, F49, F51–F53; ?dialog= accept F48,
+  // decline F50 or brief F56), with its own-quote form (F09, F55)
+  providerRequests: "/vendor/requests",
+  providerRequest: (requestId: string) => `/vendor/requests/${segment(requestId)}`,
+  sendQuote: (requestId: string) => `/vendor/requests/${segment(requestId)}/quote`,
+  // job posts (F10; ?dialog=filters is F62, ?tab=applications is My applications F59), one post
+  // (F57, F58, F60, F61) and applying to it (F11)
+  providerJobs: "/vendor/jobs",
+  providerJob: (jobId: string) => `/vendor/jobs/${segment(jobId)}`,
+  applyToJob: (jobId: string) => `/vendor/jobs/${segment(jobId)}/apply`,
+  // my bookings (F12; ?tab= upcoming, completed or cancelled), one booking (F13, F64, F66, F67,
+  // F69, F73; ?dialog= cancel F63, received F68 or report F72) and proposing new terms (F65)
+  providerBookings: "/vendor/bookings",
+  providerBooking: (bookingId: string) => `/vendor/bookings/${segment(bookingId)}`,
+  providerTerms: (bookingId: string) => `/vendor/bookings/${segment(bookingId)}/terms`,
+  // the availability calendar (F17; ?month=2026-12, ?dialog=mark&from=&to= is F42)
+  availability: "/vendor/availability",
   adminTools: "/admin",
 
   // public: anyone, even without logging in

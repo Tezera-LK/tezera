@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { allStoredEvents, findStoredEvent } from "@/lib/data/event-store";
-import { OTHER_ORGANISER_USER_ID, sampleOrganiserProfile } from "@/lib/data/portal-samples";
+import { OTHER_ORGANISER_USER_ID, sampleOrganiserProfile, sampleOwnerOrganisers } from "@/lib/data/portal-samples";
 import { sampleEvents, sampleOrganisers, sampleVendors } from "@/lib/data/samples";
 import type { PublicEvent, PublicOrganiser, PublicVendor } from "@/lib/data/types";
 import { previewMode } from "@/lib/preview";
@@ -93,9 +93,10 @@ function storedPublicEvent(eventId: string): PublicEvent | null {
 }
 
 // Who the stand-in store's owners are on the public pages: you (preview mode's user) are Agastra
-// Events; the other organiser is Hill Country Gatherings from samples.ts.
+// Events; the other organisers are Hill Country Gatherings and the ones in sampleOwnerOrganisers
+// (TechLK, Pulse Events…), all from samples.ts.
 function storedOrganiser(ownerId: string): PublicEvent["organiser"] {
-  const id = ownerId === OTHER_ORGANISER_USER_ID ? "org-sample-2" : "org-agastra";
+  const id = ownerId === OTHER_ORGANISER_USER_ID ? "org-sample-2" : (sampleOwnerOrganisers[ownerId]?.organiserId ?? "org-agastra");
   const organiser = sampleOrganisers.find((o) => o.id === id);
   return {
     id,

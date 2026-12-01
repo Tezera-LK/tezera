@@ -23,6 +23,31 @@ function refresh(bookingId: string, eventId: string) {
   revalidatePath(routes.booking(bookingId));
   revalidatePath(routes.eventHiring(eventId));
   revalidatePath(routes.payments);
+  // the provider's side of the same booking (F12, F13, F17)
+  revalidatePath(routes.providerBookings);
+  revalidatePath(routes.providerBooking(bookingId));
+  revalidatePath(routes.availability);
+}
+
+// "Accept new terms" and "Decline" on terms the provider proposed (F65, F66): accepting makes
+// them the booking's price, times, payments and cancellation terms.
+export async function answerProviderTerms(bookingId: string, accept: boolean) {
+  const session = await requireRole("organiser");
+  const booking = await getBooking(session, bookingId);
+  const terms = booking?.proposedTerms;
+  if (!booking || booking.status !== "accepted" || terms?.by !== "provider") redirect(routes.booking(bookingId));
+  const changes = accept
+    ? {
+        budgetLkr: terms.priceLkr,
+        startTime: terms.startTime,
+        endTime: terms.endTime,
+        payments: terms.payments,
+        ...(booking.quote ? { quote: { ...booking.quote, priceLkr: terms.priceLkr, payments: terms.payments, cancellation: terms.cancellation ?? booking.quote.cancellation } } : {}),
+      }
+    : {};
+  await updateBookingRequest(session, bookingId, { ...changes, proposedTerms: null });
+  refresh(bookingId, booking.eventId);
+  redirect(routes.booking(bookingId));
 }
 
 // "Send to Tharindu" (O83). Paid payments can't change; the rest have to add up to the new price

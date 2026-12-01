@@ -67,11 +67,11 @@ function general(role: PortalRole | null): NavGroup {
 // order and names from the Figma vendor and freelancer files
 function vendorTools(withStalls: boolean): NavItem[] {
   return [
-    { label: "Booking requests" },
-    { label: "Job posts" },
-    { label: "My bookings" },
-    ...(withStalls ? [{ label: "Stalls" }, { label: "My stall listing" }] : []),
-    { label: "Availability" },
+    { label: "Booking requests", href: routes.providerRequests },
+    { label: "Job posts", href: routes.providerJobs },
+    { label: "My bookings", href: routes.providerBookings },
+    ...(withStalls ? [{ label: "Stalls", href: routes.vendorStalls }, { label: "My stall listing", href: routes.vendorListing }] : []),
+    { label: "Availability", href: routes.availability },
     { label: "Payments" },
     { label: "Verification" },
   ];

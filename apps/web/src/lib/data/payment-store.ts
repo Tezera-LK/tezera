@@ -10,10 +10,19 @@ import type { PaymentAccount, PaymentRecord } from "@/lib/data/portal-types";
 
 type Payments = { account: PaymentAccount | null; records: PaymentRecord[]; next: number };
 
-const globalStore = globalThis as typeof globalThis & { __tezeraDevPayments?: Payments };
+const globalStore = globalThis as typeof globalThis & { __tezeraDevPayments?: Payments; __tezeraDevPaymentsSeed?: number };
+
+// Raised when portal-samples.ts gains payment records, so a running dev server adds them.
+const SEED = 2;
 
 function payments(): Payments {
   globalStore.__tezeraDevPayments ??= { ...samplePayments(new Date()), next: 55302 };
+  if (globalStore.__tezeraDevPaymentsSeed !== SEED) {
+    const store = globalStore.__tezeraDevPayments;
+    const have = new Set(store.records.map((r) => r.id));
+    store.records.push(...samplePayments(new Date()).records.filter((r) => !have.has(r.id)));
+    globalStore.__tezeraDevPaymentsSeed = SEED;
+  }
   return globalStore.__tezeraDevPayments;
 }
 

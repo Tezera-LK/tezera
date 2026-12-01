@@ -45,6 +45,10 @@ async function save(session: Session, eventId: string, stalls: EventStalls, list
   revalidatePath(routes.eventStalls(eventId));
   revalidatePath(routes.manageEvent(eventId));
   revalidatePath(routes.dashboard);
+  // vendors see the same records (V07, V14, V75, V76), and their listing with what's hidden (V15, V82)
+  revalidatePath(routes.vendorStalls);
+  revalidatePath(routes.vendorListing);
+  revalidatePath(routes.vendorEvent(eventId));
   redirect(listingOf ? tab(eventId, { dialog: "listing", stall: listingOf }) : tab(eventId));
 }
 
@@ -154,25 +158,45 @@ export async function setStallNumber(eventId: string, stallId: string, form: For
   await save(session, eventId, stalls);
 }
 
-const REJECT_REASONS = ["full", "fit", "other"];
+// O76's reasons, in the words the vendor sees on My applications (V75)
+const REJECT_REASONS: Record<string, string> = { full: "Slots are full", fit: "Does not fit the event", other: "Other" };
 
 // "Reject" (O76): the vendor is told why, with the organiser's note if there is one (EN-09
-// sends it; here the application is only removed).
+// sends it). The application leaves the tab and is kept as rejected, so the vendor sees it on
+// My applications (V75) and can report a fee they already paid (V83).
 export async function rejectApplication(eventId: string, applicationId: string, form: FormData) {
   const { session, stalls } = await load(eventId);
-  if (!REJECT_REASONS.includes(field(form, "reason"))) {
+  const reason = REJECT_REASONS[field(form, "reason")];
+  if (!reason) {
     redirect(tab(eventId, { dialog: "reject", application: applicationId, error: "reason" }));
+  }
+  const application = stalls.applications.find((a) => a.id === applicationId);
+  if (application) {
+    stalls.rejected = [
+      ...(stalls.rejected ?? []),
+      {
+        id: `rej-${Date.now().toString(36)}`,
+        vendor: application.vendor,
+        type: application.type,
+        appliedAt: application.receivedAt,
+        rejectedAt: new Date().toISOString(),
+        reason,
+        note: field(form, "note").slice(0, 500),
+      },
+    ];
   }
   stalls.applications = stalls.applications.filter((a) => a.id !== applicationId);
   await save(session, eventId, stalls);
 }
 
 // "Hide listing" and "Show listing" (O13), and "Hide whole listing" (O74): the vendor's menu
-// leaves the event page and the map, or comes back. `back` reopens the listing dialog.
+// leaves the event page and the map, or comes back. `back` reopens the listing dialog. Showing
+// it again answers the vendor's "Save and ask to show it again" (V82), so that request is cleared.
 export async function toggleListing(eventId: string, stallId: string, form: FormData) {
   const { session, stalls } = await load(eventId);
   const stall = stalls.approved.find((s) => s.id === stallId);
   if (stall) stall.hidden = !stall.hidden;
+  if (stall && !stall.hidden && stall.listing) delete stall.listing.showAsked;
   await save(session, eventId, stalls, field(form, "back") === "listing" ? stallId : null);
 }
 

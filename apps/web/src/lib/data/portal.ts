@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { sampleEvents } from "@/lib/data/samples";
+import { sampleEvents, sampleOrganisers } from "@/lib/data/samples";
+import { DEV_PROVIDER_ID, DEV_VENDOR_ID } from "@/lib/auth/dev-role";
 import { allStoredEvents, findStoredEvent, insertStoredEvent, updateStoredEvent } from "@/lib/data/event-store";
 import { createEventViaApi } from "@/lib/data/events-api";
 import { eventsApiOn } from "@/lib/api-server";
@@ -28,6 +29,7 @@ import {
 import { allStoredReceived, allStoredWritten, saveStoredWritten, updateStoredReceived } from "@/lib/data/reviews-store";
 import { allStoredPosts, insertStoredPost, updateStoredPost } from "@/lib/data/feed-store";
 import { allStoredRecords, insertStoredRecord, saveStoredAccount, storedAccount } from "@/lib/data/payment-store";
+import { saveStoredMarkedDays, storedMarkedDays } from "@/lib/data/availability-store";
 import {
   sampleAccounts,
   sampleCommunities,
@@ -48,6 +50,8 @@ import {
   sampleReviewAverages,
   sampleReviewTasks,
   sampleReviewTotals,
+  OTHER_ORGANISER_USER_ID,
+  sampleOwnerOrganisers,
 } from "@/lib/data/portal-samples";
 import type {
   Account,
@@ -56,6 +60,7 @@ import type {
   BookingRequest,
   HireProvider,
   JobPost,
+  MarkedDays,
   PaymentAccount,
   PaymentRecord,
   AnalyticsExtras,
@@ -80,6 +85,13 @@ import type {
   PortalNotification,
   SearchResults,
   StallVendor,
+  EventOrganiser,
+  ProviderEvent,
+  Question,
+  RejectedStall,
+  StallApplication,
+  ApprovedStall,
+  StallSlot,
 } from "@/lib/data/portal-types";
 import type { Session } from "@/lib/auth/session";
 import { newestFirst } from "@/lib/format";
@@ -392,7 +404,7 @@ export type ProviderFilters = {
 export const listProviders = cache(async (session: Session, filters: ProviderFilters): Promise<HireProvider[]> => {
   if (!useSamples || session.role !== "organiser") return [];
   const matches = filters.q ? matcher(filters.q) : () => true;
-  const found = sampleHireProviders.filter(
+  const found = sampleHireProviders.map(withBusyDates).filter(
     (p) =>
       matches(`${p.name} ${p.role} ${p.category} ${p.categoryLabel} ${p.districts.join(" ")}`) &&
       (!filters.category || p.category === filters.category) &&
@@ -413,8 +425,30 @@ export const listProviders = cache(async (session: Session, filters: ProviderFil
 // One provider's profile (O18), or null.
 export const getProvider = cache(async (session: Session, id: string): Promise<HireProvider | null> => {
   if (!useSamples || session.role !== "organiser") return null;
-  return sampleHireProviders.find((p) => p.id === id) ?? null;
+  const found = sampleHireProviders.find((p) => p.id === id);
+  return found ? withBusyDates(found) : null;
 });
+
+// A provider with the days they can't take work (O17's "Free on", O18's calendar): the days they
+// marked booked or unavailable on their calendar (F17, F42) and the days of their confirmed bookings.
+function withBusyDates(provider: HireProvider): HireProvider {
+  return { ...provider, bookedDates: busyDays(provider.id, provider.bookedDates) };
+}
+
+function busyDays(providerId: string, extra: string[] = []): string[] {
+  const days = new Set(extra);
+  for (const marked of storedMarkedDays(providerId)) for (const day of daysBetween(marked.from, marked.to)) days.add(day);
+  for (const r of allStoredRequests()) if (r.providerId === providerId && r.status === "accepted" && !r.completedAt) days.add(r.date);
+  return [...days].sort();
+}
+
+// "2026-12-25" to "2026-12-27" → the three days, as date-input strings
+function daysBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  const end = Date.parse(`${to || from}T00:00:00Z`);
+  for (let t = Date.parse(`${from}T00:00:00Z`); t <= end && out.length < 366; t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10));
+  return out;
+}
 
 // The top five in a category and district, by rank (O17's Leaderboard panel).
 export async function getLeaderboard(session: Session, category: string, district: string): Promise<HireProvider[]> {
@@ -529,9 +563,12 @@ export async function savePaymentAccount(session: Session, account: PaymentAccou
 }
 
 // The organiser's payments and receipts, newest first (O60).
+// Only records on the organiser's own events (or none): the store also keeps what other organisers
+// paid the freelancer (F12, F13), which isn't theirs to see.
 export const listPayments = cache(async (session: Session): Promise<PaymentRecord[]> => {
   if (!useSamples || session.role !== "organiser") return [];
-  return allStoredRecords();
+  const mine = new Set(ownedEvents(session).map((e) => e.id));
+  return allStoredRecords().filter((r) => r.eventId === null || mine.has(r.eventId));
 });
 
 // One receipt (O64), or null.
@@ -723,4 +760,284 @@ export async function getAccountSettings(session: Session): Promise<AccountSetti
 export async function saveAccountSettings(session: Session, patch: Partial<AccountSettings>): Promise<HiringWrite<AccountSettings>> {
   if (!useSamples || session.role !== "organiser") return { ok: false, error: NO_BACKEND };
   return { ok: true, value: saveStoredAccountSettings(patch) };
+}
+
+// ---------- Vendors and freelancers: events and stalls (V07, V14, V74–V89, F07–F89) ----------
+// They read the SAME records as the organiser pages: the event store, each event's stalls
+// (stall-store.ts) and the booking requests (hiring-store.ts). So a vendor's application shows up
+// on the organiser's Stalls tab (O13), an organiser's invitation shows up here, and a question
+// asked here waits on the organiser's Q&A tab (O15). Which vendor and provider you are in preview
+// mode: DEV_VENDOR_ID and DEV_PROVIDER_ID (lib/auth/dev-role.ts).
+
+const isProvider = (session: Session) => session.role === "vendor" || session.role === "freelancer";
+
+// An event vendors and freelancers can open: anything the public can see. Drafts and events an
+// admin unpublished (O55) don't exist for them.
+const visibleToProviders = (event: ManagedEvent) => event.status !== "draft" && event.status !== "unpublished";
+
+// The stall vendor record of the signed-in vendor. null for other roles and outside preview mode.
+function myVendor(session: Session): StallVendor | null {
+  if (!useSamples || session.role !== "vendor") return null;
+  return sampleStallVendors.find((v) => v.id === DEV_VENDOR_ID) ?? null;
+}
+
+// The id a question asked by the signed-in vendor or freelancer carries (Question.askedById).
+function myProviderId(session: Session): string | null {
+  if (session.role === "vendor") return DEV_VENDOR_ID;
+  if (session.role === "freelancer") return DEV_PROVIDER_ID;
+  return null;
+}
+
+// Who runs an event (V07's "Check the organiser"). The stand-in store has two organisers: you in
+// organiser view (Agastra Events) and Hill Country Gatherings from samples.ts, as on the public pages.
+function organiserOf(ownerId: string): EventOrganiser {
+  const theirs = allStoredEvents().filter((e) => e.ownerId === ownerId && visibleToProviders(e) && e.startsAt);
+  const now = Date.now();
+  const pastEvents = theirs.filter((e) => Date.parse(e.endsAt ?? e.startsAt ?? "") < now).length;
+  const first = theirs.map((e) => e.startsAt ?? "").sort()[0];
+  const since = first ? first.slice(0, 4) : null;
+  if (ownerId === OTHER_ORGANISER_USER_ID) {
+    const other = sampleOrganisers.find((o) => o.id === "org-sample-2");
+    return { id: "org-sample-2", name: other?.name ?? "", verified: other?.verified ?? false, rating: null, reviews: null, pastEvents, since };
+  }
+  const owner = sampleOwnerOrganisers[ownerId];
+  if (owner) {
+    const other = sampleOrganisers.find((o) => o.id === owner.organiserId);
+    return { id: owner.organiserId, name: other?.name ?? "", verified: other?.verified ?? false, rating: owner.rating, reviews: owner.reviews, pastEvents, since };
+  }
+  const profile = storedProfile();
+  return {
+    id: "org-agastra",
+    name: profile.name,
+    verified: storedVerification().status === "approved",
+    rating: profile.rating,
+    reviews: sampleReviewTotals.provider,
+    pastEvents,
+    since,
+  };
+}
+
+// One event as the signed-in vendor or freelancer sees it (V07, V88, V89, F07, F88, F89), with
+// their own stall, application, invitation or booking on it. null when it isn't visible to them.
+export const getProviderEvent = cache(async (session: Session, eventId: string): Promise<ProviderEvent | null> => {
+  if (!useSamples || !isProvider(session)) return null;
+  const event = findStoredEvent(eventId);
+  if (!event || !visibleToProviders(event)) return null;
+  const stalls = findStoredStalls(eventId);
+  const vendor = myVendor(session);
+  const mine = (a: { vendor: StallVendor }) => vendor !== null && a.vendor.id === vendor.id;
+  const myBooking =
+    session.role === "freelancer"
+      ? (allStoredRequests().find((r) => r.eventId === eventId && r.providerId === DEV_PROVIDER_ID && r.status === "accepted") ?? null)
+      : null;
+  return {
+    event,
+    organiser: organiserOf(event.ownerId),
+    slots: stalls.slots,
+    // the organiser can hide a listing from the event page (O13); the vendor still sees their own
+    vendors: stalls.approved.filter((s) => !s.hidden || mine(s)),
+    myStall: stalls.approved.find(mine) ?? null,
+    myApplication: stalls.applications.find((a) => mine(a) && a.status === "applied") ?? null,
+    myInvitation: stalls.applications.find((a) => mine(a) && a.status === "invited") ?? null,
+    myBooking,
+    bookingRecords: myBooking ? allStoredRecords().filter((r) => r.requestId === myBooking.id) : [],
+    boardPosts: storedThreads().filter((t) => t.eventId === eventId).length,
+  };
+});
+
+// One event on the vendor's Stalls page (V14, V75, V76, V83): its slots and the vendor's records.
+export type VendorStallEvent = {
+  event: ManagedEvent;
+  organiser: EventOrganiser;
+  slots: StallSlot[];
+  myStall: ApprovedStall | null;
+  myApplication: StallApplication | null;
+  myInvitation: StallApplication | null;
+  myRejection: RejectedStall | null;
+};
+
+// Every event with stall slots or one of the vendor's own stall records, earliest first.
+// Vendors only: freelancers don't take stalls (PRD section 3).
+export const listVendorStallEvents = cache(async (session: Session): Promise<VendorStallEvent[]> => {
+  const vendor = myVendor(session);
+  if (!vendor) return [];
+  const mine = (a: { vendor: StallVendor }) => a.vendor.id === vendor.id;
+  return allStoredEvents()
+    .filter(visibleToProviders)
+    .sort(byStart)
+    .flatMap((event) => {
+      const stalls = findStoredStalls(event.id);
+      const row: VendorStallEvent = {
+        event,
+        organiser: organiserOf(event.ownerId),
+        slots: stalls.slots,
+        myStall: stalls.approved.find(mine) ?? null,
+        myApplication: stalls.applications.find((a) => mine(a) && a.status === "applied") ?? null,
+        myInvitation: stalls.applications.find((a) => mine(a) && a.status === "invited") ?? null,
+        myRejection: stalls.rejected?.find(mine) ?? null,
+      };
+      const any = row.slots.length > 0 || row.myStall || row.myApplication || row.myInvitation || row.myRejection;
+      return any ? [row] : [];
+    });
+});
+
+// The signed-in vendor, and one event's whole stall record for a vendor action to change.
+// null outside preview mode, for other roles, and for events vendors can't see.
+export async function getStallsForVendor(session: Session, eventId: string) {
+  const vendor = myVendor(session);
+  const event = findStoredEvent(eventId);
+  if (!vendor || !event || !visibleToProviders(event)) return null;
+  return { vendor, event, stalls: findStoredStalls(eventId) };
+}
+
+// Saves a vendor's change to an event's stalls (applying, accepting or declining an invitation,
+// withdrawing, reporting), and keeps the event's "stalls approved" count (O05, O09) in step.
+export async function saveStallsAsVendor(
+  session: Session,
+  eventId: string,
+  stalls: EventStalls,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const found = await getStallsForVendor(session, eventId);
+  if (!found) return { ok: false, error: useSamples ? GONE : NO_BACKEND };
+  saveStoredStalls(eventId, stalls);
+  const approved = stalls.slots.reduce((sum, slot) => sum + slot.approved, 0);
+  const before = found.event.stalls;
+  if (before && approved !== before.approved) {
+    updateStoredEvent(eventId, { stalls: { approved, offered: Math.max(before.offered, approved) } });
+  }
+  return { ok: true };
+}
+
+// A question from a vendor or freelancer (V89, F89). It joins the event's questions, so the
+// organiser answers it on their Q&A tab (O15) like any other.
+export async function askEventQuestion(session: Session, eventId: string, text: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!useSamples || !session.role || !isProvider(session)) return { ok: false, error: NO_BACKEND };
+  const event = findStoredEvent(eventId);
+  if (!event || !visibleToProviders(event)) return { ok: false, error: GONE };
+  const question: Question = {
+    id: `q-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+    text,
+    askedBy: sampleAccounts[session.role].name,
+    askedByRole: session.role === "vendor" ? "Vendor" : "Freelancer",
+    askedAt: new Date().toISOString(),
+    answer: null,
+    answeredAt: null,
+    askedById: myProviderId(session) ?? undefined,
+  };
+  updateStoredEvent(eventId, { questions: [question, ...event.questions] });
+  return { ok: true };
+}
+
+// The id the signed-in vendor's or freelancer's questions carry, to mark them "You asked".
+export async function getMyProviderId(session: Session): Promise<string | null> {
+  return useSamples ? myProviderId(session) : null;
+}
+
+// ---------- Vendors and freelancers: hiring (F08–F73, V08–V17) ----------
+// The provider side of the SAME booking requests, job posts, payments and calendar the organiser
+// pages use (hiring-store.ts, payment-store.ts, availability-store.ts). A request the organiser sends
+// (O19) shows up here; accepting, quoting or declining it here shows on their Hiring tab (O14) and
+// request page (O78); a quote on a job post waits on their compare page (O21); and the calendar
+// feeds their provider search (O17). Who "you" are: DEV_PROVIDER_ID or DEV_VENDOR_ID.
+
+// one booking request or booking, with its event and who runs it
+export type ProviderRequest = { request: BookingRequest; event: ManagedEvent; organiser: EventOrganiser };
+// one job post, with its event and who runs it
+export type ProviderJob = { job: JobPost; event: ManagedEvent; organiser: EventOrganiser };
+
+// The signed-in vendor's or freelancer's own provider record (O18), with their busy days.
+export const getMyHireProvider = cache(async (session: Session): Promise<HireProvider | null> => {
+  const id = useSamples ? myProviderId(session) : null;
+  const found = id ? sampleHireProviders.find((p) => p.id === id) : undefined;
+  return found ? withBusyDates(found) : null;
+});
+
+// Every request sent to you, and the bookings they became, newest first.
+export const listMyRequests = cache(async (session: Session): Promise<ProviderRequest[]> => {
+  const id = useSamples ? myProviderId(session) : null;
+  if (!id) return [];
+  return allStoredRequests()
+    .filter((r) => r.providerId === id)
+    .flatMap((request) => {
+      const event = findStoredEvent(request.eventId);
+      return event ? [{ request, event, organiser: organiserOf(event.ownerId) }] : [];
+    })
+    .sort((a, b) => newestFirst(a.request.sentAt, b.request.sentAt));
+});
+
+export async function getMyRequest(session: Session, id: string): Promise<ProviderRequest | null> {
+  return (await listMyRequests(session)).find((r) => r.request.id === id) ?? null;
+}
+
+// Your answer to a request or a change to a booking (F48–F73). Only your own; the event's booking
+// counts (O05, O07) follow.
+export async function updateMyRequest(session: Session, id: string, patch: Partial<BookingRequest>): Promise<HiringWrite<BookingRequest>> {
+  if (!useSamples || !isProvider(session)) return { ok: false, error: NO_BACKEND };
+  if (!(await getMyRequest(session, id))) return { ok: false, error: "That request doesn't exist any more." };
+  const saved = updateStoredRequest(id, { ...patch, providerId: myProviderId(session) ?? "" });
+  if (!saved) return { ok: false, error: "That request doesn't exist any more." };
+  syncBookings(saved.eventId);
+  return { ok: true, value: saved };
+}
+
+// Job posts you can see (F10, F59): open posts in your category on events that are still on, and
+// every post you quoted on, withdrew from or saved. Newest first.
+export const listMyJobs = cache(async (session: Session): Promise<ProviderJob[]> => {
+  const me = await getMyHireProvider(session);
+  if (!me) return [];
+  const now = Date.now();
+  return allStoredJobs()
+    .filter((job) => {
+      const involved =
+        job.quotes.some((q) => q.providerId === me.id) ||
+        (job.withdrawn ?? []).some((w) => w.providerId === me.id) ||
+        (job.savedBy ?? []).includes(me.id);
+      return involved || (job.category === me.category && job.status === "open" && Date.parse(job.closesAt) > now);
+    })
+    .flatMap((job) => {
+      const event = findStoredEvent(job.eventId);
+      return event && visibleToProviders(event) ? [{ job, event, organiser: organiserOf(event.ownerId) }] : [];
+    })
+    .sort((a, b) => newestFirst(a.job.postedAt, b.job.postedAt));
+});
+
+export async function getMyJob(session: Session, id: string): Promise<ProviderJob | null> {
+  return (await listMyJobs(session)).find((j) => j.job.id === id) ?? null;
+}
+
+// Your quote, a withdrawal or a save on a job post (F11, F58, F59). The organiser's compare page
+// (O21) reads the same quotes.
+export async function updateMyJob(session: Session, id: string, patch: Partial<Pick<JobPost, "quotes" | "withdrawn" | "savedBy">>): Promise<HiringWrite<JobPost>> {
+  if (!useSamples || !isProvider(session)) return { ok: false, error: NO_BACKEND };
+  if (!(await getMyJob(session, id))) return { ok: false, error: "That job post doesn't exist any more." };
+  const saved = updateStoredJob(id, patch);
+  return saved ? { ok: true, value: saved } : { ok: false, error: "That job post doesn't exist any more." };
+}
+
+// The payments and refunds on your bookings (F12, F13).
+export async function listMyPaymentRecords(session: Session): Promise<PaymentRecord[]> {
+  const mine = new Set((await listMyRequests(session)).map((r) => r.request.id));
+  return allStoredRecords().filter((r) => r.requestId !== null && mine.has(r.requestId));
+}
+
+// "Mark received" (F68) and the refunds when you cancel (F63): a record both sides see, with its
+// receipt number. The organiser's payments page (O60) lists it.
+export async function recordMyPayment(session: Session, record: Omit<PaymentRecord, "id">): Promise<HiringWrite<PaymentRecord>> {
+  if (!useSamples || !isProvider(session)) return { ok: false, error: NO_BACKEND };
+  if (!record.requestId || !(await getMyRequest(session, record.requestId))) return { ok: false, error: "That booking doesn't exist any more." };
+  return { ok: true, value: insertStoredRecord(record) };
+}
+
+// The days you marked on your calendar (F17).
+export async function listMyMarkedDays(session: Session): Promise<MarkedDays[]> {
+  const id = useSamples ? myProviderId(session) : null;
+  return id ? storedMarkedDays(id) : [];
+}
+
+// Saves your calendar (F42). Organiser search sees it straight away (O17).
+export async function saveMyMarkedDays(session: Session, days: MarkedDays[]): Promise<HiringWrite<null>> {
+  const id = useSamples ? myProviderId(session) : null;
+  if (!id) return { ok: false, error: NO_BACKEND };
+  saveStoredMarkedDays(id, days);
+  return { ok: true, value: null };
 }
