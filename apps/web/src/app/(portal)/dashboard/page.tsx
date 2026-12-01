@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import ButtonLink from "@/components/portal/ButtonLink";
 import Columns from "@/components/portal/Columns";
 import PageHeader from "@/components/portal/PageHeader";
 import Panel from "@/components/portal/Panel";
 import OrganiserDashboard from "@/components/portal/dashboard/OrganiserDashboard";
+import ProviderHome from "@/components/portal/provider/ProviderHome";
+import AttendeeHome from "@/components/portal/attendee/AttendeeHome";
 import EmptyState from "@/components/states/EmptyState";
 import { requireSession } from "@/lib/auth/session";
 import { getOrganiserDashboard } from "@/lib/data/portal";
+import { getProviderState } from "@/lib/data/provider";
+import { getAttendeeState } from "@/lib/data/attendee";
 import type { PortalRole } from "@/lib/portal-roles";
 import { routes } from "@/lib/routes";
 
@@ -23,8 +28,9 @@ type Dashboard = {
 
 const RECENT_MESSAGES = { title: "Recent messages", empty: "Your latest conversations will show up here." };
 
-// What each role's dashboard says until the feature tickets fill it in.
-const DASHBOARD: Record<PortalRole, Dashboard> = {
+// What each role's dashboard says until the feature tickets fill it in. Admins aren't here: they're
+// sent to their own overview (/admin) before this is read.
+const DASHBOARD: Record<Exclude<PortalRole, "admin">, Dashboard> = {
   organiser: {
     description: "Your events, bookings and stalls at a glance.",
     empty: {
@@ -63,20 +69,12 @@ const DASHBOARD: Record<PortalRole, Dashboard> = {
     },
     panels: [{ title: "Coming up", empty: "Events you're going to will show up here." }, RECENT_MESSAGES],
   },
-  // no wireframe yet, so no right-hand column
-  admin: {
-    description: "What's waiting for review.",
-    empty: {
-      title: "Nothing to review",
-      description: "Verification requests and reports will show up here.",
-    },
-    tools: { label: "Admin tools", href: routes.adminTools },
-    panels: [],
-  },
 };
 
+type Props = { searchParams: Promise<{ filter?: string; comments?: string; share?: string; promo?: string }> };
+
 // The one "after you sign in, go here" page. Every role shares the URL and sees its own dashboard.
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: Props) {
   // signed in is enough: requiring a role here would bounce a user with no role between redirects forever
   const session = await requireSession();
   const { role } = session;
@@ -93,11 +91,24 @@ export default async function DashboardPage() {
     );
   }
 
-  // Organisers get Figma's dashboard (O05) once there's data for it; the other roles' dashboards
-  // come with their own slices, so they keep the placeholder below.
+  // Admins have their own overview (admin wireframe A01), so their "home" is /admin.
+  if (role === "admin") redirect(routes.adminTools);
+
+  // Organisers get Figma's dashboard (O05), vendors and freelancers their home feed (V06, F06),
+  // once there's data for them; the other roles' dashboards come with their own slices, so they
+  // keep the placeholder below.
   if (role === "organiser") {
     const data = await getOrganiserDashboard(session);
     if (data) return <OrganiserDashboard data={data} now={new Date()} />;
+  }
+  if (role === "vendor" || role === "freelancer") {
+    const state = await getProviderState(session);
+    if (state) return <ProviderHome state={state} now={new Date()} query={await searchParams} />;
+  }
+  // attendees get their home feed (C05); its filters and promo viewer use more of the address
+  if (role === "attendee") {
+    const state = await getAttendeeState(session);
+    if (state) return <AttendeeHome state={state} now={new Date()} query={(await searchParams) as Record<string, string | string[] | undefined>} />;
   }
 
   const { description, empty, tools, panels } = DASHBOARD[role];

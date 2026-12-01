@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PortalShell from "@/components/portal/PortalShell";
 import { requireSession } from "@/lib/auth/session";
+import { getAdminCounts } from "@/lib/data/admin";
 import { getAccount, getNotificationSummary } from "@/lib/data/portal";
 import { formatWhen } from "@/lib/format";
 
@@ -13,10 +14,17 @@ export const metadata: Metadata = {
 // Signed-in check only; each tools folder below (organiser, vendor, admin) has its own role check.
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
-  const [summary, account] = await Promise.all([getNotificationSummary(session), getAccount(session)]);
+  // admins use shared pages too (/notifications, /search); their sidebar keeps its queue numbers there
+  const [summary, account, adminCounts] = await Promise.all([
+    getNotificationSummary(session),
+    getAccount(session),
+    session.role === "admin" ? getAdminCounts(session) : null,
+  ]);
 
   // Worded and formatted here, on the server, so times are Sri Lanka time and the browser gets
-  // plain strings. No links yet: each row opens a screen from a later slice (O22, O21, O13).
+  // plain strings. A row is a link only when its notification has an href (vendors, freelancers
+  // and attendees so far). The organiser's have none yet, so they show as plain rows until their
+  // screens exist (O22, O21, O13).
   const now = new Date();
   const notifications = {
     unread: summary.unread,
@@ -25,11 +33,12 @@ export default async function PortalLayout({ children }: { children: React.React
       title: n.shortTitle,
       detail: n.shortDetail,
       when: formatWhen(n.at, now, true),
+      href: n.action.href,
     })),
   };
 
   return (
-    <PortalShell role={session.role} notifications={notifications} account={account}>
+    <PortalShell role={session.role} notifications={notifications} account={account} adminCounts={adminCounts ?? undefined}>
       {children}
     </PortalShell>
   );

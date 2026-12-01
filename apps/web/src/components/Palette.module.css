@@ -85,6 +85,29 @@
   --unread: color-mix(in srgb, var(--att-s) 18%, #fff);
 }
 
+/* Admins: "Graphite", the neutral cool grey set from Reshan's admin wireframe (tezera-admin-flow2,
+   1 Dec 2026): #2B323B menu and primary on #E4E7EB. Light only, like the other palettes. */
+.root[data-palette="adm"] {
+  --t: #1c2128;
+  --b: #ffffff;
+  --p: #2b323b;
+  --s: #5b6673;
+  --a: #8a96a3;
+  --on-p: #ffffff; /* 13:1 */
+
+  --page: #e4e7eb;
+  --pill: #d5dbe2;
+  --pill-ink: #1c2128;
+  --current-ink: #2b323b;
+  --field: #c3cad2;
+  --field-ink: #2b323b;
+  --muted: #5a6470;
+  --avatar: #c3cad2;
+  --logo-2: #8a96a3;
+  --soft: #eef0f3;
+  --unread: #e8ebef;
+}
+
 .root[data-palette="ven"] {
   --t: var(--ven-t);
   --b: var(--ven-b);

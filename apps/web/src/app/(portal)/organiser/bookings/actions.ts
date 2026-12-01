@@ -24,9 +24,9 @@ function refresh(bookingId: string, eventId: string) {
   revalidatePath(routes.eventHiring(eventId));
   revalidatePath(routes.payments);
   // the provider's side of the same booking (F12, F13, F17)
-  revalidatePath(routes.providerBookings);
-  revalidatePath(routes.providerBooking(bookingId));
-  revalidatePath(routes.availability);
+  revalidatePath(routes.vendorArea.bookings);
+  revalidatePath(routes.vendorArea.booking(bookingId));
+  revalidatePath(routes.vendorArea.availability);
 }
 
 // "Accept new terms" and "Decline" on terms the provider proposed (F65, F66): accepting makes

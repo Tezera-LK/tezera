@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/session";
 import { getAccountSettings, listConversations, saveAccountSettings, saveConversation } from "@/lib/data/portal";
 import { routes } from "@/lib/routes";
+import { contactPatch } from "@/lib/validation";
 
 // Settings actions (O32, O95–O97). Email, phone and password belong to sign-in (EN-04,
 // Cognito): until it's connected these check the form and record the change, and no password is
@@ -49,7 +50,7 @@ export async function confirmContactChange(form: FormData) {
   const settings = await getAccountSettings(session);
   if (!settings?.pendingContact) redirect(dialog("contact"));
   if (!/^\d{6}$/.test(field(form, "code"))) redirect(dialog("contact", "&step=code&error=code"));
-  await saveAccountSettings(session, { email: settings.pendingContact, pendingContact: null });
+  await saveAccountSettings(session, { ...contactPatch(settings.pendingContact), pendingContact: null });
   revalidatePath(routes.settings);
   redirect(`${routes.settings}?saved=contact`);
 }

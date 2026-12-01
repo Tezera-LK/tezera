@@ -194,6 +194,6 @@ export async function answerQuestion(eventId: string, questionId: string, form: 
   refresh(eventId);
   revalidatePath(routes.eventQa(eventId));
   // vendors and freelancers read the answer on their event page (V89, F89)
-  revalidatePath(routes.vendorEvent(eventId));
+  revalidatePath(routes.vendorArea.event(eventId));
   redirect(routes.eventQa(eventId));
 }

@@ -46,9 +46,9 @@ async function save(session: Session, eventId: string, stalls: EventStalls, list
   revalidatePath(routes.manageEvent(eventId));
   revalidatePath(routes.dashboard);
   // vendors see the same records (V07, V14, V75, V76), and their listing with what's hidden (V15, V82)
-  revalidatePath(routes.vendorStalls);
-  revalidatePath(routes.vendorListing);
-  revalidatePath(routes.vendorEvent(eventId));
+  revalidatePath(routes.vendorArea.stalls);
+  revalidatePath(routes.vendorArea.listing);
+  revalidatePath(routes.vendorArea.event(eventId));
   redirect(listingOf ? tab(eventId, { dialog: "listing", stall: listingOf }) : tab(eventId));
 }
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ROLE_LABEL, type PortalRole } from "@/lib/portal-roles";
 import { routes } from "@/lib/routes";
 import { MessageIcon, SearchIcon } from "./icons";
-import { NAV_TEXT, NOTIFICATIONS_TEXT, TOP_BAR, TOP_BAR_TEXT, profileMenu, searchHint, type NavItem } from "./nav";
+import { ADMIN_SUPPORT_SHORTCUT, NAV_TEXT, NOTIFICATIONS_TEXT, TOP_BAR, TOP_BAR_TEXT, profileMenu, searchHint, type NavItem } from "./nav";
 import NotificationsMenu, { type NotificationPreview } from "./NotificationsMenu";
 import ProfileMenu from "./ProfileMenu";
 import styles from "./PortalShell.module.css";
@@ -17,12 +17,12 @@ export type TopBarProps = {
 };
 
 // The bar across the top of every signed-in page (Figma O05): logo, search, messages,
-// notifications, the role and the profile. The messages button opens the organiser's
-// conversations; other roles get theirs with their own pages (EP-09).
+// notifications, the role and the profile.
+
 export default function TopBar({ role, notifications, account }: TopBarProps) {
   return (
     <header className={styles.topBar}>
-      <Link href={routes.dashboard} className={styles.logo} aria-label={TOP_BAR_TEXT.home}>
+      <Link href={role === "admin" ? routes.adminTools : routes.dashboard} className={styles.logo} aria-label={TOP_BAR_TEXT.home}>
         <span className={styles.logoMark} aria-hidden="true" />
         tezera
       </Link>
@@ -41,7 +41,7 @@ export default function TopBar({ role, notifications, account }: TopBarProps) {
       </form>
 
       <div className={styles.topActions}>
-        <Shortcut item={role === "organiser" ? { ...TOP_BAR.messages, href: routes.messages } : TOP_BAR.messages}>
+        <Shortcut item={topBarMessages(role)}>
           <MessageIcon />
         </Shortcut>
         <NotificationsMenu {...notifications} text={NOTIFICATIONS_TEXT} />
@@ -54,6 +54,15 @@ export default function TopBar({ role, notifications, account }: TopBarProps) {
       </div>
     </header>
   );
+}
+
+// The speech-bubble button: each role's own conversations, or the admin's support inbox (A01).
+function topBarMessages(role: PortalRole | null): NavItem {
+  if (role === "organiser") return { ...TOP_BAR.messages, href: routes.messages };
+  if (role === "vendor" || role === "freelancer") return { ...TOP_BAR.messages, href: routes.vendorArea.messages };
+  if (role === "attendee") return { ...TOP_BAR.messages, href: routes.attendeeArea.messages };
+  if (role === "admin") return ADMIN_SUPPORT_SHORTCUT;
+  return TOP_BAR.messages;
 }
 
 // A round icon button: a link once its page exists, plain until then (the sidebar's "Soon" rule).

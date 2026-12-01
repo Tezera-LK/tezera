@@ -49,8 +49,8 @@ function refresh(eventId: string) {
   revalidatePath(routes.hiring);
   revalidatePath(routes.dashboard);
   // the providers' lists read the same records (F47, F10)
-  revalidatePath(routes.providerRequests);
-  revalidatePath(routes.providerJobs);
+  revalidatePath(routes.vendorArea.requests);
+  revalidatePath(routes.vendorArea.jobs);
 }
 
 const FIX_FIRST = "Some details are missing. They're marked below.";
@@ -135,11 +135,11 @@ export async function acceptQuote(requestId: string) {
 
 // Clears the provider's pages that show a request (F47, F08, F12, F13, F17).
 function refreshProvider(requestId: string) {
-  revalidatePath(routes.providerRequests);
-  revalidatePath(routes.providerRequest(requestId));
-  revalidatePath(routes.providerBookings);
-  revalidatePath(routes.providerBooking(requestId));
-  revalidatePath(routes.availability);
+  revalidatePath(routes.vendorArea.requests);
+  revalidatePath(routes.vendorArea.request(requestId));
+  revalidatePath(routes.vendorArea.bookings);
+  revalidatePath(routes.vendorArea.booking(requestId));
+  revalidatePath(routes.vendorArea.availability);
 }
 
 // "Decline" (O78): the provider is told (EN-09); the request shows as declined.
@@ -269,8 +269,8 @@ export async function acceptJobQuotes(jobId: string, form: FormData) {
   refresh(job.eventId);
   revalidatePath(routes.job(jobId));
   // the providers' job pages and bookings (F59, F60, F61, F12)
-  revalidatePath(routes.providerJobs);
-  revalidatePath(routes.providerJob(jobId));
-  revalidatePath(routes.providerBookings);
+  revalidatePath(routes.vendorArea.jobs);
+  revalidatePath(routes.vendorArea.job(jobId));
+  revalidatePath(routes.vendorArea.bookings);
   redirect(routes.eventHiring(job.eventId));
 }

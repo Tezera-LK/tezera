@@ -810,6 +810,8 @@ export type CommunityThread = {
 export type AccountSettings = {
   email: string;
   passwordChangedAt: string;
+  // the phone number to log in with, once one is added through the contact dialog (O95)
+  phone?: string;
   // a new email or phone waiting for its code (O95)
   pendingContact: string | null;
   // which notifications to send, by key; bookings are always on (O32)

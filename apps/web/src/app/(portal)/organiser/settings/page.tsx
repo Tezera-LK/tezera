@@ -93,7 +93,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {TEXT.account}
         </h2>
         <div className={styles.card}>
-          <Row title={TEXT.loggedInWith} detail={settings.email} action={<Link href={`${routes.settings}?dialog=contact`} scroll={false} className={styles.rowLink}>{TEXT.change}</Link>} />
+          <Row title={TEXT.loggedInWith} detail={[settings.email, settings.phone].filter(Boolean).join(" · ")} action={<Link href={`${routes.settings}?dialog=contact`} scroll={false} className={styles.rowLink}>{TEXT.change}</Link>} />
           <Row title={TEXT.password} detail={TEXT.changed(formatShortDate(settings.passwordChangedAt))} action={<Link href={`${routes.settings}?dialog=password`} scroll={false} className={styles.rowLink}>{TEXT.change}</Link>} />
           <Row title={TEXT.accountType} detail={TEXT.accountTypeLine(ROLE_LABEL[session.role])} />
           <Link href={`${routes.settings}?dialog=logout`} scroll={false} className={`${styles.row} ${styles.rowAsLink}`}>
