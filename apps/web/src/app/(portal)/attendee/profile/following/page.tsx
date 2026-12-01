@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Columns from "@/components/portal/Columns";
 import Thumb from "@/components/portal/Thumb";
 import ProfileAside from "@/components/portal/attendee/ProfileAside";
@@ -53,17 +54,17 @@ export default async function FollowingPage() {
 }
 
 // "Agastra Events ✓ / Organiser · Concerts · Colombo · ★ 4.6" and the Following button (C74).
-// Organiser pages (C22) and friends' profiles (C56) are later slices, so the names aren't links yet.
+// The name opens the organiser's page (C22) or the person's profile (C56).
 function FollowedRow({ followed: f }: { followed: Followed }) {
   const detail = [f.kind === "organiser" ? TEXT.organiser : TEXT.attendee, f.detail, f.rating ? `★ ${f.rating}` : null].filter(Boolean).join(" · ");
   return (
     <div className={styles.bigRow}>
       <Thumb size={40} shape="round" />
       <span className={ui.rowText}>
-        <span className={ui.rowTitle}>
+        <Link href={f.kind === "organiser" ? routes.attendeeArea.organiser(f.id) : routes.attendeeArea.friend(f.id)} className={`${ui.rowTitle} ${styles.plainLink}`}>
           {f.name}
           {f.verified && <span aria-label={TEXT.verified}> ✓</span>}
-        </span>
+        </Link>
         <span className={hiring.sub}>{detail}</span>
       </span>
       <form action={stopFollowing.bind(null, f.id)}>

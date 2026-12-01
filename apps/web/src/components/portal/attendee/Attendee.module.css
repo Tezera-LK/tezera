@@ -613,3 +613,318 @@
     justify-content: flex-end;
   }
 }
+
+/* ---------- Event page (C07, C30–C41) ---------- */
+
+/* the event page: the header and banner over the two columns */
+.eventPage {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* the white header card: the photo on the left, chips, title, organiser and buttons on the right */
+.eventHead {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.eventHeadText {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+
+.eventTitle {
+  margin: 0;
+  font: 700 30px/1.15 var(--title-font);
+}
+
+/* the organiser on a grey strip, with Follow on the right */
+.organiserStrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+/* Going, Interested, Share, Add to calendar: Going a little wider (C07) */
+.eventButtons {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* one line each: "Add to calendar" shouldn't wrap */
+.eventButtons > * {
+  white-space: nowrap;
+}
+
+.eventButtons > form {
+  display: grid;
+}
+
+/* the paler buttons beside Going */
+.softButton {
+  background: var(--pill);
+  color: var(--current-ink);
+}
+
+/* "Know before you go": six tiles, three across (C07) */
+.knowGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.knowTile {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 4px 12px;
+  align-content: start;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.knowTile > :first-child {
+  grid-row: span 2;
+}
+
+/* the promo album: four tiles across, each with its label (C30) */
+.album {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.albumTile {
+  position: relative;
+  display: block;
+  color: var(--t);
+  text-decoration: none;
+}
+
+.albumTile .tag {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+}
+
+/* a small white label over a picture: "Poster", "Music · concert" */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--t);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* round photos overlapping, for "Sanduni and Ravindu are going" (C07) */
+.faces {
+  display: flex;
+  flex: none;
+}
+
+.faces > * + * {
+  margin-left: -12px;
+}
+
+.faces > * {
+  box-shadow: 0 0 0 2px var(--page);
+}
+
+/* ---------- Venue map (C07's Your night, C08) ---------- */
+
+/* the map: zones and pins are placed by percent, as the organiser drew them */
+.map {
+  position: relative;
+  min-height: 420px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--pill) 55%, #fff);
+  overflow: hidden;
+}
+
+.mapSmall {
+  min-height: 130px;
+}
+
+.zone {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  min-height: var(--h);
+  box-sizing: border-box;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.zoneStalls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.stallBox {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--pill);
+  color: var(--t);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.stallBoxOn {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.stallBoxMatch {
+  box-shadow: inset 0 0 0 2px var(--t);
+}
+
+.pin {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px 0 3px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--t);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translate(-12px, -12px);
+  white-space: nowrap;
+}
+
+.pinOn {
+  box-shadow: 0 0 0 2px var(--t);
+}
+
+.pinDot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--p);
+}
+
+/* each kind of pin has its colour, as on C08 */
+.pin_stage .pinDot {
+  background: #d77b6c;
+}
+
+.pin_entrance .pinDot {
+  background: #2f5d8a;
+}
+
+.pin_toilets .pinDot {
+  background: #2b6b38;
+}
+
+.pin_firstAid .pinDot {
+  background: #b3261e;
+}
+
+.pin_registration .pinDot {
+  background: #7a5200;
+}
+
+.pin_water .pinDot {
+  background: #3a8ab8;
+}
+
+.pin_parking .pinDot {
+  background: #5b6470;
+}
+
+/* the small map on the event page draws only the coloured dots, as C07 does */
+.mapSmall .pin {
+  padding: 0;
+  background: none;
+}
+
+.mapSmall .pin > :not(.pinDot),
+.mapSmall .zone {
+  display: none;
+}
+
+/* ---------- Organiser (C22) and leaderboards (C27) ---------- */
+
+.organiserHead {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--pill);
+}
+
+.fourTiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 760px) {
+  .eventHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eventButtons,
+  .knowGrid,
+  .album,
+  .fourTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .eventTitle {
+    font-size: 24px;
+  }
+
+  /* a phone is too narrow for the organiser's layout, so the full map lists its zones and pins in
+     order instead; the small map keeps its dots */
+  .map:not(.mapSmall) {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 8px;
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .map:not(.mapSmall) .zone,
+  .map:not(.mapSmall) .pin {
+    position: static;
+    transform: none;
+  }
+
+  .map:not(.mapSmall) .zone {
+    width: 100%;
+    min-height: 0;
+  }
+}

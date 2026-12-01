@@ -1,7 +1,7 @@
 // The shapes of the attendee's records, like provider-types.ts for vendors and freelancers.
 // STAND-IN until EN-03 (data): the real API's types replace these, keeping the field names where
 // they match.
-import type { PortalNotification } from "@/lib/data/portal-types";
+import type { KnowBeforeYouGo, PortalNotification } from "@/lib/data/portal-types";
 
 // Going: the attendee will be there (joins the group chat, gets live updates, can review it).
 // Interested: only a bookmark, seen by nobody else (C42's footnote).
@@ -77,6 +77,8 @@ export type AttendeeProfile = {
   interests: string[];
   // until the Friends slice (C13) keeps a real list
   friendsCount: number;
+  // districts the feed shows as well as the home one (C29's "Also show")
+  alsoDistricts: string[];
 };
 
 // The five "Who can see what" choices (C10's panel, C11's Privacy).
@@ -287,6 +289,122 @@ export type AttendeeSettings = {
   deletionRequestedAt: string | null;
 };
 
+// ---------- Events, organisers and stalls (C06–C08, C22, C27, C30–C41) ----------
+
+// Leaderboard tiers (C27).
+export type Tier = "Top Rated" | "Rising" | "New";
+
+// An organiser as attendees see them (C22).
+export type AttendeeOrganiser = {
+  id: string;
+  name: string;
+  verified: boolean;
+  tier: Tier;
+  // "Concerts and festivals"
+  kind: string;
+  district: string;
+  about: string;
+  rating: number;
+  reviews: number;
+  // place among organisers (C22's "#4")
+  rank: number;
+  followers: number;
+  eventsRun: number;
+  // C22's "Reviews from attendees"
+  scores: { organisation: number; value: number };
+  reviewList: { id: string; by: string; stars: number; event: string; text: string }[];
+  // friends who follow them (C22's "Sanduni, Ravindu and 6 more"): Person ids, and how many more
+  friendIds: string[];
+  moreFriends: number;
+};
+
+// One stall at an event (C32, C35).
+export type EventStall = {
+  id: string;
+  // "B-14"
+  number: string;
+  // "Food court"
+  zone: string;
+  name: string;
+  type: "Food" | "Drinks" | "Merch";
+  // "Kottu, rice and curry, juices"
+  detail: string;
+  minLkr: number;
+  maxLkr: number;
+  rating: number;
+  ratings: number;
+  verified: boolean;
+  scores: { quality: number; value: number; service: number };
+  menu: { item: string; priceLkr: number }[];
+};
+
+// What a venue map pin marks (C08's filter pills). Stalls are drawn in their zones instead.
+export type MapPinKind = "stage" | "toilets" | "entrance" | "parking" | "firstAid" | "registration" | "water";
+
+// One pin or zone on the venue map (C08). x and y are percent from the map's top left, as the
+// organiser placed them; zones also have a width and height in percent.
+export type MapPin = { id: string; kind: MapPinKind; label: string; detail: string; x: number; y: number };
+export type MapZone = { name: string; stalls: string[]; x: number; y: number; w: number; h: number };
+
+// A question on the event page (C07, C33, C36). by is null for the attendee's own.
+export type EventQuestion = { id: string; text: string; by: string | null; at: string; answer: string | null };
+
+// An event as attendees see it on its own page (C07, C30–C41) and in Explore (C06). The feed's
+// cards (FeedEvent) are the short version; whether they're going is their MyEvent with the same id.
+export type AttendeeEvent = {
+  id: string;
+  title: string;
+  organiserId: string;
+  // the feed's category (FEED_CATEGORIES) and C07's chip, "Music · concert"
+  category: string;
+  kind: string;
+  // what an interest or a search can match
+  tags: string[];
+  district: string;
+  venue: string;
+  // "Viharamahadevi Park, Colombo 7", and how to get in
+  address: string;
+  venueNote: string;
+  // the first day; a postponed event's new day is in `change`
+  date: string;
+  startTime: string;
+  endTime: string;
+  // 0 = free
+  priceLkr: number;
+  // where the organiser sells tickets; null = no ticket needed
+  ticketUrl: string | null;
+  // "All ages", "18+ after 9 PM"
+  ageRating: string;
+  about: string;
+  change: EventChange | null;
+  // the organiser's words about the change or the live update (C07's yellow banner)
+  changeNote: string;
+  // C39's "Tickets" row
+  ticketsNote: string;
+  know: KnowBeforeYouGo | null;
+  // C30's Schedule; `was` is the time before it moved
+  schedule: { time: string; what: string; was?: string }[];
+  // C31's Line-up
+  lineup: { time: string; act: string; stage: string; was?: string }[];
+  stalls: EventStall[];
+  pins: MapPin[];
+  zones: MapZone[];
+  mapUpdatedAt: string | null;
+  questions: EventQuestion[];
+  going: number;
+  interested: number;
+  // people in the event group chat (C07, C38)
+  chatMembers: number;
+  // the promo album's first tiles (C30) and how many there are
+  album: { label: string; video: boolean }[];
+  albumTotal: number;
+  // the short share link (C80)
+  link: string;
+};
+
+// One line of a leaderboard (C27).
+export type BoardRow = { id: string; name: string; rating: number; reviews: number; tier: Tier; district: string; category: string };
+
 // Everything the attendee's pages read, as one copy (lib/data/attendee.ts).
 export type AttendeeState = {
   events: MyEvent[];
@@ -304,4 +422,10 @@ export type AttendeeState = {
   questions: MyQuestion[];
   feed: FeedEvent[];
   promos: Promo[];
+  // every published event with its full page (C06, C07), organisers and the leaderboards (C22, C27)
+  catalogue: AttendeeEvent[];
+  organisers: AttendeeOrganiser[];
+  leaderboards: { organisers: BoardRow[]; vendors: BoardRow[] };
+  // C29's "Suggested for you"
+  suggestedInterests: string[];
 };

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Columns from "@/components/portal/Columns";
 import MaybeLink from "@/components/portal/MaybeLink";
 import shell from "@/components/portal/PortalShell.module.css";
@@ -80,12 +81,13 @@ function Upcoming({ events, now }: { events: MyEvent[]; now: Date }) {
   if (list.length === 0) return <p className={ui.muted}>{TEXT.noUpcoming}</p>;
   return (
     <ul className={ui.rows}>
-      {/* the event page (C07) is a later slice, so rows aren't links yet */}
       {list.map((e) => (
         <li key={e.id} className={styles.bigRow}>
           <Thumb size={80} height={56} shape="image" />
           <span className={ui.rowText}>
-            <span className={ui.rowTitle}>{e.title}</span>
+            <Link href={routes.attendeeArea.event(e.id)} className={`${ui.rowTitle} ${styles.plainLink}`}>
+              {e.title}
+            </Link>
             <span className={hiring.sub}>
               {[day(eventDay(e)), e.startTime ? clock(e.startTime) : null, TEXT.going, TEXT.seenBy[e.visibility]].filter(Boolean).join(" · ")}
             </span>
@@ -141,8 +143,9 @@ function PastEvents({ events, now, who }: { events: MyEvent[]; now: Date; who: A
                           <span className={shell.srOnly}>{TEXT.starsLabel(e.review.stars)}</span>
                         </>
                       ) : reviewing.open ? (
-                        // writing a review (C16) is a later slice
-                        <MaybeLink className={ui.textLink}>{TEXT.writeOne(reviewing.daysLeft)}</MaybeLink>
+                        <MaybeLink href={routes.attendeeArea.writeReview(e.id)} className={ui.textLink}>
+                          {TEXT.writeOne(reviewing.daysLeft)}
+                        </MaybeLink>
                       ) : (
                         <>
                           <span aria-hidden="true">{TEXT.none}</span>

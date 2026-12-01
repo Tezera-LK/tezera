@@ -2,9 +2,9 @@ import type { PortalRole } from "@/lib/portal-roles";
 import { routes } from "@/lib/routes";
 
 // What the portal's sidebar and top bar link to, for each role. Since 19 Nov both follow the team's
-// Figma high-fid files (organiser, vendor, freelancer), which replaced the two HTML wireframes that
-// Decision 7 in docs/learning/web-portal-shell.md compared. Consumers and admins have no Figma file
-// yet, so they get the organiser's General list.
+// Figma high-fid files (organiser, vendor, freelancer, attendee), which replaced the two HTML
+// wireframes that Decision 7 in docs/learning/web-portal-shell.md compared. Admins have no Figma
+// file yet, so they get the organiser's General list.
 // An item without `href` is a page another ticket hasn't built yet: it is shown, but not as a link.
 // Labels live here so EN-07-T4 can move them into translation files.
 
@@ -34,6 +34,8 @@ const SHARED = {
   profile: { label: "Profile" },
   settings: { label: "Settings" },
   search: { label: "Search", href: routes.search },
+  // attendees find events from the sidebar too (Figma C06); it's the shared search page
+  explore: { label: "Explore events", href: routes.search },
 } satisfies Record<string, NavItem>;
 
 // Figma lists Notifications in the sidebar as well as the bell in the top bar.
@@ -49,6 +51,7 @@ function general(role: PortalRole | null): NavGroup {
     title: "General",
     items: [
       SHARED.home,
+      ...(role === "attendee" ? [SHARED.explore] : []),
       // attendees chat with friends, event groups and organisers (Figma C14)
       role === "attendee" ? { ...SHARED.messages, href: routes.attendeeArea.messages } : own(SHARED.messages, routes.messages, routes.vendorArea.messages),
       // attendees call it Forums (Figma C12)
@@ -57,7 +60,11 @@ function general(role: PortalRole | null): NavGroup {
       ...(providers
         ? [{ ...SHARED.reviewsAndRank, href: routes.vendorArea.reviews }]
         : [
-            organiser ? { ...SHARED.leaderboards, href: routes.leaderboards } : SHARED.leaderboards,
+            organiser
+              ? { ...SHARED.leaderboards, href: routes.leaderboards }
+              : role === "attendee"
+                ? { ...SHARED.leaderboards, href: routes.attendeeArea.leaderboards }
+                : SHARED.leaderboards,
             // everyone else writes or gets reviews; admins only moderate them, from their own tools
             ...(role === "admin"
               ? []
@@ -112,7 +119,7 @@ const TOOLS: Record<PortalRole, NavGroup | null> = {
     items: [
       { label: "My events", href: routes.attendeeArea.myEvents },
       { label: "Friends", href: routes.attendeeArea.friends },
-      { label: "Interests" },
+      { label: "Interests", href: routes.attendeeArea.interests },
     ],
   },
   // no wireframe yet

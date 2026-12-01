@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { saveWhoCanSee } from "@/app/(portal)/attendee/profile/actions";
 import Panel from "@/components/portal/Panel";
 import Thumb from "@/components/portal/Thumb";
@@ -49,15 +50,14 @@ export default function ProfileAside({ state, from }: { state: AttendeeState; fr
       </Panel>
       <Panel title={TEXT.following} link={{ label: TEXT.all, href: routes.attendeeArea.following }}>
         <ul className={ui.rows}>
-          {/* organiser pages (C22) are a later slice, so these aren't links yet */}
           {organisers.map((o) => (
             <li key={o.id} className={provider.greyRow}>
               <Thumb size={36} shape="round" />
               <span className={ui.rowText}>
-                <span className={ui.rowTitle}>
+                <Link href={routes.attendeeArea.organiser(o.id)} className={`${ui.rowTitle} ${styles.nameLink}`}>
                   {o.name}
                   {o.verified && <span aria-label={TEXT.verified}> ✓</span>}
-                </span>
+                </Link>
                 <span className={hiring.sub}>{[TEXT.organiser, o.rating ? `★ ${o.rating}` : null].filter(Boolean).join(" · ")}</span>
               </span>
             </li>

@@ -216,8 +216,11 @@ export default async function AttendeeMessagesPage({ searchParams }: { searchPar
                     {TEXT.viewProfile}
                   </Link>
                 )}
-                {/* organiser pages (C22) are a later slice */}
-                {current.kind === "organiser" && <MaybeLink className={ui.rowButton}>{TEXT.viewProfile}</MaybeLink>}
+                {current.kind === "organiser" && (
+                  <Link href={r.organiser(current.withId)} className={ui.rowButton}>
+                    {TEXT.viewProfile}
+                  </Link>
+                )}
                 {current.kind === "friend" && !isBlocked && !isNew && (
                   <Link href={dialogHref("block")} scroll={false} className={ui.rowButton}>
                     {TEXT.block}
@@ -432,8 +435,9 @@ function Bubble({ conversation: c, message: m }: { conversation: Conversation; m
         <span className={styles.file}>
           <Thumb size={40} radius={8} />
           <span className={ui.rowText}>
-            {/* event pages (C07) are a later slice */}
-            <MaybeLink className={ui.rowTitle}>{m.event.title}</MaybeLink>
+            <Link href={routes.attendeeArea.event(m.event.eventId)} className={`${ui.rowTitle} ${attendee.nameLink}`}>
+              {m.event.title}
+            </Link>
             <span className={styles.small}>{TEXT.sharedEventSub(day(m.event.date))}</span>
           </span>
         </span>

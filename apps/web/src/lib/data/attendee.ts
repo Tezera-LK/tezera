@@ -3,10 +3,12 @@ import { cache } from "react";
 import type { Session } from "@/lib/auth/session";
 import { readAttendeeState, writeAttendeeState } from "@/lib/data/attendee-store";
 import type {
+  AttendeeEvent,
   AttendeeNotification,
   AttendeeProfile,
   AttendeeSettings,
   AttendeeState,
+  Audience,
   BlockedAccount,
   ChatMessage,
   Conversation,
@@ -14,6 +16,7 @@ import type {
   ForumAuthor,
   ForumThread,
   MyEvent,
+  MyEventStatus,
   MyReport,
   Person,
   Privacy,
@@ -356,5 +359,115 @@ export async function leaveGroup(session: Session, id: string): Promise<Attendee
   return write(session, (s) => {
     const index = s.conversations.findIndex((c) => c.id === id && c.kind === "group");
     return index === -1 ? null : s.conversations.splice(index, 1)[0];
+  });
+}
+
+// ---------- Event pages (C06, C07, C36, C38, C39) ----------
+
+// A catalogue event as a My events row, for when the attendee first marks it (C09, C42).
+function asMyEvent(s: AttendeeState, e: AttendeeEvent, status: MyEventStatus, visibility: Audience): MyEvent {
+  const friends = s.people.filter((p) => p.relation === "friend" && p.going.some((g) => g.eventId === e.id));
+  const know = e.know;
+  return {
+    id: e.id,
+    title: e.title,
+    organiser: s.organisers.find((o) => o.id === e.organiserId)?.name ?? "",
+    venue: e.venue,
+    date: e.date,
+    startTime: e.startTime,
+    priceLkr: status === "going" ? null : e.priceLkr,
+    status,
+    change: e.change,
+    friendsGoing: friends.length,
+    friendName: friends.length === 1 ? friends[0].name.split(" ")[0] : null,
+    knowBeforeYouGo: know ? [know.dressCode, know.parking, know.rules, know.bring].filter(Boolean).join(" · ") : "",
+    review: null,
+    visibility,
+    draft: null,
+    stalls: [],
+  };
+}
+
+// "Going" (C38's Done), "Interested", or neither (C06, C07, C39's "Can't make it"). The event
+// joins My events, moves between its tabs, or leaves it. Going can also join the event's group
+// chat (C38); only people marked Going stay in it.
+export async function setEventStatus(
+  session: Session,
+  eventId: string,
+  status: MyEventStatus | null,
+  going: { visibility: Audience; joinChat: boolean } = { visibility: "friends", joinChat: false },
+): Promise<AttendeeWrite<AttendeeEvent>> {
+  return write(session, (s) => {
+    const e = s.catalogue.find((x) => x.id === eventId);
+    if (!e) return null;
+    const index = s.events.findIndex((x) => x.id === eventId);
+    const before = index === -1 ? null : s.events[index].status;
+    if (before === "going") e.going -= 1;
+    if (before === "interested") e.interested -= 1;
+    if (status === "going") e.going += 1;
+    if (status === "interested") e.interested += 1;
+
+    if (status === null) {
+      if (index !== -1) s.events.splice(index, 1);
+    } else if (index === -1) {
+      s.events.push(asMyEvent(s, e, status, going.visibility));
+    } else {
+      s.events[index].status = status;
+      if (status === "going") s.events[index].visibility = going.visibility;
+    }
+
+    const chat = s.conversations.findIndex((c) => c.kind === "group" && c.withId === eventId);
+    if (status !== "going" && chat !== -1) s.conversations.splice(chat, 1);
+    if (status === "going" && going.joinChat && chat === -1) {
+      e.chatMembers += 1;
+      s.conversations.push({
+        id: `cv-${eventId}`,
+        kind: "group",
+        name: e.title,
+        verified: false,
+        withId: eventId,
+        detail: "only people marked Going",
+        members: e.chatMembers,
+        invited: [],
+        mutedUntil: null,
+        unread: 0,
+        messages: [],
+      });
+    }
+    return e;
+  });
+}
+
+// "Ask a question" (C36): it shows on the event page as the attendee's, waiting for the organiser,
+// and on Forums' Event Q&A panel (C12).
+export async function askQuestion(session: Session, eventId: string, text: string, now: Date): Promise<AttendeeWrite<AttendeeEvent>> {
+  return write(session, (s) => {
+    const e = s.catalogue.find((x) => x.id === eventId);
+    if (!e) return null;
+    const id = `q-${now.getTime().toString(36)}`;
+    e.questions.push({ id, text, by: null, at: now.toISOString(), answer: null });
+    s.questions.unshift({ id, eventTitle: e.title, text, answered: false });
+    return e;
+  });
+}
+
+// ---------- Organisers (C22, C27, C74) ----------
+
+// "Follow" or "Following ✓" pressed again (C06, C07, C22). Following lists them on C74.
+export async function followOrganiser(session: Session, organiserId: string, follow: boolean): Promise<AttendeeWrite<Followed>> {
+  return write(session, (s) => {
+    const o = s.organisers.find((x) => x.id === organiserId);
+    if (!o) return null;
+    const index = s.following.findIndex((f) => f.id === organiserId);
+    if (!follow) {
+      if (index === -1) return null;
+      o.followers -= 1;
+      return s.following.splice(index, 1)[0];
+    }
+    if (index !== -1) return s.following[index];
+    o.followers += 1;
+    const followed: Followed = { id: o.id, name: o.name, kind: "organiser", verified: o.verified, detail: `${o.kind} · ${o.district}`, rating: o.rating };
+    s.following.push(followed);
+    return followed;
   });
 }

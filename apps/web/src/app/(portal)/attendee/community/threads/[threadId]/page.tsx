@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Columns from "@/components/portal/Columns";
-import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
 import attendee from "@/components/portal/attendee/Attendee.module.css";
 import ForumVotes from "@/components/portal/attendee/ForumVotes";
@@ -97,8 +96,9 @@ export default async function ThreadPage({ params, searchParams }: { params: Pro
           <h1 className={hiring.pageTitle}>{TEXT.board(board.title)}</h1>
           <p className={hiring.lede}>{TEXT.boardLine(day(board.date), formatCount(board.going))}</p>
         </div>
-        {/* event pages (C07) are a later slice */}
-        <MaybeLink className={`${ui.rowButton} ${ui.rowButtonWhite}`}>{TEXT.eventPage}</MaybeLink>
+        <Link href={routes.attendeeArea.event(board.eventId)} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+          {TEXT.eventPage}
+        </Link>
       </header>
 
       <article className={`${provider.bigRow} ${attendee.threadRow}`} aria-labelledby="thread-title">

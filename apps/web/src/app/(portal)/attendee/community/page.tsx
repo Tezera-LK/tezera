@@ -5,12 +5,11 @@ import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
 import Tabs from "@/components/portal/Tabs";
 import attendee from "@/components/portal/attendee/Attendee.module.css";
-import ForumVotes from "@/components/portal/attendee/ForumVotes";
+import ForumThreadRow from "@/components/portal/attendee/ForumThreadRow";
 import PersonRow, { mutual } from "@/components/portal/attendee/PersonRow";
 import Dialog from "@/components/portal/events/Dialog";
 import forms from "@/components/portal/forms.module.css";
 import hiring from "@/components/portal/hiring/Hiring.module.css";
-import people from "@/components/portal/people/People.module.css";
 import provider from "@/components/portal/provider/Provider.module.css";
 import tables from "@/components/portal/tables.module.css";
 import ui from "@/components/portal/ui.module.css";
@@ -32,8 +31,6 @@ const TEXT = {
   tabs: { boards: "Event boards", communities: "Communities", friends: "Friends" },
   board: (title: string) => `${title} · board`,
   openBoard: "Open board ›",
-  meta: (who: string, role: string, replies: number) => `${who} · ${role} · ${replies} ${replies === 1 ? "reply" : "replies"}`,
-  reply: "Reply",
   noBoards: "Mark Going on an event to join its board.",
   noThreads: "No posts yet. Start one with New post.",
   friendsLede: "Posts your friends started on your event boards",
@@ -69,7 +66,8 @@ const TEXT = {
   emptyText: "They need the backend (EN-03), which isn't connected yet.",
 } as const;
 
-type Query = { tab?: string; dialog?: string; error?: string };
+// ?board= picks the board New post opens on (an event page's Board tab sends it)
+type Query = { tab?: string; dialog?: string; error?: string; board?: string };
 
 // Forums (Figma C12): threads on the boards of events the attendee is going to, most upvoted first,
 // and the Friends tab with posts friends started. On the right: their questions on events' Q&A and
@@ -85,6 +83,11 @@ export default async function ForumsPage({ searchParams }: { searchParams: Promi
   const here = tab === "friends" ? `${r.community}?tab=friends` : r.community;
 
   const byVotes = (a: ForumThread, b: ForumThread) => b.upvotes - a.upvotes;
+  // an event's Q&A tab (C33), found by the event's title
+  const qaHref = (title: string) => {
+    const e = state.catalogue.find((x) => x.title === title);
+    return e ? `${r.event(e.id)}?tab=qa` : undefined;
+  };
   const friendNames = new Set(state.people.filter((p) => p.relation === "friend").map((p) => p.name));
   const requests = state.people.filter((p) => p.relation === "request" && !state.blocked.some((b) => b.id === p.id));
   const boardName = (eventId: string) => state.boards.find((b) => b.eventId === eventId)?.title ?? "";
@@ -102,9 +105,11 @@ export default async function ForumsPage({ searchParams }: { searchParams: Promi
                 <span className={attendee.questionMark} aria-hidden="true">
                   ?
                 </span>
-                {/* an event's Q&A tab (C33) is a later slice */}
                 <span className={ui.rowText}>
-                  <span className={ui.rowTitle}>{q.text}</span>
+                  {/* opens the event's Q&A tab (C33); questions name their event by title */}
+                  <MaybeLink href={qaHref(q.eventTitle)} className={`${ui.rowTitle} ${attendee.nameLink}`}>
+                    {q.text}
+                  </MaybeLink>
                   <span className={hiring.sub}>{`${q.eventTitle} · ${q.answered ? TEXT.answered : TEXT.waiting}`}</span>
                 </span>
               </li>
@@ -172,8 +177,9 @@ export default async function ForumsPage({ searchParams }: { searchParams: Promi
               <section key={b.eventId} className={provider.stack} aria-label={TEXT.board(b.title)}>
                 <div className={attendee.reviewCardHead}>
                   <h2 className={ui.sectionTitle}>{TEXT.board(b.title)}</h2>
-                  {/* an event's board tab (C34) is a later slice */}
-                  <MaybeLink className={ui.textLink}>{TEXT.openBoard}</MaybeLink>
+                  <Link href={`${r.event(b.eventId)}?tab=board`} className={ui.textLink}>
+                    {TEXT.openBoard}
+                  </Link>
                 </div>
                 {threads.length === 0 ? (
                   <p className={ui.muted}>{TEXT.noThreads}</p>
@@ -181,7 +187,7 @@ export default async function ForumsPage({ searchParams }: { searchParams: Promi
                   <ul className={ui.rows}>
                     {threads.map((t) => (
                       <li key={t.id}>
-                        <ThreadRow thread={t} back={here} />
+                        <ForumThreadRow thread={t} back={here} />
                       </li>
                     ))}
                   </ul>
@@ -201,7 +207,7 @@ export default async function ForumsPage({ searchParams }: { searchParams: Promi
               <ul className={ui.rows}>
                 {threads.map((t) => (
                   <li key={t.id}>
-                    <ThreadRow thread={t} back={here} where={TEXT.board(boardName(t.eventId))} />
+                    <ForumThreadRow thread={t} back={here} where={TEXT.board(boardName(t.eventId))} />
                   </li>
                 ))}
               </ul>
@@ -221,7 +227,7 @@ export default async function ForumsPage({ searchParams }: { searchParams: Promi
           <form action={postThread} className={tables.dialogForm}>
             <label className={forms.field}>
               <span className={forms.label}>{TEXT.postIn}</span>
-              <select name="board" className={forms.input} defaultValue={state.boards[0].eventId}>
+              <select name="board" className={forms.input} defaultValue={state.boards.find((b) => b.eventId === query.board)?.eventId ?? state.boards[0].eventId}>
                 {state.boards.map((b) => (
                   <option key={b.eventId} value={b.eventId}>
                     {TEXT.board(b.title)}
@@ -256,29 +262,5 @@ export default async function ForumsPage({ searchParams }: { searchParams: Promi
         </Dialog>
       )}
     </Columns>
-  );
-}
-
-// One thread in a board's list (C12): votes, the title (opens it, C48), who and how many replies,
-// and Reply. `where` names the board on the Friends tab.
-function ThreadRow({ thread: t, back, where }: { thread: ForumThread; back: string; where?: string }) {
-  // attendees go by first name in the list; organisers and vendors by their business name
-  const who = t.author.role === "Attendee" ? t.author.name.split(" ")[0] : t.author.name;
-  return (
-    <div className={`${provider.bigRow} ${attendee.threadRow}`}>
-      <ForumVotes threadId={t.id} count={t.upvotes} voted={t.voted} back={back} label={t.title} />
-      <span className={ui.rowText}>
-        <Link href={routes.attendeeArea.thread(t.id)} className={`${people.threadTitle} ${attendee.nameLink}`}>
-          {t.title}
-        </Link>
-        <span className={hiring.sub}>
-          {TEXT.meta(who, t.author.role, t.replyCount)}
-          {where && ` · ${where}`}
-        </span>
-      </span>
-      <Link href={`${routes.attendeeArea.thread(t.id)}#reply`} className={ui.rowButton} aria-label={`${TEXT.reply}: ${t.title}`}>
-        {TEXT.reply}
-      </Link>
-    </div>
   );
 }

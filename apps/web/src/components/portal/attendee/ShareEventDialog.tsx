@@ -27,10 +27,11 @@ const TEXT = {
   message: (name: string, link: string) => `${name}: ${link}`,
 } as const;
 
-// Share an event (Figma C24 from a card, C81 from a promo): a preview, its short link with Copy,
+// Share an event (Figma C24 from a card, C81 from a promo, C80 from the event page): a preview, its short link with Copy,
 // and where to send it. Short tzra.lk links are US-C15-T4, not live yet; the Instagram story and
 // the phone's own share sheet need the app.
-export default function ShareEventDialog({ event: e, closeHref }: { event: FeedEvent; closeHref: string }) {
+// Takes only what it shows, so the event page (C80) can pass its own event too.
+export default function ShareEventDialog({ event: e, closeHref }: { event: Pick<FeedEvent, "title" | "date" | "venue" | "shortLink">; closeHref: string }) {
   const url = `https://${e.shortLink}`;
   return (
     <Dialog title={TEXT.title(e.title)} subtitle={TEXT.sub} closeHref={closeHref} closeLabel={TEXT.close} narrow>

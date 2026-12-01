@@ -108,14 +108,16 @@ export default async function EditProfilePage({ searchParams }: Props) {
         <fieldset className={hiring.plainFieldset}>
           <legend className={forms.label}>{TEXT.interests}</legend>
           <div className={hiring.chipRow}>
-            {/* untick one to drop it; picking new ones is the Interests page (C29), a later slice */}
+            {/* untick one to drop it; picking new ones is the Interests page (C29) */}
             {p.interests.map((tag) => (
               <label key={tag} className={hiring.filterPill}>
                 <input type="checkbox" name="interests" value={tag} defaultChecked />
                 <span>{tag}</span>
               </label>
             ))}
-            <MaybeLink className={ui.textLink}>{TEXT.editInterests}</MaybeLink>
+            <MaybeLink href={routes.attendeeArea.interests} className={ui.textLink}>
+              {TEXT.editInterests}
+            </MaybeLink>
           </div>
         </fieldset>
 

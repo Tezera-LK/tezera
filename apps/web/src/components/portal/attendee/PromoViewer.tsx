@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { commentFromFeed, likeFromFeed } from "@/app/(portal)/attendee/home-actions";
-import MaybeLink from "@/components/portal/MaybeLink";
 import Thumb from "@/components/portal/Thumb";
 import Dialog from "@/components/portal/events/Dialog";
 import forms from "@/components/portal/forms.module.css";
@@ -11,6 +10,7 @@ import ui from "@/components/portal/ui.module.css";
 import { compactCount } from "@/lib/attendee";
 import type { AttendeeState, Promo } from "@/lib/data/attendee-types";
 import { formatWhen } from "@/lib/format";
+import { routes } from "@/lib/routes";
 import { ViewSwitch, feedHref, type HomeQuery } from "./FeedBits";
 import ReportDialog from "./ReportDialog";
 import styles from "./Attendee.module.css";
@@ -119,8 +119,9 @@ export default function PromoViewer({ state, now, query }: { state: AttendeeStat
                 <span className={ui.rowTitle}>{eventTitle}</span>
                 <span className={hiring.sub}>{p.eventLine}</span>
               </span>
-              {/* event pages (C07, C30, C75) are a later slice */}
-              <MaybeLink className={ui.textLink}>{TEXT.event}</MaybeLink>
+              <Link href={routes.attendeeArea.event(p.eventId)} className={ui.textLink}>
+                {TEXT.event}
+              </Link>
             </div>
           </div>
         </article>

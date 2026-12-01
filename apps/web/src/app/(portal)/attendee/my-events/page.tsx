@@ -161,14 +161,18 @@ function Header() {
   );
 }
 
-// One event: its photo, title and lines on the left, its buttons on the right. Not a link yet,
-// because the event page (C07) is a later slice.
+// One event: its photo, title and lines on the left, its buttons on the right. The title opens the
+// event page (C07).
 function EventRow({ event, lines, actions }: { event: MyEvent; lines: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <div className={`${styles.bigRow} ${attendee.eventRow}`}>
       <Thumb size={96} height={76} shape="image" />
       <div className={ui.rowText}>
-        <h2 className={ui.rowTitle}>{event.title}</h2>
+        <h2 className={ui.rowTitle}>
+          <Link href={routes.attendeeArea.event(event.id)} className={styles.plainLink}>
+            {event.title}
+          </Link>
+        </h2>
         {lines}
       </div>
       {actions && <div className={attendee.rowActions}>{actions}</div>}
@@ -182,6 +186,8 @@ function UpcomingRow({ event: e, now }: { event: MyEvent; now: Date }) {
   let line: string;
   let chip: [ChipTone, string];
   let button: string;
+  // the event page by default; the map tonight, or Add to calendar further out
+  let href: string = routes.attendeeArea.event(e.id);
   if (e.change?.kind === "postponed") {
     line = `${TEXT.postponedTo(day(e.change.newDate))} · ${e.venue}`;
     chip = ["warn", TEXT.chip.postponed];
@@ -196,6 +202,8 @@ function UpcomingRow({ event: e, now }: { event: MyEvent; now: Date }) {
     line = [when, start ? clock(start) : null, e.venue].filter(Boolean).join(" · ");
     chip = e.change?.kind === "late" ? ["warn", TEXT.chip.late(clock(e.change.newTime))] : ["good", TEXT.chip.onTime];
     button = days === 0 ? TEXT.button.map : days <= GROUP_CHAT_DAYS ? TEXT.button.groupChat : TEXT.button.addToCalendar;
+    if (days === 0) href = routes.attendeeArea.venueMap(e.id);
+    else if (days > GROUP_CHAT_DAYS) href = `${routes.attendeeArea.event(e.id)}?dialog=calendar`;
   }
   return (
     <EventRow
@@ -208,7 +216,11 @@ function UpcomingRow({ event: e, now }: { event: MyEvent; now: Date }) {
           </span>
         </>
       }
-      actions={<MaybeLink className={ui.rowButton}>{button}</MaybeLink>}
+      actions={
+        <Link href={href} className={ui.rowButton}>
+          {button}
+        </Link>
+      }
     />
   );
 }
@@ -308,11 +320,15 @@ function TonightPanel({ event: e, chatId }: { event: MyEvent | undefined; chatId
         </span>
       </div>
       <div className={attendee.threeButtons}>
-        <MaybeLink className={ui.wideButton}>{TEXT.button.map}</MaybeLink>
+        <Link href={routes.attendeeArea.venueMap(e.id)} className={ui.wideButton}>
+          {TEXT.button.map}
+        </Link>
         <MaybeLink href={chatId ? `${routes.attendeeArea.messages}?c=${encodeURIComponent(chatId)}` : undefined} className={ui.wideButton}>
           {TEXT.button.groupChat}
         </MaybeLink>
-        <MaybeLink className={ui.wideButton}>{TEXT.button.qa}</MaybeLink>
+        <Link href={`${routes.attendeeArea.event(e.id)}?tab=qa`} className={ui.wideButton}>
+          {TEXT.button.qa}
+        </Link>
       </div>
       {e.knowBeforeYouGo && (
         <div className={ui.rowText}>

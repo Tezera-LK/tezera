@@ -175,6 +175,17 @@ export const routes = {
     // Forums: event boards (C12; ?dialog=new is C51) and one thread (C48)
     community: "/attendee/community",
     thread: (threadId: string) => `/attendee/community/threads/${segment(threadId)}`,
+    // an event (C07; ?tab= picks about, know, lineup, stalls, qa or board; ?dialog= opens going
+    // (C38), share (C80), calendar (C37), tickets (C41), ask (C36), album (C79) or report (C58)),
+    // its venue map (C08; ?pin= selects one) and one stall (C35)
+    event: (eventId: string) => `/attendee/events/${segment(eventId)}`,
+    venueMap: (eventId: string) => `/attendee/events/${segment(eventId)}/map`,
+    stall: (eventId: string, stallId: string) => `/attendee/events/${segment(eventId)}/stalls/${segment(stallId)}`,
+    // an organiser (C22; ?tab= picks posts, past or reviews), the leaderboards (C27; ?board=vendors)
+    // and the interests that shape the feed (C29). Explore (C06) is the shared /search.
+    organiser: (organiserId: string) => `/attendee/organisers/${segment(organiserId)}`,
+    leaderboards: "/attendee/leaderboards",
+    interests: "/attendee/interests",
   },
 
   // public teasers: anyone, even without logging in

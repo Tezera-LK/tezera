@@ -69,8 +69,9 @@ export default function ProfileTop({ state, now, tab, from }: { state: AttendeeS
               </button>
             </form>
           ))}
-          {/* the Interests page (C29) is a later slice */}
-          <MaybeLink className={ui.textLink}>{TEXT.editInterests}</MaybeLink>
+          <MaybeLink href={r.interests} className={ui.textLink}>
+            {TEXT.editInterests}
+          </MaybeLink>
         </div>
       </section>
       <Tabs
@@ -79,10 +80,9 @@ export default function ProfileTop({ state, now, tab, from }: { state: AttendeeS
         tabs={[
           { key: "upcoming", label: TEXT.tabs.upcoming, href: r.profile },
           { key: "past", label: TEXT.tabs.past, href: r.profilePast },
-          // My reviews (C47) and Friends (C13) are later slices
-          { key: "reviews", label: TEXT.tabs.reviews },
+          { key: "reviews", label: TEXT.tabs.reviews, href: r.reviews },
           { key: "following", label: TEXT.tabs.following, href: r.following },
-          { key: "friends", label: TEXT.tabs.friends },
+          { key: "friends", label: TEXT.tabs.friends, href: r.friends },
         ]}
       />
     </>

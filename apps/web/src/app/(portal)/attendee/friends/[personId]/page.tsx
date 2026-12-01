@@ -241,13 +241,15 @@ function RelationButtons({ person: p, from }: { person: Person; from: string }) 
 }
 
 // One event on their profile: picture, name, the day, and "You're going too" when you are (C56).
-// Event pages (C07) are a later slice, so the name isn't a link yet.
+// The name opens the event page (C07).
 function EventRow({ event: e, past, youToo }: { event: PersonEvent; past: boolean; youToo: boolean }) {
   return (
     <div className={`${provider.bigRow} ${attendee.eventRow}`}>
       <Thumb size={56} height={40} radius={8} />
       <span className={ui.rowText}>
-        <MaybeLink className={ui.rowTitle}>{e.title}</MaybeLink>
+        <MaybeLink href={routes.attendeeArea.event(e.eventId)} className={`${ui.rowTitle} ${attendee.nameLink}`}>
+          {e.title}
+        </MaybeLink>
         <span className={hiring.sub}>{past ? TEXT.went(day(e.date)) : TEXT.going(day(e.date))}</span>
       </span>
       {youToo && <Chip tone="good">{TEXT.youToo}</Chip>}

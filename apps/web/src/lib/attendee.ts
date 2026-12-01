@@ -1,8 +1,8 @@
 // Small helpers the attendee pages share: which list an event belongs on, and when its review
 // window is. Plain functions, safe for server and client code. Dates and prices reuse
 // lib/provider.ts's helpers, so every role writes them the same way.
-import type { Audience, EventScores, FeedEvent, MyEvent, Privacy, StallScores } from "@/lib/data/attendee-types";
-import { daysUntil, day } from "@/lib/provider";
+import type { AttendeeEvent, Audience, EventScores, FeedEvent, MyEvent, Privacy, StallScores } from "@/lib/data/attendee-types";
+import { daysUntil, day, lkr } from "@/lib/provider";
 
 // Reviews open when an event ends and close this many days later (C43's Reviews panel).
 export const REVIEW_DAYS = 14;
@@ -98,7 +98,7 @@ export function readFeedFilters(q: Record<string, string | string[] | undefined>
 }
 
 // Whether a feed event passes C23's filters.
-export function feedMatches(e: FeedEvent, f: FeedFilters, now: Date): boolean {
+export function feedMatches(e: Pick<FeedEvent, "date" | "priceLkr" | "district" | "category">, f: FeedFilters, now: Date): boolean {
   const days = daysUntil(e.date, now);
   if (days < 0) return false;
   // Saturday or Sunday of this week (today counts if it's one)
@@ -126,3 +126,36 @@ export function dayWithYear(date: string, now: Date): string {
   const thisYear = now.toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" }).slice(0, 4);
   return date.startsWith(thisYear) ? day(date) : `${day(date)} ${date.slice(0, 4)}`;
 }
+
+// ---------- Event pages (C06–C08, C30–C41) ----------
+
+// "Free" or "LKR 3,500" (C05)
+export const price = (priceLkr: number) => (priceLkr === 0 ? "Free" : lkr(priceLkr));
+
+// The day a catalogue event happens now: the new day if it was postponed.
+export const catalogueDay = (e: AttendeeEvent) => (e.change?.kind === "postponed" ? e.change.newDate : e.date);
+
+// Still to come and not cancelled: what Explore lists (C06).
+export const isUpcoming = (e: AttendeeEvent, now: Date) => e.change?.kind !== "cancelled" && daysUntil(catalogueDay(e), now) >= 0;
+
+// When an event starts now: a late start's new time, on a postponed event's new day.
+export const startTime = (e: AttendeeEvent) => (e.change?.kind === "late" ? e.change.newTime : e.startTime);
+
+// "Add to calendar" (C37): a Google Calendar link and an .ics file, both in UTC. An end before the
+// start runs past midnight.
+export function calendarLinks(e: AttendeeEvent, where: string): { google: string; ics: string } {
+  const utc = (date: string, time: string, nextDay = false) => {
+    const t = new Date(`${date}T${time}:00+05:30`).getTime() + (nextDay ? 86_400_000 : 0);
+    return new Date(t).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  };
+  const date = catalogueDay(e);
+  const start = utc(date, startTime(e));
+  const end = utc(date, e.endTime, e.endTime < startTime(e));
+  const google = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: "TEMPLATE", text: e.title, dates: `${start}/${end}`, details: where, location: e.address })}`;
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tezera//EN", "BEGIN:VEVENT", `UID:${e.id}@tezera.lk`, `DTSTAMP:${start}`, `DTSTART:${start}`, `DTEND:${end}`, `SUMMARY:${e.title}`, `LOCATION:${e.address.replace(/,/g, "\\,")}`, `URL:${where}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  return { google, ics: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}` };
+}
+
+// The event page's tabs (C07, C30–C34), in Figma's order.
+export const EVENT_TABS = { about: "About", know: "Know before you go", lineup: "Line-up", stalls: "Stalls", qa: "Q&A", board: "Board" } as const;
+export type EventTab = keyof typeof EVENT_TABS;

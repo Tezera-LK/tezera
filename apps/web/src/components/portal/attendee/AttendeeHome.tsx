@@ -171,8 +171,9 @@ export default function AttendeeHome({ state, now, query }: { state: AttendeeSta
             </span>
           </span>
           <span className={styles.rowActions}>
-            {/* the venue map (C08) is a later slice */}
-            <MaybeLink className={ui.textLink}>{TEXT.map}</MaybeLink>
+            <Link href={routes.attendeeArea.venueMap(tonight.id)} className={ui.textLink}>
+              {TEXT.map}
+            </Link>
             <MaybeLink href={tonightChat ? `${routes.attendeeArea.messages}?c=${encodeURIComponent(tonightChat.id)}` : undefined} className={ui.textLink}>
               {TEXT.chat}
             </MaybeLink>
@@ -190,8 +191,9 @@ export default function AttendeeHome({ state, now, query }: { state: AttendeeSta
             </button>
           </form>
         ))}
-        {/* the Interests page (C29) is a later slice */}
-        <MaybeLink className={ui.textLink}>{TEXT.editInterests}</MaybeLink>
+        <Link href={routes.attendeeArea.interests} className={ui.textLink}>
+          {TEXT.editInterests}
+        </Link>
       </div>
 
       <div className={styles.choicePills}>
@@ -249,9 +251,10 @@ function FeedCard({ event: e, mine, query, here }: { event: FeedEvent; mine: MyE
       <div className={styles.feedPicture}>
         <span className={`${ui.chip} ${styles.pictureChip}`}>{e.label}</span>
       </div>
-      {/* event pages (C07) are a later slice */}
       <h2 id={`feed-${e.id}`} className={styles.feedTitle}>
-        {e.title}
+        <Link href={routes.attendeeArea.event(e.id)} className={styles.nameLink}>
+          {e.title}
+        </Link>
       </h2>
       <p className={hiring.sub}>{`${day(e.date)} · ${e.venue}`}</p>
       <p className={`${styles.reviewCardHead} ${ui.rowTitle}`}>

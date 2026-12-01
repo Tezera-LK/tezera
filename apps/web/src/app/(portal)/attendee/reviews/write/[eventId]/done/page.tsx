@@ -57,8 +57,9 @@ export default async function ReviewPostedPage({ params }: { params: Promise<{ e
         <div className={hiring.whiteRow}>
           <Thumb size={40} radius={8} />
           <span className={ui.rowText}>
-            {/* event pages (C07) are a later slice */}
-            <span className={ui.rowTitle}>{next.title}</span>
+            <Link href={routes.attendeeArea.event(next.id)} className={`${ui.rowTitle} ${provider.plainLink}`}>
+              {next.title}
+            </Link>
             <span className={hiring.sub}>{daysUntil(eventDay(next), now) === 0 ? TEXT.tonight : TEXT.later(day(eventDay(next)))}</span>
           </span>
         </div>

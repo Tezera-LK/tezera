@@ -113,7 +113,6 @@ export default function AttendeeNotifications({ state, list, now, type }: { stat
                       <span className={hiring.sub}>{formatWhen(n.at, now)}</span>
                       {n.sms && <Chip tone="warn">{TEXT.sms}</Chip>}
                       {n.unread && <span className={provider.dot} aria-hidden="true" />}
-                      {/* event pages (C07, C39, C40), the map (C08) and reviews (C16) are later slices */}
                       <MaybeLink href={n.action.href} className={ui.rowButton}>
                         {n.action.label}
                       </MaybeLink>
