@@ -21,6 +21,9 @@ function field(form: FormData, name: string): string {
 // "Post reply" (V99): one public reply per review.
 export async function replyToReview(reviewId: string, form: FormData) {
   const session = await requireRole("vendor", "freelancer");
+  // a review that already has its reply keeps it: posting the form again can't replace it
+  const review = (await getProviderState(session))?.reviews.find((x) => x.id === reviewId);
+  if (!review || review.reply) redirect(r.reviews);
   const text = field(form, "reply");
   if (!text || text.length > REPLY_MAX) redirect(`${r.reviews}?reply=${reviewId}&error=reply`);
   await updateReview(session, reviewId, { reply: text });

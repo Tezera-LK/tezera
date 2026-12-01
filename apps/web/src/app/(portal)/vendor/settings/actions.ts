@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/session";
 import { getProviderState, saveConversation, saveSettings, setBlocked } from "@/lib/data/provider";
 import { routes } from "@/lib/routes";
+import { contactPatch } from "@/lib/validation";
 
 // Settings actions for vendors and freelancers (V25, V101–V103), like the organiser's
 // (organiser/settings/actions.ts). Email, phone and password belong to sign-in (EN-04, Cognito):
@@ -47,7 +48,7 @@ export async function confirmContactChange(form: FormData) {
   const settings = (await getProviderState(session))?.settings;
   if (!settings?.pendingContact) redirect(dialog("contact"));
   if (!/^\d{6}$/.test(field(form, "code"))) redirect(dialog("contact", "&step=code&error=code"));
-  await saveSettings(session, { email: settings.pendingContact, pendingContact: null });
+  await saveSettings(session, { ...contactPatch(settings.pendingContact), pendingContact: null });
   revalidatePath(r.settings);
   redirect(`${r.settings}?saved=contact`);
 }

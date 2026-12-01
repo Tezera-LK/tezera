@@ -37,6 +37,10 @@ export async function acceptBooking(requestId: string, form: FormData) {
 // "Decline request" (V50). The organiser is told; the reason stays private unless a note is added.
 export async function declineRequest(requestId: string, form: FormData) {
   const session = await requireRole("vendor", "freelancer");
+  // only a request still waiting (new or quoted): an accepted one has a live booking, and a
+  // declined one is already closed
+  const request = await getRequest(session, requestId);
+  if (!request || (request.status !== "new" && request.status !== "quoted")) redirect(r.requests);
   const reason = DECLINE_REASONS.find((x) => x === field(form, "reason"));
   if (!reason) redirect(`${r.request(requestId)}?dialog=decline&error=reason`);
   await updateRequest(session, requestId, { status: "declined", declined: { reason, note: field(form, "note"), at: new Date().toISOString() } });
@@ -58,7 +62,7 @@ export async function withdrawQuote(requestId: string) {
 export async function sendQuote(requestId: string, form: FormData) {
   const session = await requireRole("vendor", "freelancer");
   const request = await getRequest(session, requestId);
-  if (!request || request.status === "accepted") redirect(r.requests);
+  if (!request || request.status === "accepted" || request.status === "declined") redirect(r.requests);
 
   const price = amount(form, "price");
   const depositPercent = amount(form, "depositPercent");

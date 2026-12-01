@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/session";
 import { commentOnPromo, getAttendeeState, likePromo, saveProfile, setFeedStatus } from "@/lib/data/attendee";
 import { routes } from "@/lib/routes";
+import { isEventStatusOrNull } from "@/lib/attendee";
 
 // Writes for the attendee's home feed (Figma C05, C25, C26), which lives at the shared /dashboard.
 
@@ -16,7 +17,7 @@ const back = (from: string) => (/^\/dashboard(\?|$)/.test(from) && !from.include
 // "Going" or "Interested" on a card (C05), or the same button again to take it back (null).
 export async function markFromFeed(eventId: string, status: "going" | "interested" | null, from: string) {
   const session = await requireRole("attendee");
-  await setFeedStatus(session, eventId, status);
+  if (isEventStatusOrNull(status)) await setFeedStatus(session, eventId, status);
   revalidatePath(routes.dashboard);
   revalidatePath(r.myEvents);
   redirect(back(from));

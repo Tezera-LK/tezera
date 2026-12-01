@@ -6,6 +6,7 @@ import { LEAVING_REASONS } from "@/lib/attendee";
 import { requireRole } from "@/lib/auth/session";
 import { getAttendeeState, saveAttendeeSettings, unblockAccount } from "@/lib/data/attendee";
 import { routes } from "@/lib/routes";
+import { contactPatch } from "@/lib/validation";
 
 // Settings actions for attendees (C11, C65, C66, C68, C71, C72), like the vendors'
 // (vendor/settings/actions.ts). Email, phone and password belong to sign-in (EN-04, Cognito):
@@ -61,7 +62,7 @@ export async function confirmAttendeeContactChange(form: FormData) {
   const settings = (await getAttendeeState(session))?.settings;
   if (!settings?.pendingContact) redirect(dialog("contact"));
   if (!/^\d{6}$/.test(field(form, "code"))) redirect(dialog("contact", "&step=code&error=code"));
-  await saveAttendeeSettings(session, { email: settings.pendingContact, pendingContact: null });
+  await saveAttendeeSettings(session, { ...contactPatch(settings.pendingContact), pendingContact: null });
   revalidatePath(r.settings);
   redirect(`${r.settings}?saved=contact`);
 }

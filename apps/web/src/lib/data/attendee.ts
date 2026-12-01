@@ -65,6 +65,7 @@ export async function markGoing(session: Session, eventId: string): Promise<Atte
   return write(session, (s) => {
     const event = s.events.find((e) => e.id === eventId && e.status === "interested");
     if (!event) return null;
+    followStatus(s, eventId, "interested", "going");
     event.status = "going";
     return event;
   });
@@ -75,6 +76,7 @@ export async function removeInterest(session: Session, eventId: string): Promise
   return write(session, (s) => {
     const index = s.events.findIndex((e) => e.id === eventId && e.status === "interested");
     if (index === -1) return null;
+    followStatus(s, eventId, "interested", null);
     return s.events.splice(index, 1)[0];
   });
 }
@@ -304,6 +306,8 @@ export async function setFeedStatus(session: Session, eventId: string, status: "
     const card = s.feed.find((f) => f.id === eventId);
     const index = s.events.findIndex((e) => e.id === eventId);
     if (!card && index === -1) return null;
+    // the same counts and group-chat rule as the event page (setEventStatus)
+    followStatus(s, eventId, index === -1 ? null : s.events[index].status, status);
     if (status === null) return index === -1 ? null : s.events.splice(index, 1)[0];
     if (index !== -1) {
       s.events[index].status = status;
@@ -388,6 +392,24 @@ function asMyEvent(s: AttendeeState, e: AttendeeEvent, status: MyEventStatus, vi
   };
 }
 
+// What every Going or Interested change does besides moving the My events row, wherever it's made
+// (event page, feed, My events): the event's going and interested counts follow, and anyone no
+// longer Going leaves the event's group chat (only people marked Going stay in it).
+function followStatus(s: AttendeeState, eventId: string, before: MyEventStatus | null, after: MyEventStatus | null) {
+  if (before === after) return;
+  const e = s.catalogue.find((x) => x.id === eventId);
+  if (e) {
+    if (before === "going") e.going -= 1;
+    if (before === "interested") e.interested -= 1;
+    if (after === "going") e.going += 1;
+    if (after === "interested") e.interested += 1;
+  }
+  if (after !== "going") {
+    const chat = s.conversations.findIndex((c) => c.kind === "group" && c.withId === eventId);
+    if (chat !== -1) s.conversations.splice(chat, 1);
+  }
+}
+
 // "Going" (C38's Done), "Interested", or neither (C06, C07, C39's "Can't make it"). The event
 // joins My events, moves between its tabs, or leaves it. Going can also join the event's group
 // chat (C38); only people marked Going stay in it.
@@ -401,11 +423,7 @@ export async function setEventStatus(
     const e = s.catalogue.find((x) => x.id === eventId);
     if (!e) return null;
     const index = s.events.findIndex((x) => x.id === eventId);
-    const before = index === -1 ? null : s.events[index].status;
-    if (before === "going") e.going -= 1;
-    if (before === "interested") e.interested -= 1;
-    if (status === "going") e.going += 1;
-    if (status === "interested") e.interested += 1;
+    followStatus(s, eventId, index === -1 ? null : s.events[index].status, status);
 
     if (status === null) {
       if (index !== -1) s.events.splice(index, 1);
@@ -417,7 +435,6 @@ export async function setEventStatus(
     }
 
     const chat = s.conversations.findIndex((c) => c.kind === "group" && c.withId === eventId);
-    if (status !== "going" && chat !== -1) s.conversations.splice(chat, 1);
     if (status === "going" && going.joinChat && chat === -1) {
       e.chatMembers += 1;
       s.conversations.push({

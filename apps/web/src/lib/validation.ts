@@ -194,3 +194,11 @@ export function checkEventTime(time: string): string | null {
 function sriLankaDay(at: Date): string {
   return new Date(at.getTime() + 330 * 60_000).toISOString().slice(0, 10);
 }
+
+// ── CONTACT CHANGE (O95, V101, C71) ─────────────────────────
+// The "change contact" dialog takes a new email or phone. Once its code is confirmed, the new
+// value goes into the matching field: an email into `email`, a phone number into `phone`, never
+// a phone number into `email`.
+export function contactPatch(contact: string): { email: string } | { phone: string } {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) ? { email: contact } : { phone: contact };
+}

@@ -29,6 +29,11 @@ export function reviewWindow(e: MyEvent, now: Date): { open: true; daysLeft: num
 export const AUDIENCES: readonly Audience[] = ["everyone", "friends", "only-me"];
 export const isAudience = (value: unknown): value is Audience => AUDIENCES.includes(value as Audience);
 
+// A Going or Interested value from a server action, or null (take it back). Arguments bound to a
+// server action come from the browser, so anything else is refused before it's saved.
+export const isEventStatusOrNull = (value: unknown): value is "going" | "interested" | null =>
+  value === null || value === "going" || value === "interested";
+
 // The five privacy settings, in C10's and C11's order.
 export const PRIVACY_KEYS: readonly (keyof Privacy)[] = ["profile", "going", "friendsList", "eventsAttended", "messages"];
 

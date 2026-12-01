@@ -64,6 +64,9 @@ export async function proposeTerms(bookingId: string, form: FormData) {
   const session = await requireRole("vendor", "freelancer");
   const booking = await getBooking(session, bookingId);
   if (!booking || booking.cancelled || booking.completedAt) redirect(r.bookings);
+  // one proposal at a time: the organiser's must be answered first (V67), and the page doesn't
+  // offer this while one is waiting, so a direct post can't replace it either
+  if (booking.termsChange) redirect(r.booking(bookingId));
   const price = amount(form, "price");
   const finalLkr = amount(form, "final");
   const due = field(form, "due");
@@ -74,7 +77,12 @@ export async function proposeTerms(bookingId: string, form: FormData) {
   if (!note) redirect(`${back}&error=note`);
   if (!due || due >= booking.date) redirect(`${back}&error=due`);
   if (received + finalLkr !== price) redirect(`${back}&error=total`);
-  const payments = booking.payments.map((p) => (p.receivedAt ? p : { ...p, amountLkr: finalLkr, due }));
+  // As the page shows it (V65): what's received stays, and everything still unpaid becomes one
+  // final instalment. Changing every unpaid payment to finalLkr would ask for more than the price.
+  const paid = booking.payments.filter((p) => p.receivedAt);
+  const lastUnpaid = booking.payments.filter((p) => !p.receivedAt).at(-1);
+  if (!lastUnpaid) redirect(r.booking(bookingId));
+  const payments = [...paid, { ...lastUnpaid, amountLkr: finalLkr, due }];
   await updateBooking(session, bookingId, { termsChange: { from: "you", priceLkr: price, payments, date: null, note, at: new Date().toISOString() } });
   done(bookingId);
 }
@@ -90,8 +98,12 @@ export async function withdrawTerms(bookingId: string) {
 // "Accept new terms" and "Decline" on the organiser's proposal (V67).
 export async function answerTerms(bookingId: string, accept: boolean) {
   const session = await requireRole("vendor", "freelancer");
-  if (accept) await acceptTermsChange(session, bookingId);
-  else await updateBooking(session, bookingId, { termsChange: null });
+  const booking = await getBooking(session, bookingId);
+  // only the organiser's proposal is answered here; the provider's own one is withdrawn instead
+  if (booking?.termsChange?.from === "organiser") {
+    if (accept) await acceptTermsChange(session, bookingId);
+    else await updateBooking(session, bookingId, { termsChange: null });
+  }
   done(bookingId);
 }
 

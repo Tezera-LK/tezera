@@ -275,6 +275,8 @@ export type Promo = {
 export type AttendeeSettings = {
   email: string;
   passwordChangedAt: string;
+  // the phone number to log in with, once one is added through the contact dialog (C71)
+  phone?: string;
   // a new email or phone waiting for its code (C71)
   pendingContact: string | null;
   // the switches; event changes are always on

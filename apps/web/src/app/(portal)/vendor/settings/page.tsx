@@ -161,7 +161,7 @@ export default async function ProviderSettingsPage({ searchParams }: { searchPar
         <div className={styles.card}>
           <Row
             title={TEXT.contact}
-            detail={settings.email}
+            detail={[settings.email, settings.phone].filter(Boolean).join(" · ")}
             action={
               <Link href={`${routes.vendorArea.settings}?dialog=contact`} scroll={false} className={styles.rowLink}>
                 {TEXT.change}

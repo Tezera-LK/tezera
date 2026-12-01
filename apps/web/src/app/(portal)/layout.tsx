@@ -22,8 +22,9 @@ export default async function PortalLayout({ children }: { children: React.React
   ]);
 
   // Worded and formatted here, on the server, so times are Sri Lanka time and the browser gets
-  // plain strings. Rows link where the role has the page (vendors and freelancers so far); the
-  // organiser's open screens from later slices (O22, O21, O13).
+  // plain strings. A row is a link only when its notification has an href (vendors, freelancers
+  // and attendees so far). The organiser's have none yet, so they show as plain rows until their
+  // screens exist (O22, O21, O13).
   const now = new Date();
   const notifications = {
     unread: summary.unread,

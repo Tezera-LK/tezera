@@ -117,7 +117,7 @@ export async function acceptRequest(session: Session, id: string): Promise<Provi
     s.bookings.push(booking);
     request.status = "accepted";
     request.bookingId = booking.id;
-    markDay(s, request.date, { kind: "booked", label: request.eventTitle, detail: `${request.eventTitle} · confirmed booking`, auto: true });
+    markDay(s, request.date, { kind: "booked", label: request.eventTitle, detail: `${request.eventTitle} · confirmed booking`, auto: true, bookingId: booking.id });
     return booking;
   });
 }
@@ -143,13 +143,22 @@ export async function updateBooking(session: Session, id: string, patch: Partial
 }
 
 // Cancelling a booking (V63) refunds what was paid and sets the day free again.
+// The calendar mark a booking added. Marks made from now on carry the bookingId; the sample marks
+// don't, so for those an automatic "booked" mark on the booking's day whose short label is part of
+// its event title counts ("Music Fest" for "Colombo Music Fest").
+function isMarkOf(m: CalendarMark, booking: ProviderBooking): boolean {
+  if (m.bookingId) return m.bookingId === booking.id;
+  return m.auto && m.kind === "booked" && m.date === booking.date && booking.eventTitle.includes(m.label);
+}
+
 export async function cancelBooking(session: Session, id: string, reason: string, note: string) {
   return write(session, (s) => {
     const booking = s.bookings.find((b) => b.id === id);
     if (!booking || booking.cancelled || booking.completedAt) return null;
     booking.cancelled = { by: "you", at: new Date().toISOString(), reason, note };
     booking.termsChange = null;
-    s.calendar = s.calendar.filter((m) => !(m.date === booking.date && m.kind === "booked" && m.auto));
+    // only this booking's mark: another booking on the same day keeps the day booked
+    s.calendar = s.calendar.filter((m) => !isMarkOf(m, booking));
     return booking;
   });
 }
@@ -183,7 +192,8 @@ export async function acceptTermsChange(session: Session, id: string) {
     if (!booking?.termsChange || booking.termsChange.from !== "organiser") return null;
     const newDate = booking.termsChange.date;
     if (newDate) {
-      const mark = s.calendar.find((m) => m.date === booking.date && m.kind === "booked");
+      // this booking's own mark, never a hand-made "booked elsewhere" mark on the same day
+      const mark = s.calendar.find((m) => isMarkOf(m, booking));
       if (mark) mark.date = newDate;
       booking.date = newDate;
     }
@@ -234,8 +244,10 @@ export async function saveListing(session: Session, listing: StallListing) {
 
 // ---------- Availability (V17, V42) ----------
 
+// Adds a booking's mark. Other marks on the same day stay (another booking, or a day marked by
+// hand); only an automatic "quote sent" mark goes, because the quote has become this booking.
 function markDay(s: ProviderState, date: string, mark: Omit<CalendarMark, "date">) {
-  s.calendar = s.calendar.filter((m) => m.date !== date);
+  s.calendar = s.calendar.filter((m) => !(m.date === date && m.auto && m.kind === "quote"));
   s.calendar.push({ date, ...mark });
 }
 

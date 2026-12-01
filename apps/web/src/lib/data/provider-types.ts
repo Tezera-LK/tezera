@@ -217,6 +217,9 @@ export type CalendarMark = {
   detail: string;
   // added from a booking, a stall or a quote; false = marked by hand
   auto: boolean;
+  // the booking a "booked" mark belongs to, so cancelling or moving that booking changes only its
+  // own mark and never another booking's or a hand-made one
+  bookingId?: string;
 };
 
 // Money in and out (V21, V70). Received payments come from bookings; stall fees go out.

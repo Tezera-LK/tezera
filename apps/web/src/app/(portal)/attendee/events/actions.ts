@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { isAudience } from "@/lib/attendee";
+import { isAudience, isEventStatusOrNull } from "@/lib/attendee";
 import { requireRole } from "@/lib/auth/session";
 import { askQuestion, followOrganiser, setEventStatus } from "@/lib/data/attendee";
 import type { MyEventStatus } from "@/lib/data/attendee-types";
@@ -31,6 +31,7 @@ function refresh(eventId: string) {
 // passes null.
 export async function markEvent(eventId: string, status: MyEventStatus | null, from: string) {
   const session = await requireRole("attendee");
+  if (!isEventStatusOrNull(status)) redirect(back(from));
   const saved = await setEventStatus(session, eventId, status);
   refresh(eventId);
   redirect(saved.ok ? back(from) : withError(back(from), "gone"));

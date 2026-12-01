@@ -183,7 +183,7 @@ export default async function AttendeeSettingsPage({ searchParams }: { searchPar
 
       <Section id="account" title={TEXT.account}>
         <div className={styles.card}>
-          <Row title={TEXT.contact} detail={settings.email} action={<DialogLink href={open("contact")} label={TEXT.change} />} />
+          <Row title={TEXT.contact} detail={[settings.email, settings.phone].filter(Boolean).join(" · ")} action={<DialogLink href={open("contact")} label={TEXT.change} />} />
           <Row title={TEXT.password} detail={TEXT.changed(formatShortDate(settings.passwordChangedAt))} action={<DialogLink href={open("password")} label={TEXT.change} />} />
           <ArrowRow href={open("logout")} title={TEXT.logOut} dialog />
         </div>

@@ -53,6 +53,8 @@ export async function previewDecide(decision: "approved" | "rejected" | "not-sta
   const session = await requireRole("vendor", "freelancer");
   const state = await getProviderState(session);
   if (!previewMode || !state) redirect(r.verification);
+  // a bound argument comes from the browser: only the three values the preview buttons send
+  if (decision !== "approved" && decision !== "rejected" && decision !== "not-started") redirect(r.verification);
   const v = state.verification;
   if (decision === "not-started") {
     await saveVerification(session, { status: "not-started", documents: [], submittedAt: null, decidedAt: null, reason: "" });
