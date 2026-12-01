@@ -1,6 +1,9 @@
-// What the public pages may show. Written by hand for now; Phase B derives these from the
-// Amplify schema (EN-03) with SelectionSet, so a page can't use a field that was never fetched.
-// Public fields only: no drafts, no contact details, nothing a visitor must not see.
+// What the public pages may show. Events and organisers have full public pages (SP-14, SP-16,
+// US-P04-T3); vendor and freelancer profiles are a teaser (decided 18 Nov), enough to recognise them
+// from a shared link. A page can't show more than these types carry, because lib/data/public.ts
+// only ever hands them these fields.
+// Written by hand for now; once the backend has a schema (EN-03), derive them from it with SelectionSet.
+// Public fields only: no drafts, no contact details, nothing personal.
 
 export type EventStatus = "published" | "postponed" | "cancelled";
 
@@ -13,6 +16,7 @@ export type PublicEvent = {
   // ISO 8601 date and time with offset, e.g. 2026-12-12T18:00:00+05:30
   startsAt: string;
   venueName: string;
+  // the district (city), not the venue
   district: string;
   // postponed and cancelled events stay visible (PRD EV-02)
   status: EventStatus;
@@ -32,14 +36,13 @@ export type PublicOrganiser = {
 };
 
 // vendors are businesses; freelancers are individuals and don't take stalls (PRD section 3)
-export type VendorKind = "vendor" | "freelancer";
+export type ProviderKind = "vendor" | "freelancer";
 
-export type PublicVendor = {
+export type PublicProvider = {
   id: string;
   name: string;
-  kind: VendorKind;
+  kind: ProviderKind;
+  // what they do, e.g. "Photographer"
   category: string;
-  description: string;
-  districtsServed: string[];
   verified: boolean;
 };

@@ -1,13 +1,16 @@
 // Every URL in the web portal, in one place.
-// Links, redirects and the sidebar all build their URLs from here, so renaming a URL word
-// (for example `vendor` → `provider`) means changing this file and the matching folder under app/.
+// Links, redirects and the sidebar all build their URLs from here, so renaming a URL word means
+// changing this file and the matching folder under app/.
 // Once real people share public links, keep the old address working with a permanent redirect.
-
 const segment = (id: string) => encodeURIComponent(id);
 
 export const routes = {
   home: "/",
+
+  // the auth screens (EN-04, app/(auth)). /login and /signup are the default ones; they send you
+  // to the attendee screens.
   logIn: "/login",
+  signUp: "/signup",
 
   // signed in, any role
   dashboard: "/dashboard",
@@ -17,7 +20,7 @@ export const routes = {
   search: "/search",
   searchFor: (query: string) => `/search?q=${encodeURIComponent(query)}`,
 
-  // signed in, one role each (vendor tools are for vendors and freelancers)
+  // signed in, one role each. Each role's tools share its sign-up address: /vendor/login, /vendor.
   organiserTools: "/organiser",
   // an organiser's own events (Figma O07–O16, O51–O57); ?tab= on the list picks drafts or past
   myEvents: "/organiser/events",
@@ -99,10 +102,113 @@ export const routes = {
   adminSupport: "/admin/support",
   adminSupportChat: (chatId: string) => `/admin/support?c=${encodeURIComponent(chatId)}`,
 
+  // Vendors and freelancers share one tools area at /vendor (Figma vendor V… and freelancer F…
+  // files; freelancers don't see stalls). Don't add /vendor/login, /signup, /setup, /verify,
+  // /verification, /reset-password or /home: the auth screens use those (app/(auth)/[role]), so
+  // verification lives at /vendor/verify-business.
+  vendorArea: {
+    // booking requests (V47, V08), sending a quote (V09) and a request just accepted (V49)
+    requests: "/vendor/requests",
+    request: (id: string) => `/vendor/requests/${segment(id)}`,
+    quote: (id: string) => `/vendor/requests/${segment(id)}/quote`,
+    accepted: (id: string) => `/vendor/requests/${segment(id)}/accepted`,
+    // an organiser as providers see them (V54)
+    organiser: (id: string) => `/vendor/organisers/${segment(id)}`,
+    // job posts (V10, V57), applying (V11, V58) and the quotes sent (V59–V61)
+    jobs: "/vendor/jobs",
+    job: (id: string) => `/vendor/jobs/${segment(id)}`,
+    apply: (id: string) => `/vendor/jobs/${segment(id)}/apply`,
+    applied: (id: string) => `/vendor/jobs/${segment(id)}/sent`,
+    applications: "/vendor/applications",
+    application: (id: string) => `/vendor/applications/${segment(id)}`,
+    // bookings (V12, V13) and proposing new terms (V65)
+    bookings: "/vendor/bookings",
+    booking: (id: string) => `/vendor/bookings/${segment(id)}`,
+    changeTerms: (id: string) => `/vendor/bookings/${segment(id)}/terms`,
+    // stalls (V14; applying V74 and an invitation V76 open as dialogs), the listing for one (V15,
+    // V77, V82) and the venue map (V81); vendors only
+    stalls: "/vendor/stalls",
+    applyForStall: (id: string) => `/vendor/stalls?dialog=apply&stall=${segment(id)}`,
+    listing: "/vendor/listing",
+    venueMap: "/vendor/listing/map",
+    availability: "/vendor/availability",
+    // payments (V21), a receipt (V70), the payment account (V71) and paying a stall fee (V78–V80)
+    payments: "/vendor/payments",
+    receipt: (id: string) => `/vendor/payments/receipts/${segment(id)}`,
+    connect: "/vendor/payments/connect",
+    payStall: (id: string) => `/vendor/payments/stall/${segment(id)}`,
+    stallPaid: (id: string) => `/vendor/payments/stall/${segment(id)}/done`,
+    stallPayFailed: (id: string) => `/vendor/payments/stall/${segment(id)}/failed`,
+    verification: "/vendor/verify-business",
+    // reviews and rank (V19), the leaderboard (V40) and reviewing an organiser (V20, V98)
+    reviews: "/vendor/reviews",
+    leaderboard: "/vendor/reviews/leaderboard",
+    reviewOrganiser: (id: string) => `/vendor/reviews/write/${segment(id)}`,
+    reviewSent: (id: string) => `/vendor/reviews/write/${segment(id)}/done`,
+    // the provider's profile (V16, V36), editing it (V35) and the organiser's view of it (V39)
+    profile: "/vendor/profile",
+    editProfile: "/vendor/profile/edit",
+    profilePreview: "/vendor/profile/preview",
+    // an event as providers see it (V07, V88, V89)
+    event: (id: string) => `/vendor/events/${segment(id)}`,
+    messages: "/vendor/messages",
+    community: "/vendor/community",
+    communities: "/vendor/community/browse",
+    thread: (id: string) => `/vendor/community/threads/${segment(id)}`,
+    board: (id: string) => `/vendor/community/boards/${segment(id)}`,
+    settings: "/vendor/settings",
+    blocked: "/vendor/settings/blocked",
+  },
+
+  // Attendees' own pages, at /attendee (Figma attendee C… file). Like vendorArea, don't add
+  // /attendee/login, /signup, /setup, /verify, /verification, /reset-password or /home: the auth
+  // screens use those (app/(auth)/[role]). /attendee itself is the auth redirect, so there's no page.tsx.
+  attendeeArea: {
+    // events marked Going or Interested (C09); ?tab=interested is C42, ?tab=past is C43
+    myEvents: "/attendee/my-events",
+    // the attendee's own profile (C10; ?tab=past is C73), who they follow (C74) and editing it (C63)
+    profile: "/attendee/profile",
+    profilePast: "/attendee/profile?tab=past",
+    following: "/attendee/profile/following",
+    editProfile: "/attendee/profile/edit",
+    // settings (C11); ?dialog= opens contact (C71), password (C72), data (C65), delete (C66) or
+    // logout (C67). Blocked accounts (C68), my reports (C69) and help (C60) are pages.
+    settings: "/attendee/settings",
+    blocked: "/attendee/settings/blocked",
+    reports: "/attendee/settings/reports",
+    help: "/attendee/help",
+    // friends, requests and people you may know (C13), and one person's profile (C56; ?tab=past
+    // or ?tab=friends; ?dialog=block is C59, ?dialog=report is C58)
+    friends: "/attendee/friends",
+    friend: (personId: string) => `/attendee/friends/${segment(personId)}`,
+    // chats with friends, event group chats and organisers (C14, C52, C53); ?c= opens one, ?to=
+    // starts one with a friend, ?dialog=invite is C54 and ?dialog=menu is C55
+    messages: "/attendee/messages",
+    // reviews written and waiting (C47; ?tab=waiting), writing one (C16) and the thank-you (C44)
+    reviews: "/attendee/reviews",
+    writeReview: (eventId: string) => `/attendee/reviews/write/${segment(eventId)}`,
+    reviewPosted: (eventId: string) => `/attendee/reviews/write/${segment(eventId)}/done`,
+    // Forums: event boards (C12; ?dialog=new is C51) and one thread (C48)
+    community: "/attendee/community",
+    thread: (threadId: string) => `/attendee/community/threads/${segment(threadId)}`,
+    // an event (C07; ?tab= picks about, know, lineup, stalls, qa or board; ?dialog= opens going
+    // (C38), share (C80), calendar (C37), tickets (C41), ask (C36), album (C79) or report (C58)),
+    // its venue map (C08; ?pin= selects one) and one stall (C35)
+    event: (eventId: string) => `/attendee/events/${segment(eventId)}`,
+    venueMap: (eventId: string) => `/attendee/events/${segment(eventId)}/map`,
+    stall: (eventId: string, stallId: string) => `/attendee/events/${segment(eventId)}/stalls/${segment(stallId)}`,
+    // an organiser (C22; ?tab= picks posts, past or reviews), the leaderboards (C27; ?board=vendors)
+    // and the interests that shape the feed (C29). Explore (C06) is the shared /search.
+    organiser: (organiserId: string) => `/attendee/organisers/${segment(organiserId)}`,
+    leaderboards: "/attendee/leaderboards",
+    interests: "/attendee/interests",
+  },
+
   // public: anyone, even without logging in
   // every upcoming public event (SP-16), and one event's page (SP-14)
   events: "/events",
   event: (eventId: string) => `/events/${segment(eventId)}`,
   organiser: (organiserId: string) => `/organisers/${segment(organiserId)}`,
   vendor: (vendorId: string) => `/vendors/${segment(vendorId)}`,
+  freelancer: (freelancerId: string) => `/freelancers/${segment(freelancerId)}`,
 } as const;

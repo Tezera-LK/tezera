@@ -17,8 +17,8 @@ export type TopBarProps = {
 };
 
 // The bar across the top of every signed-in page (Figma O05): logo, search, messages,
-// notifications, the role and the profile. The messages button opens the organiser's
-// conversations; other roles get theirs with their own pages (EP-09).
+// notifications, the role and the profile.
+
 export default function TopBar({ role, notifications, account }: TopBarProps) {
   return (
     <header className={styles.topBar}>
@@ -56,9 +56,11 @@ export default function TopBar({ role, notifications, account }: TopBarProps) {
   );
 }
 
-// The speech-bubble button: the organiser's conversations, the admin's support inbox (A01).
+// The speech-bubble button: each role's own conversations, or the admin's support inbox (A01).
 function topBarMessages(role: PortalRole | null): NavItem {
   if (role === "organiser") return { ...TOP_BAR.messages, href: routes.messages };
+  if (role === "vendor" || role === "freelancer") return { ...TOP_BAR.messages, href: routes.vendorArea.messages };
+  if (role === "attendee") return { ...TOP_BAR.messages, href: routes.attendeeArea.messages };
   if (role === "admin") return ADMIN_SUPPORT_SHORTCUT;
   return TOP_BAR.messages;
 }

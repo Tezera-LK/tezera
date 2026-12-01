@@ -2,8 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { allStoredEvents, findStoredEvent } from "@/lib/data/event-store";
 import { OTHER_ORGANISER_USER_ID, sampleOrganiserProfile } from "@/lib/data/portal-samples";
-import { sampleEvents, sampleOrganisers, sampleVendors } from "@/lib/data/samples";
-import type { PublicEvent, PublicOrganiser, PublicVendor } from "@/lib/data/types";
+import { sampleEvents, sampleOrganisers, sampleProviders } from "@/lib/data/samples";
+import type { ProviderKind, PublicEvent, PublicOrganiser, PublicProvider } from "@/lib/data/types";
 import { previewMode } from "@/lib/preview";
 import { eventsApiOn } from "@/lib/api-server";
 import { getPublicEventViaApi, listPublicEventsViaApi } from "@/lib/data/events-api";
@@ -67,10 +67,17 @@ export const getPublicOrganiser = cache(
   },
 );
 
-export const getPublicVendor = cache(async (vendorId: string): Promise<PublicVendor | null> => {
-  if (!useSamples) return null;
-  return sampleVendors.find((v) => v.id === vendorId) ?? null;
-});
+// Vendors and freelancers have separate addresses (/vendors/<id>, /freelancers/<id>), so each page
+// asks for its own kind; the other kind's ID is "not found" there.
+export const getPublicProvider = cache(
+  async (kind: ProviderKind, providerId: string): Promise<PublicProvider | null> => {
+    if (!useSamples) return null;
+    const provider = sampleProviders.find((p) => p.id === providerId && p.kind === kind);
+    if (!provider) return null;
+    const { id, name, category, verified } = provider;
+    return { id, name, kind, category, verified };
+  },
+);
 
 // An event an organiser made in the portal (lib/data/event-store.ts), as the public page sees it.
 // Drafts and events an admin unpublished stay hidden, like drafts above.

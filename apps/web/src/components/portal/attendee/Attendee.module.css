@@ -1,0 +1,930 @@
+/* Layout bits only the attendee pages use. Colours, buttons and rows come from ui.module.css and
+   provider/Provider.module.css, so attendees look like every other role. */
+
+/* Map, Group chat and Q&A side by side on the Tonight panel (C09) */
+.threeButtons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* the row's buttons: one or two, kept together on the right (C09, C42, C43) */
+.rowActions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Notifications (C15) ---------- */
+
+/* an event you're going to changed (late, cancelled, moved): the row is pale yellow */
+.urgentRow {
+  background: #f6ebc6;
+}
+
+/* ---------- Profile (C10, C73, C74) ---------- */
+
+/* "Edit profile", pushed to the right of the name */
+.editButton {
+  align-self: center;
+  margin-left: auto;
+}
+
+/* events attended, friends and following: three tiles, not the organiser's four */
+.threeTiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tileLink {
+  color: var(--t);
+  text-decoration: none;
+}
+
+.tileLink:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 35%, transparent);
+}
+
+/* "Your interests" and its chips on one line */
+.interests {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* one interest; the whole chip is the × button that removes it */
+.interest {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--t);
+}
+
+/* a label on the left and a small dropdown on the right (C10's "Who can see what", C11's Privacy) */
+.choiceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* the label side takes the room left over, and wraps rather than being covered */
+.choiceRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* "Friends ▾": the "Who can see" dropdown (AudienceSelect). It has its own complete style instead
+   of forms.input, which is full width; it sits at its natural width on the right of its row. The
+   arrow is drawn the same way as forms.module.css's select.input. */
+.audienceSelect {
+  flex: none;
+  box-sizing: border-box;
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 32px 0 12px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background-color: var(--card);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  appearance: none;
+  color: var(--t);
+  font: 700 13px/1.22 var(--font-instrument), var(--font);
+  cursor: pointer;
+}
+
+.audienceSelect:focus {
+  outline: none;
+  border-color: var(--p);
+}
+
+/* ---------- Messages (C14, C55) ---------- */
+
+/* the organiser's announcement in a group chat: a yellow bar across the chat (C14) */
+.announcement {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f6ebc6;
+}
+
+.announcement > [aria-hidden] {
+  background: #7a5200;
+}
+
+/* one choice in the group chat menu (C55): a white row that is a button or a link */
+.menuRow {
+  width: 100%;
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ---------- Friends (C13, C56) and Report (C58) ---------- */
+
+/* "‹ Back" above a profile (C56): its own width, not the column's */
+.backButton {
+  justify-self: start;
+}
+
+/* "Friends ✓" over "Message" on the right of a profile's name (C56) */
+.stackButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* a person's name that opens their profile: looks like the row's title */
+.nameLink {
+  color: var(--t);
+  text-decoration: none;
+}
+
+.nameLink:hover {
+  text-decoration: underline;
+}
+
+/* pills that are radio buttons: "Only me / Friends / Everyone" (C13), "A user / An event…" (C58) */
+.choicePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choicePill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--page);
+  color: var(--t);
+  font: 700 12px/1 var(--font-instrument), var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* the radio itself is invisible and covers the pill, so clicking anywhere picks it */
+.choicePill input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choicePill:has(input:checked),
+.choicePillOn {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.choicePill:has(input:focus-visible) {
+  outline: 2px solid var(--p);
+  outline-offset: 2px;
+}
+
+/* inside a pink panel the pills are white (C13's Share my Going status) */
+.onPanel .choicePill:not(.choicePillOn) {
+  background: var(--card);
+}
+
+/* ---------- Reviews (C16, C44, C47) ---------- */
+
+/* one score on C16: a pale card with the name, "4 / 5" and the bar */
+.score {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--page);
+}
+
+.scoreValue {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* the browser fills the bar up to the thumb in the role colour */
+.slider {
+  width: 100%;
+  margin: 4px 0 0;
+  accent-color: var(--p);
+  cursor: pointer;
+}
+
+/* C16's numbered sections ("The organiser and event", "Stall vendors you visited"): white cards */
+.reviewCard {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.reviewCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* the pink "Review window closes in 6 days" strip (C16) */
+.windowNote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--p) 18%, var(--page));
+}
+
+/* C47's green "Your review of … is up" */
+.goodNote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #d4ebda;
+}
+
+.goodNote > [aria-hidden] {
+  background: #2b6b38;
+}
+
+/* the green round tick in Review rules (C16) and the big one on C44 */
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d4ebda;
+  color: #2b6b38;
+  font-weight: 700;
+}
+
+.bigTick {
+  width: 72px;
+  height: 72px;
+  font-size: 32px;
+}
+
+/* C44: the tick, thanks and two buttons in the middle of a white card */
+.done {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 24px;
+  border-radius: 20px;
+  background: var(--card);
+  text-align: center;
+}
+
+/* Save for later and Submit review side by side (C16), and C44's two buttons */
+.pairButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* ---------- Forums (C12, C48) ---------- */
+
+/* after launch: Figma draws community parts faded */
+.faded {
+  opacity: 0.45;
+}
+
+/* a thread: votes on the left, then the title, then Reply */
+.threadRow {
+  align-items: flex-start;
+}
+
+/* the "?" beside a question in Event Q&A (C12) */
+.questionMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--p) 18%, var(--page));
+  color: var(--p);
+  font-weight: 700;
+}
+
+/* "Sanduni Fernando · Attendee · Going · Tue" with its Going chip (C48) */
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Home feed (C05, C23–C26, C77, C81) ---------- */
+
+/* the filter chips under "Your interests" are white on the page (C05) */
+.whitePill:not(.choicePillOn) {
+  background: var(--card);
+}
+
+/* two event cards a row (C05) */
+.feedGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feedCard {
+  display: grid;
+  gap: 6px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--p) 16%, var(--page));
+}
+
+.feedCard p {
+  margin: 0;
+}
+
+/* the picture: a pale placeholder with the event's kind on it */
+.feedPicture {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.pictureChip {
+  background: var(--card);
+  color: var(--t);
+}
+
+.feedPicture .pictureChip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+.feedTitle {
+  margin: 4px 0 0;
+  font: 700 17px/1.22 var(--title-font);
+}
+
+/* Going, Interested and Share: the first two share the room */
+.cardButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cardButtons form {
+  display: grid;
+}
+
+.fill {
+  justify-content: center;
+  width: 100%;
+}
+
+/* Share's four ways to send (C24) */
+.shareButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* ---- the Promos view (C26, C77) ---- */
+
+.promoTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.promoTop > :last-child {
+  margin-left: auto;
+}
+
+/* the promo, its buttons, and a note about the event */
+.promoLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) auto minmax(0, 200px);
+  justify-content: center;
+  align-items: end;
+  gap: 16px;
+}
+
+.promoStage {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 560px;
+  padding: 12px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--t) 8%, var(--page));
+}
+
+.promoLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.playButton {
+  place-self: center;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #d4ebda;
+  color: #2b6b38;
+  font-size: 28px;
+}
+
+.photoArrows {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.promoInfo {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--card);
+}
+
+/* ▲ ▼ ♡ … ↗ ⚑: round white buttons with a count or word under each */
+.promoActions {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.promoAction {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.roundButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--t);
+  font: 700 16px/1 var(--font-instrument), var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.roundButtonOn {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.promoNote {
+  display: grid;
+  gap: 6px;
+  align-self: center;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--p) 18%, var(--page));
+}
+
+/* the top of the next promo, under this one */
+.promoPeek {
+  justify-self: center;
+  box-sizing: border-box;
+  width: min(420px, 100%);
+  padding: 12px;
+  border-radius: 24px 24px 0 0;
+  background: color-mix(in srgb, var(--t) 8%, var(--page));
+  text-decoration: none;
+}
+
+.commentForm {
+  margin-top: 4px;
+}
+
+/* ---------- Settings dialogs (C66) ---------- */
+
+/* the red-tinted warning in Delete account */
+.warnBox {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f3d6d2;
+  color: #5b1a14;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* ---------- Help (C60) ---------- */
+
+.faq {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--card);
+}
+
+@media (max-width: 760px) {
+  /* on a phone "Edit profile" goes under the name instead of covering it */
+  .profileTop {
+    flex-wrap: wrap;
+  }
+
+  /* the name block shrinks rather than wraps (hiring's providerText), so the button takes a row */
+  .profileTop .editButton {
+    flex-basis: 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+
+  .profileTop h1 {
+    overflow-wrap: anywhere;
+  }
+
+  /* on a phone the profile's two buttons sit side by side under the name */
+  .profileTop .stackButtons {
+    flex-direction: row;
+  }
+
+  /* one card a row, and C16's / C44's buttons one under the other */
+  .feedGrid,
+  .pairButtons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* the promo full width, its buttons in a row under it, and the note after them */
+  .promoLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .promoActions {
+    grid-auto-flow: column;
+    justify-content: space-between;
+  }
+
+  .promoStage {
+    min-height: 420px;
+  }
+
+  /* on a phone the buttons go under the event's text instead of squeezing it */
+  .eventRow {
+    flex-wrap: wrap;
+  }
+
+  .rowActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* ---------- Event page (C07, C30–C41) ---------- */
+
+/* the event page: the header and banner over the two columns */
+.eventPage {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* the white header card: the photo on the left, chips, title, organiser and buttons on the right */
+.eventHead {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.eventHeadText {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+
+.eventTitle {
+  margin: 0;
+  font: 700 30px/1.15 var(--title-font);
+}
+
+/* the organiser on a grey strip, with Follow on the right */
+.organiserStrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+/* Going, Interested, Share, Add to calendar: Going a little wider (C07) */
+.eventButtons {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* one line each: "Add to calendar" shouldn't wrap */
+.eventButtons > * {
+  white-space: nowrap;
+}
+
+.eventButtons > form {
+  display: grid;
+}
+
+/* the paler buttons beside Going */
+.softButton {
+  background: var(--pill);
+  color: var(--current-ink);
+}
+
+/* "Know before you go": six tiles, three across (C07) */
+.knowGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.knowTile {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 4px 12px;
+  align-content: start;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.knowTile > :first-child {
+  grid-row: span 2;
+}
+
+/* the promo album: four tiles across, each with its label (C30) */
+.album {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.albumTile {
+  position: relative;
+  display: block;
+  color: var(--t);
+  text-decoration: none;
+}
+
+.albumTile .tag {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+}
+
+/* a small white label over a picture: "Poster", "Music · concert" */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: var(--card);
+  color: var(--t);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* round photos overlapping, for "Sanduni and Ravindu are going" (C07) */
+.faces {
+  display: flex;
+  flex: none;
+}
+
+.faces > * + * {
+  margin-left: -12px;
+}
+
+.faces > * {
+  box-shadow: 0 0 0 2px var(--page);
+}
+
+/* ---------- Venue map (C07's Your night, C08) ---------- */
+
+/* the map: zones and pins are placed by percent, as the organiser drew them */
+.map {
+  position: relative;
+  min-height: 420px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--pill) 55%, #fff);
+  overflow: hidden;
+}
+
+.mapSmall {
+  min-height: 130px;
+}
+
+.zone {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  min-height: var(--h);
+  box-sizing: border-box;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.zoneStalls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.stallBox {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--pill);
+  color: var(--t);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.stallBoxOn {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.stallBoxMatch {
+  box-shadow: inset 0 0 0 2px var(--t);
+}
+
+.pin {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px 0 3px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--t);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translate(-12px, -12px);
+  white-space: nowrap;
+}
+
+.pinOn {
+  box-shadow: 0 0 0 2px var(--t);
+}
+
+.pinDot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--p);
+}
+
+/* each kind of pin has its colour, as on C08 */
+.pin_stage .pinDot {
+  background: #d77b6c;
+}
+
+.pin_entrance .pinDot {
+  background: #2f5d8a;
+}
+
+.pin_toilets .pinDot {
+  background: #2b6b38;
+}
+
+.pin_firstAid .pinDot {
+  background: #b3261e;
+}
+
+.pin_registration .pinDot {
+  background: #7a5200;
+}
+
+.pin_water .pinDot {
+  background: #3a8ab8;
+}
+
+.pin_parking .pinDot {
+  background: #5b6470;
+}
+
+/* the small map on the event page draws only the coloured dots, as C07 does */
+.mapSmall .pin {
+  padding: 0;
+  background: none;
+}
+
+.mapSmall .pin > :not(.pinDot),
+.mapSmall .zone {
+  display: none;
+}
+
+/* ---------- Organiser (C22) and leaderboards (C27) ---------- */
+
+.organiserHead {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--pill);
+}
+
+.fourTiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 760px) {
+  .eventHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eventButtons,
+  .knowGrid,
+  .album,
+  .fourTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .eventTitle {
+    font-size: 24px;
+  }
+
+  /* a phone is too narrow for the organiser's layout, so the full map lists its zones and pins in
+     order instead; the small map keeps its dots */
+  .map:not(.mapSmall) {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 8px;
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .map:not(.mapSmall) .zone,
+  .map:not(.mapSmall) .pin {
+    position: static;
+    transform: none;
+  }
+
+  .map:not(.mapSmall) .zone {
+    width: 100%;
+    min-height: 0;
+  }
+}

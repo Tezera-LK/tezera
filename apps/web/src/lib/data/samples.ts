@@ -1,6 +1,6 @@
 // Made-up records for `next dev`, so the public pages have something to show before the backend exists.
 // Never used in production builds (see lib/data/public.ts). Real demo data comes from EN-03-T3's seed script.
-import type { PublicEvent, PublicOrganiser, PublicVendor } from "@/lib/data/types";
+import type { ProviderKind, PublicEvent, PublicOrganiser } from "@/lib/data/types";
 
 // the backend also stores drafts; public reads must never return them
 export type SampleEvent = Omit<PublicEvent, "status"> & { status: PublicEvent["status"] | "draft" };
@@ -78,7 +78,19 @@ export const sampleEvents: SampleEvent[] = [
   },
 ];
 
-export const sampleVendors: PublicVendor[] = [
+// Vendors and freelancers (public.ts getPublicProvider). Like the real backend, a record holds
+// more than a visitor may see; public.ts picks out the public fields.
+export type SampleProvider = {
+  id: string;
+  name: string;
+  kind: ProviderKind;
+  category: string;
+  description: string;
+  districtsServed: string[];
+  verified: boolean;
+};
+
+export const sampleProviders: SampleProvider[] = [
   {
     id: "ven-sample-1",
     name: "Spice Route Kitchen (sample)",
@@ -89,7 +101,7 @@ export const sampleVendors: PublicVendor[] = [
     verified: true,
   },
   {
-    id: "ven-sample-2",
+    id: "fre-sample-1",
     name: "Studio Lumen Photography (sample)",
     kind: "freelancer",
     category: "Photographer",

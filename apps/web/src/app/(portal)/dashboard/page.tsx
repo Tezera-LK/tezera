@@ -5,9 +5,13 @@ import Columns from "@/components/portal/Columns";
 import PageHeader from "@/components/portal/PageHeader";
 import Panel from "@/components/portal/Panel";
 import OrganiserDashboard from "@/components/portal/dashboard/OrganiserDashboard";
+import ProviderHome from "@/components/portal/provider/ProviderHome";
+import AttendeeHome from "@/components/portal/attendee/AttendeeHome";
 import EmptyState from "@/components/states/EmptyState";
 import { requireSession } from "@/lib/auth/session";
 import { getOrganiserDashboard } from "@/lib/data/portal";
+import { getProviderState } from "@/lib/data/provider";
+import { getAttendeeState } from "@/lib/data/attendee";
 import type { PortalRole } from "@/lib/portal-roles";
 import { routes } from "@/lib/routes";
 
@@ -67,8 +71,10 @@ const DASHBOARD: Record<Exclude<PortalRole, "admin">, Dashboard> = {
   },
 };
 
+type Props = { searchParams: Promise<{ filter?: string; comments?: string; share?: string; promo?: string }> };
+
 // The one "after you sign in, go here" page. Every role shares the URL and sees its own dashboard.
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: Props) {
   // signed in is enough: requiring a role here would bounce a user with no role between redirects forever
   const session = await requireSession();
   const { role } = session;
@@ -88,11 +94,21 @@ export default async function DashboardPage() {
   // Admins have their own overview (admin wireframe A01), so their "home" is /admin.
   if (role === "admin") redirect(routes.adminTools);
 
-  // Organisers get Figma's dashboard (O05) once there's data for it; the other roles' dashboards
-  // come with their own slices, so they keep the placeholder below.
+  // Organisers get Figma's dashboard (O05), vendors and freelancers their home feed (V06, F06),
+  // once there's data for them; the other roles' dashboards come with their own slices, so they
+  // keep the placeholder below.
   if (role === "organiser") {
     const data = await getOrganiserDashboard(session);
     if (data) return <OrganiserDashboard data={data} now={new Date()} />;
+  }
+  if (role === "vendor" || role === "freelancer") {
+    const state = await getProviderState(session);
+    if (state) return <ProviderHome state={state} now={new Date()} query={await searchParams} />;
+  }
+  // attendees get their home feed (C05); its filters and promo viewer use more of the address
+  if (role === "attendee") {
+    const state = await getAttendeeState(session);
+    if (state) return <AttendeeHome state={state} now={new Date()} query={(await searchParams) as Record<string, string | string[] | undefined>} />;
   }
 
   const { description, empty, tools, panels } = DASHBOARD[role];
