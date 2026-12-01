@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { sampleEvents } from "@/lib/data/samples";
-import { allStoredEvents, findStoredEvent, insertStoredEvent, updateStoredEvent } from "@/lib/data/event-store";
+import { allStoredEvents, findStoredEvent, insertStoredEvent, keepStoredEvent, updateStoredEvent } from "@/lib/data/event-store";
 import { createEventViaApi } from "@/lib/data/events-api";
 import { eventsApiOn } from "@/lib/api-server";
 import { findStoredStalls, saveStoredStalls } from "@/lib/data/stall-store";
@@ -204,11 +204,15 @@ const NO_BACKEND =
 
 // Saves a new event as a draft, or publishes it straight away (SP-15). With EVENTS_API=1 it goes
 // to the API (SP-11); otherwise to the dev server's stand-in store, as before.
+// The organiser's reads (getMyEvent, listMyEvents) and updateMyEvent still use the stand-in store,
+// because the API has no endpoints for an owner's events yet. So an event made through the API is
+// also kept in the store, or the page after Publish would show "not found".
 export async function createMyEvent(session: Session, draft: EventDraft, publish: boolean): Promise<WriteResult> {
   if (session.role !== "organiser") return { ok: false, error: NO_BACKEND };
   if (eventsApiOn) {
     try {
-      return { ok: true, event: await createEventViaApi(draft, publish, session.userId) };
+      const event = await createEventViaApi(draft, publish, session.userId);
+      return { ok: true, event: useSamples ? keepStoredEvent(event) : event };
     } catch (error) {
       console.error(error);
       return { ok: false, error: "The event couldn't be saved. Try again in a moment." };

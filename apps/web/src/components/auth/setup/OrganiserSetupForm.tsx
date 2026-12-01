@@ -33,6 +33,7 @@ const TEXT = {
   subtitle: "Step 1 of 2 · next you get verified",
   uploadLogo: "Upload logo",
   cover: "Cover photo · optional",
+  coverError: (problem: string) => `Cover photo: ${problem}`,
   nextTitle: "Next, get verified",
   nextText: "Until an admin approves you, you cannot open stall slots, post jobs or send booking requests.",
 };
@@ -40,6 +41,7 @@ const TEXT = {
 type Errors = {
   name?: string;
   logo?: string;
+  cover?: string;
   phone?: string;
   email?: string;
   form?: string;
@@ -72,7 +74,12 @@ export default function OrganiserSetupForm() {
   // A logo file was chosen.
   // Reads a chosen picture (logo or cover) for its preview. Like the logo,
   // the cover isn't saved yet (that needs our API).
-  function handlePicture(event: React.ChangeEvent<HTMLInputElement>, setPicture: (url: string) => void) {
+  // `which` says whose error to show, so a bad cover never shows (or clears) the logo's error.
+  function handlePicture(
+    event: React.ChangeEvent<HTMLInputElement>,
+    which: "logo" | "cover",
+    setPicture: (url: string) => void,
+  ) {
     // event.target.files is the list of chosen files; ?.[0] = the first
     // one, if there is one.
     const file = event.target.files?.[0];
@@ -80,7 +87,7 @@ export default function OrganiserSetupForm() {
 
     const problem = checkFile(file, LOGO_TYPES);
     if (problem) {
-      setErrors({ ...errors, logo: problem }); // "...errors" keeps the other errors
+      setErrors({ ...errors, [which]: problem }); // "...errors" keeps the other errors
       return;
     }
 
@@ -89,7 +96,7 @@ export default function OrganiserSetupForm() {
     const reader = new FileReader();
     reader.onload = () => setPicture(reader.result as string);
     reader.readAsDataURL(file);
-    setErrors({ ...errors, logo: undefined });
+    setErrors({ ...errors, [which]: undefined });
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -145,7 +152,7 @@ export default function OrganiserSetupForm() {
                 type="file"
                 accept={LOGO_TYPES.join(",")}
                 className={styles.hiddenInput}
-                onChange={(e) => handlePicture(e, setLogo)}
+                onChange={(e) => handlePicture(e, "logo", setLogo)}
               />
             </label>
             <label className={`${styles.mediaPick} ${styles.coverPick}`}>
@@ -160,13 +167,18 @@ export default function OrganiserSetupForm() {
                 type="file"
                 accept={LOGO_TYPES.join(",")}
                 className={styles.hiddenInput}
-                onChange={(e) => handlePicture(e, setCover)}
+                onChange={(e) => handlePicture(e, "cover", setCover)}
               />
             </label>
           </div>
           {errors.logo && (
             <p className={formStyles.error} role="alert">
               {errors.logo}
+            </p>
+          )}
+          {errors.cover && (
+            <p className={formStyles.error} role="alert">
+              {TEXT.coverError(errors.cover)}
             </p>
           )}
         </div>

@@ -151,14 +151,14 @@ export const EVENT_SUMMARY_MAX = 160;
 // Every event needs a title, even a draft, so it can be found again.
 export function checkEventTitle(title: string): string | null {
   if (!title.trim()) return "Give the event a title.";
-  if (title.length > EVENT_TITLE_MAX) return `Keep the title under ${EVENT_TITLE_MAX} characters.`;
+  if (title.length > EVENT_TITLE_MAX) return `Keep the title to ${EVENT_TITLE_MAX} characters or fewer.`;
   return null;
 }
 
 // The summary is needed to publish; a draft can leave it empty.
 export function checkEventSummary(summary: string, required: boolean): string | null {
   if (!summary.trim()) return required ? "Add a one-line summary for the event card." : null;
-  if (summary.length > EVENT_SUMMARY_MAX) return `Keep the summary under ${EVENT_SUMMARY_MAX} characters.`;
+  if (summary.length > EVENT_SUMMARY_MAX) return `Keep the summary to ${EVENT_SUMMARY_MAX} characters or fewer.`;
   return null;
 }
 
