@@ -8,7 +8,14 @@ import { NoBackend, Toast, WriteError } from "@/components/portal/admin/AdminBit
 import { ROLE_NAME, dayDate, formatWaiting } from "@/components/portal/admin/adminText";
 import { requireRole } from "@/lib/auth/session";
 import type { VerificationStatus, VerifiedRole } from "@/lib/data/admin-types";
-import { filterVerifications, getAdminData, isOverdue, waitingDays } from "@/lib/data/admin";
+import {
+  ORGANISER_REQUEST_ID,
+  canUndo,
+  filterVerifications,
+  getAdminData,
+  isOverdue,
+  waitingDays,
+} from "@/lib/data/admin";
 import { formatWhen } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { undoDecision } from "../actions";
@@ -47,7 +54,17 @@ export default async function VerificationQueuePage({ searchParams }: Props) {
   const role = ROLES.find((r) => r === params.role);
   const list = filterVerifications(data.verifications, tab, role);
   const waitingCount = filterVerifications(data.verifications, "waiting").length;
-  const done = params.done ? data.verifications.find((v) => v.id === params.done && v.status !== "waiting") : undefined;
+  // the toast and its Undo only right after this admin's own decision: an old ?done= link from the
+  // browser history, or someone else's decision, shows nothing (undoVerification checks this too)
+  const done = params.done
+    ? data.verifications.find(
+        (v) =>
+          v.id === params.done &&
+          v.status !== "waiting" &&
+          (v.decidedBy === "You" || v.id === ORGANISER_REQUEST_ID) &&
+          canUndo(v.decidedAt),
+      )
+    : undefined;
 
   // keeps the other filter when one changes
   const href = (next: { tab?: string; role?: string }) => {

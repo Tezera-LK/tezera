@@ -29,8 +29,15 @@ function isAdmin(session: Session) {
 // (Agastra Events) keeps its verification in its own store (verification-store.ts); once it has
 // sent documents it shows in the admin queue too, so the whole demo path works: the organiser
 // uploads on /organiser/verification, an admin decides here, the organiser sees the result.
-export const getAdminData = cache(async (session: Session): Promise<AdminData | null> => {
-  if (!useSamples || !isAdmin(session)) return null;
+// cache() compares its arguments by identity, and requireRole makes a new session object on every
+// call, so the cache is keyed on the session's plain values instead. The layout and the page then
+// share one copy of the store per request.
+export function getAdminData(session: Session): Promise<AdminData | null> {
+  return adminDataFor(session.userId, session.role);
+}
+
+const adminDataFor = cache(async (_userId: string, role: Session["role"]): Promise<AdminData | null> => {
+  if (!useSamples || role !== "admin") return null;
   const data = storedAdminData();
   const own = organiserRequest(storedVerification());
   if (own) data.verifications.unshift(own);
@@ -166,17 +173,27 @@ export function decideVerification(session: Session, id: string, decision: "appr
   });
 }
 
-// "Undo" on the toast after a decision (A14): back to waiting.
+// How long after a decision the toast offers Undo (A14). After that, or from an old ?done= link,
+// a decision stays as it is.
+export const UNDO_MINUTES = 10;
+
+export function canUndo(decidedAt: string | null, now: Date = new Date()) {
+  return decidedAt !== null && now.getTime() - Date.parse(decidedAt) <= UNDO_MINUTES * 60_000;
+}
+
+// "Undo" on the toast after a decision (A14): back to waiting. Only the admin who decided ("You"),
+// and only within UNDO_MINUTES.
 export function undoVerification(session: Session, id: string): AdminWrite {
   if (id === ORGANISER_REQUEST_ID) {
     if (!useSamples || !isAdmin(session)) return { ok: false, error: NO_ADMIN_BACKEND };
-    if (storedVerification().status === "pending") return { ok: true };
+    const own = storedVerification();
+    if (own.status === "pending" || !canUndo(own.decidedAt)) return { ok: true };
     decideOrganiser("pending", "");
     return write(session, (data) => logAction(data, `undid the decision on ${storedProfile().name}`, "Verification"));
   }
   return write(session, (data) => {
     const v = data.verifications.find((x) => x.id === id);
-    if (!v || v.status === "waiting") return;
+    if (!v || v.status === "waiting" || v.decidedBy !== "You" || !canUndo(v.decidedAt)) return;
     v.status = "waiting";
     v.decidedAt = null;
     v.decidedBy = null;
@@ -212,11 +229,14 @@ export function pickUpReport(session: Session, id: string): AdminWrite {
   });
 }
 
-// Dismiss, hide, remove or warn: the report closes with what was done.
+// Dismiss, hide, remove or warn: the report closes with what was done. An event report only offers
+// Dismiss (the event itself is unpublished instead), so the other outcomes are refused for it here
+// too: a server action is a public URL, and the page's buttons aren't a check.
 export function closeReport(session: Session, id: string, outcome: string): AdminWrite {
   return write(session, (data) => {
     const r = data.reports.find((x) => x.id === id);
     if (!r || r.status !== "open") return;
+    if (r.kind === "event" && outcome !== "Dismissed") return;
     r.status = "closed";
     r.pickedBy = "me";
     r.outcome = outcome;
@@ -224,20 +244,23 @@ export function closeReport(session: Session, id: string, outcome: string): Admi
   });
 }
 
-// Ban (A25): no time limit; the account's reports close too.
-export function banAccount(session: Session, id: string, reason: string): AdminWrite {
+// Ban (A25): no time limit; the account's reports close too. Only from an open report, as the page
+// offers it. `hideAll` is the dialog's "Also hide everything they've posted"; until there's a
+// backend to hide posts in, it's kept in the outcome and the action log.
+export function banAccount(session: Session, id: string, reason: string, hideAll: boolean): AdminWrite {
   return write(session, (data) => {
     const r = data.reports.find((x) => x.id === id);
-    if (!r) return;
+    if (!r || r.status !== "open") return;
     if (!data.banned.includes(r.account)) data.banned.push(r.account);
+    const outcome = hideAll ? `${r.account} banned, posts hidden` : `${r.account} banned`;
     for (const other of data.reports) {
       if (other.account === r.account && other.status === "open") {
         other.status = "closed";
         other.pickedBy = "me";
-        other.outcome = `${r.account} banned`;
+        other.outcome = outcome;
       }
     }
-    logAction(data, `banned ${r.account}`, reason || "Reports");
+    logAction(data, hideAll ? `banned ${r.account} and hid their posts` : `banned ${r.account}`, reason || "Reports");
   });
 }
 

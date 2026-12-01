@@ -31,7 +31,10 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   const token = await readVerifiedToken();
   if (!token) return null;
-  return { userId: token.sub, role: token.groups.find(isPortalRole) ?? null };
+  // admin wins when an account is in more than one role group: the admin log in only checks for
+  // the admin group, so taking the first group could make an admin an organiser and lock them out
+  const role = token.groups.includes("admin") ? "admin" : (token.groups.find(isPortalRole) ?? null);
+  return { userId: token.sub, role };
 });
 
 // Signed in, any role: the portal shell, /dashboard and pages every role shares.

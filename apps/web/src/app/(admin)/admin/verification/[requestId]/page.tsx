@@ -145,7 +145,7 @@ export default async function ReviewRequestPage({ params, searchParams }: Props)
         )}
 
         {v.files.map((file, i) => (
-          <section key={file.title} className={styles.card}>
+          <section key={`${i}-${file.title}`} className={styles.card}>
             <div className={styles.docHead}>
               <h2 className={styles.cardTitle}>
                 {v.earlier && i === v.files.length - 1 ? `${file.title} · this attempt` : file.title}

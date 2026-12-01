@@ -90,7 +90,9 @@ export async function banFromReport(form: FormData) {
   const id = text(form, "id", 100);
   const reason = text(form, "reason");
   if (!reason) redirect(`${routes.adminReport(id)}?dialog=ban&error=reason`);
-  finish(banAccount(session, id, reason), `${routes.adminReports}?done=${encodeURIComponent(id)}`, routes.adminReport(id));
+  // an unticked checkbox isn't sent at all
+  const hideAll = form.get("hideAll") !== null;
+  finish(banAccount(session, id, reason, hideAll),`${routes.adminReports}?done=${encodeURIComponent(id)}`, routes.adminReport(id));
 }
 
 export async function unpublishFromReport(form: FormData) {

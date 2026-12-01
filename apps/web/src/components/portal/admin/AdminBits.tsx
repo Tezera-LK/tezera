@@ -32,7 +32,7 @@ export function Toast({ title, text, children }: { title: string; text?: string;
 export function NoBackend() {
   return (
     <p className={styles.errorBox}>
-      The admin tools need the backend (SP-31), which isn&apos;t connected yet. Run the app with `pnpm dev` to see them with
+      The admin tools need the backend (SP-31), which isn&apos;t connected yet. Run the app with <code>pnpm dev</code> to see them with
       sample data.
     </p>
   );
@@ -78,11 +78,13 @@ export function Facts({ items }: { items: [string, string][] }) {
 }
 
 // "★☆☆☆☆" with the empty stars greyed out
+// The value is rounded and kept to 0–5 first: repeat() throws on a negative or fractional count.
 export function Stars({ value }: { value: number }) {
+  const full = Math.min(5, Math.max(0, Math.round(value) || 0));
   return (
-    <span aria-label={`${value} out of 5 stars`}>
-      <span className={styles.stars}>{"★".repeat(value)}</span>
-      <span className={styles.starsOff}>{"★".repeat(5 - value)}</span>
+    <span aria-label={`${full} out of 5 stars`}>
+      <span className={styles.stars}>{"★".repeat(full)}</span>
+      <span className={styles.starsOff}>{"★".repeat(5 - full)}</span>
     </span>
   );
 }
