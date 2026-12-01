@@ -6,6 +6,7 @@ import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
 import forms from "@/components/portal/forms.module.css";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import ui from "@/components/portal/ui.module.css";
 import { requireRole } from "@/lib/auth/session";
 import { getBookingRequest, getMyEvent, getProvider } from "@/lib/data/portal";
@@ -53,6 +54,7 @@ export default async function RequestSentPage({ params }: { params: Promise<{ re
 
   return (
     <Columns aside={aside}>
+      <BackLink href={routes.eventHiring(request.eventId)} />
       <section className={styles.hero} aria-labelledby="sent-title">
         <span className={styles.heroDot} aria-hidden="true" />
         <h1 id="sent-title" className={styles.heroTitle}>
@@ -61,10 +63,10 @@ export default async function RequestSentPage({ params }: { params: Promise<{ re
         <p className={styles.heroText}>{TEXT.line(request.brief.service || provider.role, event?.title ?? "", request.budgetLkr)}</p>
         <p className={styles.heroNote}>{TEXT.note(first)}</p>
         <div className={styles.heroActions}>
-          <Link href={routes.eventHiring(request.eventId)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <Link href={routes.eventHiring(request.eventId)} className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.button14}`}>
             {TEXT.back}
           </Link>
-          <MaybeLink href={`${routes.messages}?to=${encodeURIComponent(provider.id)}`} className={`${forms.bigButton} ${styles.plainButton}`}>
+          <MaybeLink href={`${routes.messages}?to=${encodeURIComponent(provider.id)}`} className={`${forms.bigButton} ${styles.plainButton} ${styles.button14}`}>
             {TEXT.message(first)}
           </MaybeLink>
         </div>

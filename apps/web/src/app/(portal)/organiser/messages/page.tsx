@@ -84,9 +84,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <header className={hiring.pageHeadText}>
+      <header className={`${hiring.pageHeadText} ${styles.pageHead}`}>
         <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-        <p className={hiring.lede}>{TEXT.lede}</p>
+        <p className={`${hiring.lede} ${styles.pageLede}`}>{TEXT.lede}</p>
       </header>
       <div className={styles.messages}>
         <div className={styles.listColumn}>
@@ -120,7 +120,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                           {c.unread}
                         </span>
                       ) : c.kind === "Vendor" ? (
-                        <Chip tone="strong">Vendor</Chip>
+                        <Chip tone="soft" dot>
+                          Vendor
+                        </Chip>
                       ) : c.kind === "Consumer" ? (
                         <Chip tone="neutral">Consumer</Chip>
                       ) : (
@@ -175,7 +177,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                         <span className={styles.file}>
                           <span className={styles.attachIcon} aria-hidden="true" />
                           <span className={ui.rowText}>
-                            <span className={ui.rowTitle}>{m.file.name}</span>
+                            <span className={styles.fileName}>{m.file.name}</span>
                             <span className={styles.small}>{m.file.label}</span>
                           </span>
                         </span>
@@ -198,7 +200,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                 <label className={shell.srOnly} htmlFor="message-text">
                   {TEXT.label}
                 </label>
-                <input id="message-text" name="text" required autoComplete="off" placeholder={TEXT.write} className={forms.input} />
+                <input id="message-text" name="text" required autoComplete="off" placeholder={TEXT.write} className={`${forms.input} ${styles.composeInput}`} />
                 <button type="submit" className={`${ui.rowButton} ${ui.rowButtonPrimary} ${styles.send}`}>
                   {TEXT.send}
                 </button>
@@ -224,8 +226,8 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 // "Block Tharindu Jayawardena?" (Figma O91).
 function BlockDialog({ conversation, close }: { conversation: Conversation; close: string }) {
   return (
-    <Dialog title={`Block ${conversation.name}?`} closeHref={close} closeLabel="Close" narrow>
-      <p className={tables.panelText}>They can&apos;t message you or send you quotes. Your booking with them stays, and you can unblock them in Settings.</p>
+    <Dialog title={`Block ${conversation.name}?`} closeHref={close} closeLabel="Close" width={480}>
+      <p className={styles.dialogText}>They can&apos;t message you or send you quotes. Your booking with them stays, and you can unblock them in Settings.</p>
       <form action={blockConversation.bind(null, conversation.id)} className={tables.dialogActions}>
         <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
           Cancel
@@ -249,7 +251,7 @@ const REASONS = [
 function ReportDialog({ conversation, close, error }: { conversation: Conversation; close: string; error?: string }) {
   return (
     <Dialog title={`Report ${conversation.name}`} subtitle="An admin looks at the chat and your booking history" closeHref={close} closeLabel="Close" narrow>
-      <form action={reportConversation.bind(null, conversation.id)} className={tables.dialogForm}>
+      <form action={reportConversation.bind(null, conversation.id)} className={`${tables.dialogForm} ${styles.reportForm}`}>
         <fieldset className={styles.reasons}>
           <legend className={shell.srOnly}>Why</legend>
           {REASONS.map(([value, label]) => (
@@ -264,7 +266,7 @@ function ReportDialog({ conversation, close, error }: { conversation: Conversati
           <span className={forms.label}>Tell us more (optional)</span>
           <textarea name="note" rows={3} className={`${forms.input} ${styles.textarea}`} />
         </label>
-        <label className={styles.radio}>
+        <label className={`${styles.radio} ${styles.alsoBlock}`}>
           <input type="checkbox" name="block" />
           <strong>Also block them</strong>
         </label>

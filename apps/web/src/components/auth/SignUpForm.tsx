@@ -43,6 +43,22 @@ import { ADULT_AGE, MIN_AGE, checkPassword, getAge, guessIdentifierKind, parseId
 import { authErrorMessage } from "@/lib/authErrors";
 import { ROLE_INFO, type Role } from "@/lib/roles";
 
+// Wording from Figma O01, O35, C01 and C20.
+const TEXT = {
+  title: "Create your account",
+  fixSubtitle: "A few things need fixing before we can continue.", // O35
+  fixTitle: (n: number) => (n === 1 ? "1 thing to fix" : `${n} things to fix`),
+  fixText: "They are marked below",
+  identifierHint: "We send a code to check it is yours.",
+  tooYoung: `You need to be ${MIN_AGE} or older to use Tezera.`, // O35
+  guardian: "I am under 18 and a parent or guardian agreed", // C01
+  guardianHint: `Needed if you are ${MIN_AGE} or ${ADULT_AGE - 1}`,
+  noMatch: "Passwords do not match", // O35
+  emailTaken: "This email already has an account.", // O35
+  phoneTaken: "This number already has an account.",
+  logInInstead: "Log in instead?",
+};
+
 // One optional message per field, plus "form" for errors from Cognito.
 type Errors = {
   identifier?: string;
@@ -51,6 +67,7 @@ type Errors = {
   password?: string;
   confirm?: string;
   form?: string;
+  taken?: boolean; // the identifier error is "already has an account"
 };
 
 export default function SignUpForm({ role }: { role: Role }) {
@@ -93,7 +110,7 @@ export default function SignUpForm({ role }: { role: Role }) {
     } else if (age === null) {
       found.dob = "Enter a real date of birth."; // impossible or future date
     } else if (age < MIN_AGE) {
-      found.dob = `You need to be ${MIN_AGE} or older to join Tezera.`;
+      found.dob = TEXT.tooYoung;
     } else if (needsGuardian && !guardian) {
       found.guardian = "Ask a parent or guardian, then tick this box.";
     }
@@ -102,7 +119,7 @@ export default function SignUpForm({ role }: { role: Role }) {
     if (!usesPhone) {
       const passwordProblem = checkPassword(password); // a message, or null
       if (passwordProblem) found.password = passwordProblem;
-      if (confirm !== password) found.confirm = "The passwords don't match.";
+      if (confirm !== password) found.confirm = TEXT.noMatch;
     }
 
     return found;
@@ -149,11 +166,19 @@ export default function SignUpForm({ role }: { role: Role }) {
       const params = new URLSearchParams({ to: parsed.value, via: parsed.kind, mode: "signup" });
       router.push(`/${role}/verify?${params}`);
     } catch (error) {
-      setErrors({ form: authErrorMessage(error) });
+      // O35: "already has an account" shows under the email box.
+      if (error instanceof Error && error.name === "UsernameExistsException") {
+        setErrors({ identifier: parsed.kind === "email" ? TEXT.emailTaken : TEXT.phoneTaken, taken: true });
+      } else {
+        setErrors({ form: authErrorMessage(error) });
+      }
       setBusy(false);
     }
     // (No setBusy(false) after success: the page is changing anyway.)
   }
+
+  // O35: how many fields are marked, for the "3 things to fix" banner.
+  const toFix = (["identifier", "dob", "guardian", "password", "confirm"] as const).filter((key) => errors[key]).length;
 
   // ── GOOGLE ───────────────────────────────────────────────
   function handleGoogle() {
@@ -164,11 +189,19 @@ export default function SignUpForm({ role }: { role: Role }) {
 
   return (
     <div>
-      <h2 className={formStyles.title}>Create your account</h2>
+      <h2 className={formStyles.title}>{TEXT.title}</h2>
       {/* Wording differs by role (see lib/roles.ts). */}
-      <p className={formStyles.subtitle}>{ROLE_INFO[role].signupSubtitle}</p>
+      <p className={formStyles.subtitle}>{toFix > 0 ? TEXT.fixSubtitle : ROLE_INFO[role].signupSubtitle}</p>
 
       <form className={formStyles.form} onSubmit={handleSubmit} noValidate>
+        {/* O35: a yellow banner while fields are marked. */}
+        {toFix > 0 && (
+          <p className={`${formStyles.banner} ${formStyles.bannerWarning}`}>
+            <span className={formStyles.bannerTitle}>{TEXT.fixTitle(toFix)}</span>
+            <span className={formStyles.bannerText}>{TEXT.fixText}</span>
+          </p>
+        )}
+
         {/* The card for this page's role is picked; clicking another one
             moves to that role's sign-up page. */}
         <RoleCards value={role} onChange={switchRole} />
@@ -186,8 +219,17 @@ export default function SignUpForm({ role }: { role: Role }) {
           placeholder="sanduni@example.com or 077 123 4567"
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
-          error={errors.identifier}
-          hint="We'll send a code to check it's yours."
+          error={
+            errors.identifier &&
+            (errors.taken ? (
+              <>
+                {errors.identifier} <Link href={`/${role}/login`}>{TEXT.logInInstead}</Link>
+              </>
+            ) : (
+              errors.identifier
+            ))
+          }
+          hint={TEXT.identifierHint}
         />
 
         <TextField
@@ -204,7 +246,8 @@ export default function SignUpForm({ role }: { role: Role }) {
         {/* Only for 16 and 17 year olds. */}
         {needsGuardian && (
           <div>
-            <label className={formStyles.checkbox}>
+            {/* C01: 13px bold, with a grey line under it. */}
+            <label className={`${formStyles.checkbox} ${formStyles.checkboxStrong}`}>
               <input
                 type="checkbox"
                 checked={guardian}
@@ -212,8 +255,10 @@ export default function SignUpForm({ role }: { role: Role }) {
                 aria-invalid={!!errors.guardian}
                 aria-describedby={errors.guardian ? "guardian-error" : undefined}
               />
-              {/* &apos; = an apostrophe inside JSX text. */}
-              <span>I&apos;m under 18 and a parent or guardian agreed to me joining.</span>
+              <span>
+                {TEXT.guardian}
+                <small>{TEXT.guardianHint}</small>
+              </span>
             </label>
             {errors.guardian && (
               <p id="guardian-error" className={formStyles.error} role="alert">

@@ -2,6 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { sampleEvents } from "@/lib/data/samples";
 import { allStoredEvents, findStoredEvent, insertStoredEvent, updateStoredEvent } from "@/lib/data/event-store";
+import { createEventViaApi } from "@/lib/data/events-api";
+import { eventsApiOn } from "@/lib/api-server";
 import { findStoredStalls, saveStoredStalls } from "@/lib/data/stall-store";
 import {
   allStoredJobs,
@@ -94,6 +96,23 @@ import { routes } from "@/lib/routes";
 
 const useSamples = previewMode;
 
+// ---------- Ownership (SP-17) ----------
+// An organiser only ever sees and changes their own events. Every read of the event store in this
+// file goes through these two, so a page or action can't reach someone else's event by its id: it
+// gets null, exactly as if the event didn't exist (a 404, so nobody learns that the id is real).
+// The API has to make the same check on its side (SP-11); this one is for the portal's UI.
+
+function ownedEvents(session: Session): ManagedEvent[] {
+  return allStoredEvents().filter((event) => event.ownerId === session.userId);
+}
+
+function ownedEvent(session: Session, id: string): ManagedEvent | null {
+  const event = findStoredEvent(id);
+  return event?.ownerId === session.userId ? event : null;
+}
+
+const GONE = "That event doesn't exist any more.";
+
 // The signed-in account, for the profile menu (O82). null for an account with no role yet.
 export const getAccount = cache(async (session: Session): Promise<Account | null> => {
   if (!useSamples || !session.role) return null;
@@ -139,17 +158,16 @@ function toRow(e: ManagedEvent): OrganiserEventRow & Partial<FeaturedEvent> {
   };
 }
 
-// All of the signed-in organiser's events, newest edit first. The stand-in store holds one
-// organiser's events, so every organiser sees the same list in `next dev`.
+// All of the signed-in organiser's events, newest edit first, and nobody else's.
 export const listMyEvents = cache(async (session: Session): Promise<ManagedEvent[]> => {
   if (!useSamples || session.role !== "organiser") return [];
-  return allStoredEvents();
+  return ownedEvents(session);
 });
 
 // One of the signed-in organiser's events, or null if it isn't theirs or doesn't exist.
 export const getMyEvent = cache(async (session: Session, id: string): Promise<ManagedEvent | null> => {
   if (!useSamples || session.role !== "organiser") return null;
-  return findStoredEvent(id);
+  return ownedEvent(session, id);
 });
 
 // The organiser's profile (O27): who they are, for the published page (O51), the preview's
@@ -184,21 +202,34 @@ export type WriteResult = { ok: true; event: ManagedEvent } | { ok: false; error
 const NO_BACKEND =
   "Saving needs the backend (EN-03), which isn't connected yet. In next dev, events are kept until the dev server restarts.";
 
-// Saves a new event as a draft, or publishes it straight away.
+// Saves a new event as a draft, or publishes it straight away (SP-15). With EVENTS_API=1 it goes
+// to the API (SP-11); otherwise to the dev server's stand-in store, as before.
 export async function createMyEvent(session: Session, draft: EventDraft, publish: boolean): Promise<WriteResult> {
-  if (!useSamples || session.role !== "organiser") return { ok: false, error: NO_BACKEND };
-  return { ok: true, event: insertStoredEvent(draft, publish) };
+  if (session.role !== "organiser") return { ok: false, error: NO_BACKEND };
+  if (eventsApiOn) {
+    try {
+      return { ok: true, event: await createEventViaApi(draft, publish, session.userId) };
+    } catch (error) {
+      console.error(error);
+      return { ok: false, error: "The event couldn't be saved. Try again in a moment." };
+    }
+  }
+  if (!useSamples) return { ok: false, error: NO_BACKEND };
+  return { ok: true, event: insertStoredEvent(draft, publish, session.userId) };
 }
 
-// Changes one of the organiser's events. `patch` can hold form fields (EventDraft) or a new status.
+// Changes one of the organiser's events: editing, publishing, postponing, cancelling (SP-17).
+// `patch` can hold form fields (EventDraft) or a new status. Only the owner can change an event;
+// for anyone else it doesn't exist.
 export async function updateMyEvent(
   session: Session,
   id: string,
   patch: Partial<ManagedEvent>,
 ): Promise<WriteResult> {
   if (!useSamples || session.role !== "organiser") return { ok: false, error: NO_BACKEND };
+  if (!ownedEvent(session, id)) return { ok: false, error: GONE };
   const event = updateStoredEvent(id, patch);
-  return event ? { ok: true, event } : { ok: false, error: "That event doesn't exist any more." };
+  return event ? { ok: true, event } : { ok: false, error: GONE };
 }
 
 // The user's notifications, newest first. Only the organiser has samples, because only the
@@ -309,7 +340,7 @@ export async function getUnpublishedDetails(session: Session, eventId: string) {
 // Providers and vendors from past events still waiting for a review (O07).
 export async function getReviewsToWrite(session: Session) {
   const tasks = await listReviewTasks(session);
-  const events = allStoredEvents();
+  const events = ownedEvents(session);
   return tasks.map((t) => ({ id: t.id, name: t.name, eventTitle: t.eventTitle, eventId: events.find((e) => e.title === t.eventTitle)?.id ?? "" }));
 }
 
@@ -317,7 +348,7 @@ export async function getReviewsToWrite(session: Session) {
 
 // The event's stall slots, applications and approved vendors. null in production.
 export const getEventStalls = cache(async (session: Session, eventId: string): Promise<EventStalls | null> => {
-  if (!useSamples || session.role !== "organiser" || !findStoredEvent(eventId)) return null;
+  if (!useSamples || session.role !== "organiser" || !ownedEvent(session, eventId)) return null;
   return findStoredStalls(eventId);
 });
 
@@ -328,7 +359,7 @@ export async function saveEventStalls(
   stalls: EventStalls,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!useSamples || session.role !== "organiser") return { ok: false, error: NO_BACKEND };
-  const event = findStoredEvent(eventId);
+  const event = ownedEvent(session, eventId);
   if (!event) return { ok: false, error: "That event doesn't exist any more." };
   saveStoredStalls(eventId, stalls);
   const approved = stalls.slots.reduce((sum, slot) => sum + slot.approved, 0);
@@ -397,7 +428,7 @@ export async function getLeaderboard(session: Session, category: string, distric
 // The organiser's own booking requests and job posts, all events.
 export const listMyHiring = cache(async (session: Session): Promise<{ requests: BookingRequest[]; jobs: JobPost[] }> => {
   if (!useSamples || session.role !== "organiser") return { requests: [], jobs: [] };
-  const mine = new Set(allStoredEvents().map((e) => e.id));
+  const mine = new Set(ownedEvents(session).map((e) => e.id));
   return {
     requests: allStoredRequests().filter((r) => mine.has(r.eventId)),
     jobs: allStoredJobs().filter((j) => mine.has(j.eventId)),
@@ -436,7 +467,7 @@ type HiringWrite<T> = { ok: true; value: T } | { ok: false; error: string };
 // Sends a booking request (O19), or records a booking made from a job post's quote (O89).
 export async function saveBookingRequest(session: Session, request: Omit<BookingRequest, "id">): Promise<HiringWrite<BookingRequest>> {
   if (!useSamples || session.role !== "organiser") return { ok: false, error: NO_BACKEND };
-  if (!findStoredEvent(request.eventId)) return { ok: false, error: "That event doesn't exist any more." };
+  if (!ownedEvent(session, request.eventId)) return { ok: false, error: "That event doesn't exist any more." };
   const saved = insertStoredRequest(request);
   syncBookings(saved.eventId);
   return { ok: true, value: saved };
@@ -445,6 +476,8 @@ export async function saveBookingRequest(session: Session, request: Omit<Booking
 // Accepts or declines a provider's own quote (O78).
 export async function updateBookingRequest(session: Session, id: string, patch: Partial<BookingRequest>): Promise<HiringWrite<BookingRequest>> {
   if (!useSamples || session.role !== "organiser") return { ok: false, error: NO_BACKEND };
+  // only requests for the organiser's own events (listMyHiring checks the owner)
+  if (!(await getBookingRequest(session, id))) return { ok: false, error: "That request doesn't exist any more." };
   const saved = updateStoredRequest(id, patch);
   if (!saved) return { ok: false, error: "That request doesn't exist any more." };
   syncBookings(saved.eventId);
@@ -454,13 +487,14 @@ export async function updateBookingRequest(session: Session, id: string, patch: 
 // Posts a job (O20).
 export async function saveJobPost(session: Session, job: Omit<JobPost, "id">): Promise<HiringWrite<JobPost>> {
   if (!useSamples || session.role !== "organiser") return { ok: false, error: NO_BACKEND };
-  if (!findStoredEvent(job.eventId)) return { ok: false, error: "That event doesn't exist any more." };
+  if (!ownedEvent(session, job.eventId)) return { ok: false, error: "That event doesn't exist any more." };
   return { ok: true, value: insertStoredJob(job) };
 }
 
 // Closes a job post or marks its quotes (O79, O89).
 export async function updateJobPost(session: Session, id: string, patch: Partial<JobPost>): Promise<HiringWrite<JobPost>> {
   if (!useSamples || session.role !== "organiser") return { ok: false, error: NO_BACKEND };
+  if (!(await getJobPost(session, id))) return { ok: false, error: "That job post doesn't exist any more." };
   const saved = updateStoredJob(id, patch);
   return saved ? { ok: true, value: saved } : { ok: false, error: "That job post doesn't exist any more." };
 }
@@ -516,7 +550,7 @@ export async function recordPayment(session: Session, record: Omit<PaymentRecord
 export async function getStallFeeTotals(session: Session) {
   const empty = { amountLkr: 0, paid: 0, of: 0, eventId: null as string | null };
   if (!useSamples || session.role !== "organiser") return empty;
-  return allStoredEvents().reduce((sum, event) => {
+  return ownedEvents(session).reduce((sum, event) => {
     const stalls = findStoredStalls(event.id);
     const of = stalls.slots.reduce((n, s) => n + s.approved, 0);
     if (of === 0) return sum;
@@ -600,7 +634,7 @@ export const listReviewTasks = cache(async (session: Session): Promise<ReviewTas
   if (!useSamples || session.role !== "organiser") return [];
   const now = new Date();
   const { requests } = await listMyHiring(session);
-  const events = new Map(allStoredEvents().map((e) => [e.id, e.title]));
+  const events = new Map(ownedEvents(session).map((e) => [e.id, e.title]));
   const fromBookings = requests
     .filter((r) => r.status === "accepted" && r.completedAt)
     .map((r) => ({

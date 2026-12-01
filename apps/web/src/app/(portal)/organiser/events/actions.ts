@@ -29,6 +29,7 @@ export async function createEvent(_previous: EventFormState, form: FormData): Pr
 
   revalidatePath(routes.myEvents);
   revalidatePath(routes.dashboard);
+  revalidatePath(routes.events);
   redirect(afterSave(result.event.id, intent));
 }
 
@@ -57,6 +58,7 @@ export async function saveEvent(eventId: string, _previous: EventFormState, form
 
   revalidatePath(routes.myEvents);
   revalidatePath(routes.dashboard);
+  revalidatePath(routes.events);
   revalidatePath(routes.event(eventId));
   redirect(becomesPublic ? routes.eventPublished(eventId) : afterSave(eventId, intent, isPublic));
 }
@@ -86,6 +88,7 @@ function field(form: FormData, name: string): string {
 function refresh(eventId: string) {
   revalidatePath(routes.myEvents);
   revalidatePath(routes.dashboard);
+  revalidatePath(routes.events);
   revalidatePath(routes.manageEvent(eventId));
   revalidatePath(routes.event(eventId));
 }

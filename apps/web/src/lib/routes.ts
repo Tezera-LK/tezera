@@ -84,6 +84,8 @@ export const routes = {
   adminTools: "/admin",
 
   // public: anyone, even without logging in
+  // every upcoming public event (SP-16), and one event's page (SP-14)
+  events: "/events",
   event: (eventId: string) => `/events/${segment(eventId)}`,
   organiser: (organiserId: string) => `/organisers/${segment(organiserId)}`,
   vendor: (vendorId: string) => `/vendors/${segment(vendorId)}`,

@@ -158,6 +158,8 @@ export type KnowBeforeYouGo = {
 // date "2026-12-12", times "18:00" (Sri Lanka time).
 export type EventDraft = {
   title: string;
+  // one line for event cards and link previews (SP-15); the description is the long version
+  summary: string;
   category: string;
   ageRating: AgeRating;
   date: string;
@@ -165,6 +167,8 @@ export type EventDraft = {
   endTime: string;
   venueName: string;
   address: string;
+  // one of lib/districts.ts; what the public events list shows and will filter by
+  district: string;
   description: string;
   lineup: LineupItem[];
   entry: Entry;
@@ -173,6 +177,9 @@ export type EventDraft = {
 
 export type ManagedEvent = EventDraft & {
   id: string;
+  // the user id (Cognito sub) of the organiser who made it. Only they see it in the portal, and
+  // only they can edit, postpone or cancel it (SP-17). The API must check this too (SP-11).
+  ownerId: string;
   status: ManagedEventStatus;
   // ISO 8601, built from date + time; null while a draft has no date
   startsAt: string | null;

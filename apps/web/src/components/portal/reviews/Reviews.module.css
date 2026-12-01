@@ -21,7 +21,8 @@
 .tabs {
   display: flex;
   justify-self: start;
-  gap: 4px;
+  /* 6px between the tabs (O29) */
+  gap: 6px;
   padding: 4px;
   border-radius: 21px;
   background: var(--card);
@@ -33,7 +34,8 @@
   height: 34px;
   padding: 0 16px;
   border-radius: 17px;
-  color: var(--t);
+  /* the other tab's text is #56616c (O29) */
+  color: var(--muted);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -52,20 +54,63 @@
   background: var(--card);
 }
 
-/* the averages: a big number over its label, in a row */
+/* the averages: one 85px tile per score, sharing the width 12px apart, 13px under the title
+   (O29: three 229.3px tiles at y391.8; O49: four) */
 .averages {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 12px;
-  margin: 0;
-  padding: 8px 16px 12px;
+  margin: 3px 0 0;
+  padding: 0;
 }
 
+/* the value 15.8px from the top, the 12px label 38.7px under it, as the tiles above (O29) */
 .average {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
   gap: 8px;
+  box-sizing: border-box;
+  min-height: 85px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  background: var(--card);
+}
+
+/* the blocks under the header are 16px apart: tiles 183.5, tabs 284.6, averages 342.6,
+   first review 508.8, the next 646.5 (O29) */
+.stack {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+.reviewList.reviewList {
+  gap: 16px;
+}
+
+/* one review, 121.7px tall: the buttons 16px from the top, the scores 11px under them and the
+   text 13px under the scores (O29) */
+.reviewCard {
+  gap: 11px;
+  padding: 16px 16px 17px;
+}
+
+.reviewCard > .text {
+  margin-top: 2px;
+}
+
+/* "Reply", "Report" and "Review": 32px #d7dfea buttons with 10px corners (O29) */
+.smallButton.smallButton {
+  border-radius: 10px;
+}
+
+/* "Average rating" etc.: the header's lede is one 17px line (O29) */
+.lede {
+  margin-bottom: -2px;
+  line-height: normal;
 }
 
 .averageValue {
@@ -86,11 +131,12 @@
   gap: 8px;
 }
 
+/* "★ 5 · Payment 5 · Communication 5 · Planning 4.5": bold 14px, one 17px line (O29) */
 .scores {
   margin: 0;
-  padding-left: 12px;
   font-size: 14px;
   font-weight: 700;
+  line-height: normal;
 }
 
 .text {
@@ -235,11 +281,12 @@ textarea.textarea {
   gap: 8px;
 }
 
+/* "All districts ▾", "Photography ▾": 28px white pills, 12px bold (O31) */
 .pillSelect {
-  height: 32px;
+  height: 28px;
   padding: 0 12px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--card);
   color: var(--t);
   font: 700 12px/1 var(--font-instrument), var(--font);
@@ -276,14 +323,166 @@ a.rowLink:hover {
   text-decoration: underline;
 }
 
+/* "#4" in Your rank: Bricolage 30px, 36px tall at y165, the line under it at y207.5 (O31) */
 .bigNumber {
-  margin: 0;
-  font: 700 26px/1.2 var(--title-font);
+  margin: 6px 0 -4px;
+  font: 700 30px/36px var(--title-font);
 }
 
 @media (max-width: 900px) {
   .tiles,
   .averages {
+    grid-auto-flow: row;
     grid-template-columns: 1fr 1fr;
   }
+}
+
+/* the rank tile opens Leaderboards (O29) */
+a.tileLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.tileLink:hover {
+  box-shadow: inset 0 0 0 2px var(--pill);
+}
+
+/* ---------- Reply and report dialogs (O46, O47), Figma check 1 Dec ---------- */
+/* "Cancel" (140px) and "Post reply" / "Send report": 48px with 14px corners */
+.dialogButton.dialogButton {
+  border-radius: 14px;
+}
+
+/* the reply box is about 98px tall (O46) */
+textarea.replyArea {
+  min-height: 98px;
+}
+
+/* "Tell us more (optional)" is about 78px tall (O47) */
+textarea.noteArea {
+  min-height: 78px;
+}
+
+/* the reasons are filled 18px circles: #cbd5e1, the chosen one in the role colour (O47) */
+.radio input[type="radio"] {
+  flex: none;
+  appearance: none;
+  border-radius: 50%;
+  background: var(--avatar);
+  cursor: pointer;
+}
+
+.radio input[type="radio"]:checked {
+  background: var(--p);
+}
+
+.radio input[type="radio"]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Review a provider (O30), Figma check 1 Dec ---------- */
+/* the banner's second line is 13px #56616c */
+.noticeText {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* the white card: the 48px avatar 16px from the top, then 57.7px score rows 10px apart */
+.writeCard {
+  padding-top: 16px;
+}
+
+/* the review box is 100px tall */
+textarea.writeArea {
+  min-height: 100px;
+}
+
+/* the score is five 22px stars on the right of the row: the chosen one and the ones before it
+   #282829, the rest #56616c (Figma draws "★★★★" and "★") */
+.starChoices {
+  display: flex;
+  align-items: center;
+}
+
+.starChoices .scoreChoice {
+  width: 18px;
+  height: 34px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.starChoices .scoreChoice:has(input:checked),
+.starChoices .scoreChoice:has(~ .scoreChoice input:checked) {
+  background: transparent;
+  color: var(--t);
+}
+
+/* "Save for later" 180px and white, "Submit review" the rest, 48px with 14px corners */
+.writeActions.writeActions {
+  grid-template-columns: 180px minmax(0, 1fr);
+}
+
+.writeActions.writeActions > * {
+  border-radius: 14px;
+}
+
+/* the buttons sit 16px under the card (O30) */
+.writeForm.writeForm {
+  gap: 16px;
+}
+
+/* ---------- Review posted (O48), Figma check 1 Dec ---------- */
+/* "‹  Back" sits 12px above the card */
+.postedStack {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* the card: the 72px circle 48px from the top, the title 14.9px under it, the line 6.3px under
+   the title, the buttons 18.3px under the line and 48px above the bottom */
+.postedTitle.postedTitle {
+  margin-top: 15px;
+}
+
+.postedText.postedText {
+  margin-top: 6px;
+  line-height: normal;
+}
+
+.postedActions.postedActions {
+  margin-top: 18px;
+}
+
+/* "Review Batik Lane next" filled, "Back to reviews" #d7dfea, both 48px with 14px corners */
+.postedActions.postedActions > * {
+  border-radius: 14px;
+}
+
+.postedActions.postedActions > .postedBack {
+  background: var(--page);
+}
+
+/* the ✓ in the circle: bold 34px #2b6b38 */
+.heroCheck {
+  display: grid;
+  place-items: center;
+  color: #2b6b38;
+  font: 700 34px/1 var(--font-instrument), var(--font);
+}
+
+/* the name in the signed-in organiser's band starts 6.8px further in (O31) */
+.youRow.youRow > th {
+  padding-left: 7px;
+}
+
+/* the filter buttons are 28px too (O31) */
+.showButton.showButton {
+  height: 28px;
+  border-radius: 14px;
 }

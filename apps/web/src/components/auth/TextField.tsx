@@ -15,7 +15,7 @@ import styles from "./Form.module.css";
 type TextFieldProps = React.ComponentProps<"input"> & {
   id: string;        // required: links the <label> to the <input>
   label: string;     // the text above the box
-  error?: string;    // shown in red when there's a problem
+  error?: React.ReactNode; // shown in red when there's a problem (text, or text with a link)
   hint?: string;     // grey help text, shown when there's no error
 };
 

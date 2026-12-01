@@ -40,3 +40,30 @@
 .current {
   color: var(--auth-text);
 }
+
+/* ── BARE: bars only (O04, C04, C18, C19) ─────────────────────
+   6px bars with round ends, 8px apart; a bar not reached yet is
+   --auth-track (#c2cdd9 organiser, #ead9d4 attendee). The title starts
+   14px under them. */
+.bare {
+  margin-bottom: 14px;
+}
+
+.bare .step::before {
+  background: var(--auth-track, var(--auth-line));
+}
+
+.bare .done::before,
+.bare .current::before {
+  background: var(--auth-primary);
+}
+
+/* The step name, kept for screen readers only. */
+.name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

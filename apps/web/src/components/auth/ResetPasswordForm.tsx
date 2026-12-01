@@ -31,6 +31,23 @@ import type { Role } from "@/lib/roles";
 // Which stage the page is showing. A union type keeps it to these three.
 type Stage = "request" | "reset" | "done";
 
+// Wording from Figma O33, O34, C76 and C17. Only email accounts have a
+// password, so this page asks for an email address where the frames say
+// "email or phone number".
+const TEXT = {
+  requestTitle: "Reset your password",
+  requestSubtitle: "Enter your email address and we will send a reset code.",
+  resetTitle: "Set a new password", // O34
+  sentTo: "We sent a 6-digit code to ",
+  newPassword: "New password",
+  newPasswordHint: "8+ characters with a number, a capital, a small letter and a symbol.",
+  confirm: "Confirm new password", // O34
+  noMatch: "Passwords do not match",
+  differentEmail: "Use a different email", // C17
+  resend: "Resend code",
+  resent: "We sent a new code.",
+};
+
 type Errors = {
   identifier?: string;
   code?: string;
@@ -49,6 +66,7 @@ export default function ResetPasswordForm({ role }: { role: Role }) {
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
 
   // ── STAGE 1: send the code ───────────────────────────────
   async function handleRequest(event: React.FormEvent<HTMLFormElement>) {
@@ -84,7 +102,7 @@ export default function ResetPasswordForm({ role }: { role: Role }) {
     if (code.length < 6) found.code = "Enter all 6 digits.";
     const passwordProblem = checkPassword(password);
     if (passwordProblem) found.password = passwordProblem;
-    if (confirm !== password) found.confirm = "The passwords don't match.";
+    if (confirm !== password) found.confirm = TEXT.noMatch;
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -101,6 +119,18 @@ export default function ResetPasswordForm({ role }: { role: Role }) {
   }
 
   // ── WHAT TO SHOW: one of three stages ────────────────────
+  // C17 "Resend code": ask Cognito for another code for the same address.
+  async function handleResend() {
+    setErrors({});
+    try {
+      await resetPassword({ username });
+      setCode("");
+      setStatus(TEXT.resent);
+    } catch (error) {
+      setErrors({ code: authErrorMessage(error) });
+    }
+  }
+
   if (stage === "done") {
     return (
       <div>
@@ -116,11 +146,9 @@ export default function ResetPasswordForm({ role }: { role: Role }) {
 
   return (
     <div>
-      <h2 className={formStyles.title}>Reset your password</h2>
+      <h2 className={formStyles.title}>{stage === "request" ? TEXT.requestTitle : TEXT.resetTitle}</h2>
       <p className={formStyles.subtitle}>
-        {stage === "request"
-          ? "Enter your email address and we will send a reset code."
-          : `We sent a 6-digit code to ${sentTo}.`}
+        {stage === "request" ? TEXT.requestSubtitle : TEXT.sentTo + sentTo}
       </p>
 
       {stage === "request" ? (
@@ -162,40 +190,45 @@ export default function ResetPasswordForm({ role }: { role: Role }) {
             </p>
           )}
 
-          {/* The "Then set a new password" box from the design. */}
-          <div className={formStyles.card}>
-            <h3 className={formStyles.cardTitle}>Set a new password</h3>
-            <div className={formStyles.row}>
-              <PasswordField
-                id="new-password"
-                label="New password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                error={errors.password}
-              />
-              <PasswordField
-                id="confirm-password"
-                label="Confirm"
-                autoComplete="new-password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                error={errors.confirm}
-              />
-            </div>
-          </div>
+          {/* O34: the two password boxes, full width, one under the other. */}
+          <PasswordField
+            id="new-password"
+            label={TEXT.newPassword}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={errors.password}
+            hint={TEXT.newPasswordHint}
+          />
+          <PasswordField
+            id="confirm-password"
+            label={TEXT.confirm}
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            error={errors.confirm}
+          />
 
           <Button type="submit" disabled={busy}>
             {busy ? "Saving…" : "Save new password"}
           </Button>
 
+          {/* C17: "Use a different email" on the left, "Resend code" on the right. */}
           <p className={formStyles.metaRow}>
-            Wrong address?{" "}
             {/* Back to stage 1, keeping what they typed. */}
             <button type="button" className={formStyles.linkButton} onClick={() => setStage("request")}>
-              Change it
+              {TEXT.differentEmail}
+            </button>
+            <button type="button" className={formStyles.linkButton} onClick={handleResend}>
+              {TEXT.resend}
             </button>
           </p>
+
+          {status && (
+            <p className={formStyles.status} role="status">
+              {status}
+            </p>
+          )}
         </form>
       )}
     </div>

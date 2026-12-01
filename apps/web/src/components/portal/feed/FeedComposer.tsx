@@ -9,11 +9,12 @@ import styles from "./Feed.module.css";
 
 const TEXT = {
   newPost: "New post",
-  reel: "Reel",
+  // O26 and O99 call the video kind "Promo"
+  reel: "Promo",
   image: "Image or poster",
   kind: "What to post",
   addImage: "Add an image or poster",
-  addReel: "Add a reel",
+  addReel: "Add a promo",
   drag: "Drag a file here or choose one",
   change: "Choose another file",
   caption: "Caption",
@@ -27,7 +28,7 @@ const TEXT = {
   coverAt: (s: number) => `Frame at 0:${String(s).padStart(2, "0")}`,
   post: "Post",
   postReel: "Post when ready",
-  cancel: "Cancel",
+  cancel: "Cancel upload",
   size: (bytes: number) => `${Math.max(1, Math.round(bytes / 1024 / 1024))} MB`,
   length: (s: number) => `0:${String(Math.round(s)).padStart(2, "0")}`,
   storage: "Uploading starts once storage is connected; for now the post keeps the file's name.",
@@ -35,7 +36,7 @@ const TEXT = {
 
 const ERRORS: Record<string, string> = {
   file: "Choose a file to post.",
-  reel: "A reel is a video of up to 60 seconds and 100 MB.",
+  reel: "A promo is a video of up to 60 seconds and 100 MB.",
   image: "Choose an image: JPG, PNG or WebP.",
   caption: "Add a caption.",
   save: "That didn't post. Saving needs the backend (EN-03).",

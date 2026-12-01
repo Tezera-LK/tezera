@@ -25,6 +25,7 @@ export default async function EditEventPage({ params }: Props) {
   // only the form's fields, so the client gets nothing it doesn't need
   const initial: EventDraft = {
     title: event.title,
+    summary: event.summary,
     category: event.category,
     ageRating: event.ageRating,
     date: event.date,
@@ -32,6 +33,7 @@ export default async function EditEventPage({ params }: Props) {
     endTime: event.endTime,
     venueName: event.venueName,
     address: event.address,
+    district: event.district,
     description: event.description,
     lineup: event.lineup,
     entry: event.entry,

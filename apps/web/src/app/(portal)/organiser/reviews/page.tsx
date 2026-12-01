@@ -26,6 +26,8 @@ const TEXT = {
   title: "Reviews",
   lede: "From providers you worked with and people who marked your events Going",
   average: "Average rating",
+  // "★ 4.6" on the first tile and the averages (O29, O49)
+  stars: (n: number | string) => `★ ${n}`,
   reviews: "Reviews",
   tier: "Tier",
   rank: "Rank among organisers",
@@ -57,8 +59,8 @@ type Props = { searchParams: Promise<{ tab?: string; reply?: string; report?: st
 // "Oct", the month a review was written
 const month = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", timeZone: "Asia/Colombo" });
 
-// "4.5 · Payment 5 · Communication 4 · Planning 4.5"
-const scoreLine = (r: ReceivedReview) => [String(r.overall), ...r.scores.map((s) => `${s.label} ${s.value}`)].join(" · ");
+// "★ 4.5 · Payment 5 · Communication 4 · Planning 4.5" (O29)
+const scoreLine = (r: ReceivedReview) => [`★ ${r.overall}`, ...r.scores.map((s) => `${s.label} ${s.value}`)].join(" · ");
 
 // Reviews (Figma O29 from providers; ?tab=consumers is O49): the organiser's numbers, the
 // averages, each review with Reply and Report (O46, O47), and who they still have to review.
@@ -78,14 +80,15 @@ export default async function ReviewsPage({ searchParams }: Props) {
     <>
       <Panel title={TEXT.waiting} empty={tasks.length === 0 ? TEXT.nothingWaiting : undefined}>
         {tasks.length > 0 &&
-          tasks.map((t) => (
+          tasks.map((t, i) => (
             <div key={t.id} className={hiring.whiteRow}>
               <Thumb size={36} shape="round" />
               <span className={ui.rowText}>
                 <span className={ui.rowTitle}>{t.name}</span>
                 <span className={hiring.sub}>{`${t.kind} · ${t.eventTitle}`}</span>
               </span>
-              <Link href={routes.writeReview(t.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`} aria-label={TEXT.reviewWho(t.name)}>
+              {/* O29: the first one's "Review" is filled, the others pale */}
+              <Link href={routes.writeReview(t.id)} className={`${ui.rowButton} ${i === 0 ? ui.rowButtonPrimary : ""} ${styles.smallButton}`} aria-label={TEXT.reviewWho(t.name)}>
                 {TEXT.review}
               </Link>
             </div>
@@ -103,18 +106,20 @@ export default async function ReviewsPage({ searchParams }: Props) {
       <Columns aside={aside}>
         <header className={hiring.pageHeadText}>
           <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-          <p className={hiring.lede}>{TEXT.lede}</p>
+          <p className={`${hiring.lede} ${styles.lede}`}>{TEXT.lede}</p>
         </header>
+        <div className={styles.stack}>
         {query.saved && (
           <p className={styles.notice} role="status">
             {TEXT.saved}
           </p>
         )}
         <dl className={styles.tiles}>
-          <Tile value={String(profile?.rating ?? "–")} label={TEXT.average} />
+          <Tile value={profile?.rating ? TEXT.stars(profile.rating) : "–"} label={TEXT.average} />
           <Tile value={formatCount(profile?.reviews ?? 0)} label={TEXT.reviews} />
           <Tile value={profile?.badge ?? "New"} label={TEXT.tier} />
-          <Tile value={profile?.rank ? `#${profile.rank}` : "–"} label={TEXT.rank} />
+          {/* O29: the rank opens Leaderboards (O31) */}
+          <Tile value={profile?.rank ? `#${profile.rank}` : "–"} label={TEXT.rank} href={routes.leaderboards} />
         </dl>
 
         <nav className={styles.tabs} aria-label={TEXT.tabsLabel}>
@@ -135,7 +140,7 @@ export default async function ReviewsPage({ searchParams }: Props) {
               {averages.map(([label, value]) => (
                 <div key={label} className={styles.average}>
                   <dt className={tables.small}>{label}</dt>
-                  <dd className={styles.averageValue}>{value}</dd>
+                  <dd className={styles.averageValue}>{TEXT.stars(value)}</dd>
                 </div>
               ))}
             </dl>
@@ -145,21 +150,21 @@ export default async function ReviewsPage({ searchParams }: Props) {
         {list.length === 0 ? (
           <p className={ui.muted}>{TEXT.none}</p>
         ) : (
-          <ul className={ui.rows}>
+          <ul className={`${ui.rows} ${styles.reviewList}`}>
             {list.map((r) => (
-              <li key={r.id} className={styles.card}>
+              <li key={r.id} className={`${styles.card} ${styles.reviewCard}`}>
                 <div className={styles.reviewHead}>
                   <span className={tables.small}>
                     {consumers ? `${r.by} · ${TEXT.went(r.event)}` : [r.by, r.byRole, r.event, month(r.at)].join(" · ")}
                   </span>
                   <span className={styles.reviewButtons}>
                     {!r.reply && (
-                      <Link href={`${tab}${join}reply=${r.id}`} scroll={false} className={ui.rowButton} aria-label={TEXT.replyTo(r.by)}>
+                      <Link href={`${tab}${join}reply=${r.id}`} scroll={false} className={`${ui.rowButton} ${styles.smallButton}`} aria-label={TEXT.replyTo(r.by)}>
                         {TEXT.reply}
                       </Link>
                     )}
                     {!r.reported && (
-                      <Link href={`${tab}${join}report=${r.id}`} scroll={false} className={ui.rowButton} aria-label={TEXT.reportWho(r.by)}>
+                      <Link href={`${tab}${join}report=${r.id}`} scroll={false} className={`${ui.rowButton} ${styles.smallButton}`} aria-label={TEXT.reportWho(r.by)}>
                         {TEXT.report}
                       </Link>
                     )}
@@ -179,6 +184,7 @@ export default async function ReviewsPage({ searchParams }: Props) {
           </ul>
         )}
         {consumers && <p className={tables.small}>{TEXT.consumersNote}</p>}
+        </div>
       </Columns>
       {replying && <ReplyDialog review={replying} close={tab} error={query.error} />}
       {reporting && <ReportDialog review={reporting} close={tab} error={query.error} />}
@@ -186,12 +192,19 @@ export default async function ReviewsPage({ searchParams }: Props) {
   );
 }
 
-function Tile({ value, label }: { value: string; label: string }) {
-  return (
-    <div className={events.tile}>
+function Tile({ value, label, href }: { value: string; label: string; href?: string }) {
+  const inside = (
+    <>
       <dt className={`${ui.muted} ${events.tileLabel}`}>{label}</dt>
       <dd className={events.tileValue}>{value}</dd>
-    </div>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={`${events.tile} ${styles.tileLink}`}>
+      {inside}
+    </Link>
+  ) : (
+    <div className={events.tile}>{inside}</div>
   );
 }
 
@@ -218,17 +231,17 @@ function ReplyDialog({ review, close, error }: { review: ReceivedReview; close: 
   return (
     <Dialog title={DIALOG.replyTitle(review.by)} subtitle={DIALOG.replySubtitle} closeHref={close} closeLabel={DIALOG.close} narrow>
       <div className={styles.quoted}>
-        <span className={ui.rowTitle}>{review.overall}</span>
+        <span className={ui.rowTitle}>{TEXT.stars(review.overall)}</span>
         <span className={styles.text}>{review.text}</span>
       </div>
       <form action={replyToReview.bind(null, review.id)} className={tables.dialogForm}>
-        <CountedTextarea name="reply" max={REPLY_MAX} label={DIALOG.yourReply} placeholder={DIALOG.replyPlaceholder} className={styles.textarea} />
+        <CountedTextarea name="reply" max={REPLY_MAX} label={DIALOG.yourReply} placeholder={DIALOG.replyPlaceholder} className={`${styles.textarea} ${styles.replyArea}`} />
         {error === "reply" && <p className={forms.error}>{DIALOG.replyError}</p>}
         <div className={tables.dialogActions}>
-          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.dialogButton}`}>
             {DIALOG.cancel}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.dialogButton}`}>
             {DIALOG.post}
           </button>
         </div>
@@ -254,14 +267,14 @@ function ReportDialog({ review, close, error }: { review: ReceivedReview; close:
         {error === "reason" && <p className={forms.error}>{DIALOG.reasonError}</p>}
         <label className={forms.field}>
           <span className={forms.label}>{DIALOG.more}</span>
-          <textarea name="note" rows={3} className={`${forms.input} ${styles.textarea}`} />
+          <textarea name="note" rows={3} className={`${forms.input} ${styles.textarea} ${styles.noteArea}`} />
         </label>
         <p className={tables.small}>{DIALOG.lowRating}</p>
         <div className={tables.dialogActions}>
-          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.dialogButton}`}>
             {DIALOG.cancel}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.dialogButton}`}>
             {DIALOG.send}
           </button>
         </div>

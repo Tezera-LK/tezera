@@ -55,13 +55,14 @@ function newId(title: string): string {
   return `evt-${slug || "event"}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-// Adds a new event as a draft or published, and returns it.
-export function insertStoredEvent(draft: EventDraft, publish: boolean): ManagedEvent {
+// Adds a new event as a draft or published, owned by `ownerId`, and returns it.
+export function insertStoredEvent(draft: EventDraft, publish: boolean, ownerId: string): ManagedEvent {
   const now = new Date().toISOString();
   const event: ManagedEvent = {
     ...draft,
     ...startAndEnd(draft),
     id: newId(draft.title),
+    ownerId,
     status: publish ? "published" : "draft",
     going: 0,
     interested: 0,
@@ -86,7 +87,8 @@ export function updateStoredEvent(id: string, patch: Partial<ManagedEvent>): Man
   const list = events();
   const index = list.findIndex((e) => e.id === id);
   if (index === -1) return null;
-  const merged = { ...list[index], ...patch, editedAt: new Date().toISOString() };
+  // an event never changes hands, whatever the patch says
+  const merged = { ...list[index], ...patch, ownerId: list[index].ownerId, editedAt: new Date().toISOString() };
   const updated = { ...merged, ...startAndEnd(merged) };
   list[index] = updated;
   return structuredClone(updated);

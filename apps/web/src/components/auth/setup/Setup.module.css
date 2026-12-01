@@ -58,20 +58,73 @@
   background: var(--auth-line);
 }
 
-/* Logo upload: square preview + button + help text in a row. */
-.logoRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
+/* ── O04: LOGO AND COVER PHOTO ────────────────────────────────
+   A 96px column (an 80px circle with "Upload logo" under it), 16px gap,
+   then the cover photo box (348 x 80, 12px corners) with its caption. */
+.media {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 16px;
 }
 
-.logoPreview {
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  background: var(--auth-selected);
-  object-fit: cover;          /* fill the square without stretching the image */
+.mediaPick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.coverPick {
+  align-items: flex-start;
+}
+
+.logoCircle {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--auth-avatar, var(--auth-selected));
+  object-fit: cover;          /* fill the circle without stretching the image */
+}
+
+/* An empty cover: the grey photo placeholder with its two diagonals. */
+.cover {
+  width: 100%;
+  height: 80px;
+  border-radius: 12px;
+  background: var(--auth-avatar, var(--auth-selected));
+  object-fit: cover;
+}
+
+span.cover {
+  background:
+    linear-gradient(to top right, transparent calc(50% - 0.5px), var(--auth-avatar-line, var(--auth-line)) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom right, transparent calc(50% - 0.5px), var(--auth-avatar-line, var(--auth-line)) 50%, transparent calc(50% + 0.5px)),
+    var(--auth-avatar, var(--auth-selected));
+}
+
+/* "Upload logo": 13px bold in the link colour. */
+.mediaLink {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--auth-link);
+}
+
+/* "Cover photo · optional": 12px grey. */
+.mediaCaption {
+  font-size: 12px;
+  color: var(--auth-muted);
+}
+
+.mediaPick:has(input:focus-visible) .logoCircle,
+.mediaPick:has(input:focus-visible) .cover {
+  outline: 2px solid var(--auth-primary);
+  outline-offset: 2px;
+}
+
+/* O04 spaces its parts 14px apart (the other forms use 16px). */
+.tight {
+  gap: 14px;
 }
 
 /* The real file input is hidden; a styled <label> opens it. */
@@ -117,4 +170,66 @@
   .addService {
     grid-template-columns: 1fr;
   }
+}
+
+/* ── C19: ORGANISERS TO FOLLOW ───────────────────────────────
+   White 460 x 64 rows, 12px corners, no border, 8px apart; a 44px round
+   picture 14px in; name 14px bold and a 12px grey line; the button 14px
+   from the right. */
+.orgList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orgRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 1px solid transparent;   /* shows in high-contrast mode */
+  border-radius: 12px;
+  background: var(--auth-surface);
+}
+
+.orgAvatar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--auth-avatar, var(--auth-line));
+}
+
+.orgText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.orgName {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.orgDetail {
+  font-size: 12px;
+  color: var(--auth-muted);
+}
+
+/* C19 "Follow": the page colour, not white, so it shows on the white row.
+   (.orgRow in front so it wins over Form.module.css .outline.) */
+.orgRow .follow {
+  background: var(--auth-bg);
+}
+
+/* C04: the Skip / Continue buttons start 16px under the step. */
+.stepActions {
+  margin-top: 16px;
 }

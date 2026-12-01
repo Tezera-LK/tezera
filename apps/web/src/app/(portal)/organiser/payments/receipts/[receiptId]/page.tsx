@@ -6,6 +6,7 @@ import Panel from "@/components/portal/Panel";
 import Thumb from "@/components/portal/Thumb";
 import books from "@/components/portal/hiring/Bookings.module.css";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import { PrintButton, TestBanner } from "@/components/portal/hiring/PaymentBits";
 import shell from "@/components/portal/PortalShell.module.css";
 import tables from "@/components/portal/tables.module.css";
@@ -85,7 +86,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ receip
       {booking && (
         <Panel title={TEXT.somethingWrong}>
           <p className={tables.panelText}>{TEXT.wrongText}</p>
-          <Link href={`${routes.booking(booking.id)}?dialog=report`} className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink}`}>
+          <Link href={`${routes.booking(booking.id)}?dialog=report`} className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink} ${styles.button12}`}>
             {TEXT.report}
           </Link>
         </Panel>
@@ -95,12 +96,13 @@ export default async function ReceiptPage({ params }: { params: Promise<{ receip
 
   return (
     <Columns aside={aside}>
+      <BackLink href={routes.payments} />
       <header className={styles.pageHead}>
         <div className={styles.pageHeadText}>
           <h1 className={styles.pageTitle}>{TEXT.title}</h1>
-          <p className={styles.lede}>{TEXT.lede(receipt.id, receipt.at)}</p>
+          <p className={`${styles.lede} ${styles.ledeTight}`}>{TEXT.lede(receipt.id, receipt.at)}</p>
         </div>
-        <PrintButton className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.bigPill} ${books.printButton}`}>{TEXT.download}</PrintButton>
+        <PrintButton className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.bigPill} ${books.printButton} ${styles.button12}`}>{TEXT.download}</PrintButton>
       </header>
       <TestBanner />
       <article className={books.receipt} aria-label={`${TEXT.title} ${receipt.id}`}>

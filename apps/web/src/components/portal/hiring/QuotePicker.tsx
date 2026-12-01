@@ -53,7 +53,7 @@ export default function QuotePicker({ action, prices, initial, children }: Props
           </span>
           <span className={styles.sub}>{TEXT.hint}</span>
         </span>
-        <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`} disabled={picked.size === 0}>
+        <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.button14}`} disabled={picked.size === 0}>
           {TEXT.accept}
         </button>
       </div>

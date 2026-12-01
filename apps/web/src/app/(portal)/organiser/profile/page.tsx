@@ -30,6 +30,8 @@ const TEXT = {
   saved: "Profile saved.",
   nameCheck: "An admin is checking your new name. Your Verified badge stays meanwhile.",
   reviews: (n: number) => `${formatCount(n)} reviews`,
+  // "★ 4.6" on the first tile and in the past events' Rating column (O27, O45)
+  stars: (n: number) => `★ ${n}`,
   rank: "among organisers",
   followers: "followers",
   eventsRun: "events run",
@@ -98,7 +100,9 @@ export default async function ProfilePage({ searchParams }: Props) {
         {/* wrapped so the chip keeps its own width in the panel's grid */}
         {profile.verified && (
           <div>
-            <Chip tone="good">{TEXT.verified}</Chip>
+            <Chip tone="good" dot>
+              {TEXT.verified}
+            </Chip>
           </div>
         )}
         <p className={tables.panelText}>{profile.verified && profile.verifiedAt ? TEXT.approved(formatShortDate(profile.verifiedAt)) : TEXT.notVerified}</p>
@@ -110,8 +114,8 @@ export default async function ProfilePage({ searchParams }: Props) {
         </Panel>
       )}
       <Panel title={TEXT.reviewsTitle} link={{ label: TEXT.seeAllReviews, href: routes.reviews }}>
-        <p className={styles.bigNumber}>{profile.rating}</p>
-        <p className={tables.panelText}>{TEXT.fromReviews(profile.reviews)}</p>
+        <p className={styles.reviewNumber}>{profile.rating}</p>
+        <p className={styles.panelSmall}>{TEXT.fromReviews(profile.reviews)}</p>
       </Panel>
     </>
   );
@@ -119,16 +123,26 @@ export default async function ProfilePage({ searchParams }: Props) {
   return (
     <>
       <Columns aside={aside}>
+        <div className={styles.stack}>
         <section className={hiring.profileCard} aria-labelledby="profile-name">
           <div className={hiring.profileTop}>
             <Thumb size={88} shape="round" />
-            <div className={hiring.providerText}>
+            <div className={`${hiring.providerText} ${styles.headText}`}>
               <div className={hiring.nameLine}>
                 <h1 id="profile-name" className={hiring.profileName}>
                   {profile.name}
                 </h1>
-                {profile.verified && <Chip tone="good">{TEXT.verified}</Chip>}
-                {profile.badge && <Chip tone={profile.badge === "Top Rated" ? "strong" : "soft"}>{profile.badge}</Chip>}
+                {/* O27: "● Verified" in green and "● Top Rated" in the pale #edf1f6 tag */}
+                {profile.verified && (
+                  <Chip tone="good" dot>
+                    {TEXT.verified}
+                  </Chip>
+                )}
+                {profile.badge && (
+                  <Chip tone="soft" dot>
+                    {profile.badge}
+                  </Chip>
+                )}
               </div>
               <span className={hiring.meta}>{TEXT.lede(profile.eventTypes, profile.basedIn)}</span>
             </div>
@@ -136,16 +150,17 @@ export default async function ProfilePage({ searchParams }: Props) {
               {TEXT.edit}
             </Link>
           </div>
-          <p className={hiring.bio}>{profile.about}</p>
-          <dl className={hiring.profileTiles}>
-            <Tile value={String(profile.rating)} label={TEXT.reviews(profile.reviews)} />
-            <Tile value={profile.rank ? `#${profile.rank}` : "–"} label={TEXT.rank} />
+          <p className={`${hiring.bio} ${styles.bio}`}>{profile.about}</p>
+          {/* O27: each tile opens its page: reviews (O29), leaderboards (O31), followers (O43), past events (O45) */}
+          <dl className={`${hiring.profileTiles} ${styles.tiles}`}>
+            <Tile value={TEXT.stars(profile.rating)} label={TEXT.reviews(profile.reviews)} href={routes.reviews} />
+            <Tile value={profile.rank ? `#${profile.rank}` : "–"} label={TEXT.rank} href={routes.leaderboards} />
             {profile.showFollowers && <Tile value={compactCount(profile.followers)} label={TEXT.followers} href={routes.followers} />}
-            <Tile value={String(profile.eventsRun)} label={TEXT.eventsRun} />
+            <Tile value={String(profile.eventsRun)} label={TEXT.eventsRun} href={past ? undefined : `${routes.myProfile}?tab=past`} />
           </dl>
           <div className={hiring.chipRow}>
-            <CopyLink path={publicPath} label={TEXT.copyShort} copied={TEXT.copied} className={`${ui.rowButton} ${ui.rowButtonWhite}`} />
-            <Link href={`${routes.myProfile}?dialog=share`} scroll={false} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+            <CopyLink path={publicPath} label={TEXT.copyShort} copied={TEXT.copied} className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.cardButton}`} />
+            <Link href={`${routes.myProfile}?dialog=share`} scroll={false} className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.cardButton}`}>
               {TEXT.share}
             </Link>
           </div>
@@ -183,7 +198,11 @@ export default async function ProfilePage({ searchParams }: Props) {
                       <span className={ui.rowTitle}>{e.title}</span>
                       <span className={hiring.sub}>{TEXT.eventLine(e)}</span>
                     </span>
-                    {e.status === "postponed" && <Chip tone="warn">{TEXT.postponed}</Chip>}
+                    {e.status === "postponed" && (
+                      <Chip tone="warn" dot>
+                        {TEXT.postponed}
+                      </Chip>
+                    )}
                   </Link>
                 </li>
               ))}
@@ -193,15 +212,15 @@ export default async function ProfilePage({ searchParams }: Props) {
           <>
             {profile.showTrackRecord && (
               <section className={tables.section} aria-labelledby="track-title">
-                <h2 id="track-title" className={ui.sectionTitle}>
+                <h2 id="track-title" className={`${ui.sectionTitle} ${styles.trackTitle}`}>
                   {TEXT.trackRecord}
                 </h2>
                 <dl className={styles.track}>
-                  <Tile value={String(profile.eventsRun)} label={TEXT.eventsRun} />
-                  <Tile value={String(profile.trackRecord.wentAhead)} label={TEXT.wentAhead} />
-                  <Tile value={String(profile.trackRecord.postponed)} label={TEXT.postponedWord} />
-                  <Tile value={String(profile.trackRecord.cancelled)} label={TEXT.cancelledWord} />
-                  <Tile value={`${profile.trackRecord.paidOnTimePercent}%`} label={TEXT.paidOnTime} />
+                  <Tile value={String(profile.eventsRun)} label={TEXT.eventsRun} className={styles.trackTile} />
+                  <Tile value={String(profile.trackRecord.wentAhead)} label={TEXT.wentAhead} className={styles.trackTile} />
+                  <Tile value={String(profile.trackRecord.postponed)} label={TEXT.postponedWord} className={styles.trackTile} />
+                  <Tile value={String(profile.trackRecord.cancelled)} label={TEXT.cancelledWord} className={styles.trackTile} />
+                  <Tile value={`${profile.trackRecord.paidOnTimePercent}%`} label={TEXT.paidOnTime} className={styles.trackTile} />
                 </dl>
               </section>
             )}
@@ -233,7 +252,7 @@ export default async function ProfilePage({ searchParams }: Props) {
                         </th>
                         <td>{pastDate(r.date, now)}</td>
                         <td>{formatCount(r.going)}</td>
-                        <td>{r.rating ?? "–"}</td>
+                        <td>{r.rating === null ? "–" : TEXT.stars(r.rating)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -242,6 +261,7 @@ export default async function ProfilePage({ searchParams }: Props) {
             )}
           </>
         )}
+        </div>
       </Columns>
       {query.dialog === "share" && <ShareDialog shortLink={profile.shortLink} publicPath={publicPath} />}
     </>
@@ -255,7 +275,7 @@ function pastDate(date: string, now: Date): string {
 }
 
 // One white tile: the value big, the label under it. Followers opens the followers list.
-function Tile({ value, label, href }: { value: string; label: string; href?: string }) {
+function Tile({ value, label, href, className = "" }: { value: string; label: string; href?: string; className?: string }) {
   const inside = (
     <>
       <dt className={`${ui.muted} ${events.tileLabel}`}>{label}</dt>
@@ -263,11 +283,11 @@ function Tile({ value, label, href }: { value: string; label: string; href?: str
     </>
   );
   return href ? (
-    <Link href={href} className={`${events.tile} ${styles.tileLink}`}>
+    <Link href={href} className={`${events.tile} ${styles.tileLink} ${className}`}>
       {inside}
     </Link>
   ) : (
-    <div className={events.tile}>{inside}</div>
+    <div className={`${events.tile} ${className}`}>{inside}</div>
   );
 }
 
@@ -312,7 +332,7 @@ function ShareDialog({ shortLink, publicPath }: { shortLink: string; publicPath:
         <span className={forms.label}>{SHARE.shortLink}</span>
         <div className={styles.linkBox}>
           <span>{`tezera.lk/${shortLink}`}</span>
-          <CopyLink path={publicPath} label={SHARE.copy} copied={SHARE.copied} className={`${ui.rowButton} ${styles.plain}`} />
+          <CopyLink path={publicPath} label={SHARE.copy} copied={SHARE.copied} className={`${ui.rowButton} ${styles.plain} ${styles.copyText}`} />
         </div>
       </div>
       <div className={styles.shareGrid}>
@@ -333,8 +353,8 @@ function ShareDialog({ shortLink, publicPath }: { shortLink: string; publicPath:
           {SHARE.qr}
         </MaybeLink>
       </div>
-      <p className={tables.panelText}>{SHARE.note}</p>
-      <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+      <p className={styles.shareNote}>{SHARE.note}</p>
+      <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.doneButton}`}>
         {SHARE.done}
       </Link>
     </Dialog>

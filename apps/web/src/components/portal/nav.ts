@@ -26,7 +26,8 @@ export const NAV_TEXT = {
 const SHARED = {
   home: { label: "Home", href: routes.dashboard },
   messages: { label: "Messages" },
-  community: { label: "Community" },
+  // Figma's sidebar says "Forums" (O07, and the attendee frames); the page is still /organiser/community
+  community: { label: "Forums" },
   notifications: { label: "Notifications", href: routes.notifications },
   leaderboards: { label: "Leaderboards" },
   reviews: { label: "Reviews" },

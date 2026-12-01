@@ -6,6 +6,7 @@ import Columns from "@/components/portal/Columns";
 import Panel from "@/components/portal/Panel";
 import forms from "@/components/portal/forms.module.css";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import { TestBanner } from "@/components/portal/hiring/PaymentBits";
 import ui from "@/components/portal/ui.module.css";
 import { requireRole } from "@/lib/auth/session";
@@ -53,6 +54,7 @@ export default async function PaymentDonePage({ params }: { params: Promise<{ re
 
   return (
     <Columns aside={aside}>
+      <BackLink href={routes.payments} />
       <TestBanner />
       <section className={styles.hero} aria-labelledby="done-title">
         <span className={styles.heroDot} aria-hidden="true" />
@@ -61,14 +63,14 @@ export default async function PaymentDonePage({ params }: { params: Promise<{ re
         </h1>
         <p className={styles.heroText}>{TEXT.line(receipt.amountLkr, receipt.party, event?.title ?? "")}</p>
         <div className={`${styles.chipRow} ${styles.heroChips}`}>
-          <Chip tone="good">{TEXT.paid}</Chip>
+          <Chip tone="good" dot>{TEXT.paid}</Chip>
           <Chip tone="neutral">{TEXT.receipt(receipt.id)}</Chip>
         </div>
         <div className={styles.heroActions}>
-          <Link href={routes.receipt(receipt.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <Link href={routes.receipt(receipt.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.button14}`}>
             {TEXT.viewReceipt}
           </Link>
-          <Link href={routes.booking(receipt.requestId)} className={`${forms.bigButton} ${styles.plainButton}`}>
+          <Link href={routes.booking(receipt.requestId)} className={`${forms.bigButton} ${styles.plainButton} ${styles.button14}`}>
             {TEXT.backToBooking}
           </Link>
         </div>

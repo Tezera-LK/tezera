@@ -247,9 +247,10 @@ a.choice:hover {
 .switch {
   position: relative;
   flex: none;
+  /* 46 x 24 with an 18px knob (O32, O42) */
   width: 46px;
-  height: 26px;
-  border-radius: 13px;
+  height: 24px;
+  border-radius: 12px;
   background: #c2cdd9;
 }
 
@@ -258,8 +259,8 @@ a.choice:hover {
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: #fff;
   transition: transform 0.15s ease;
@@ -270,7 +271,7 @@ a.choice:hover {
 }
 
 .switch:has(input:checked)::after {
-  transform: translateX(20px);
+  transform: translateX(22px);
 }
 
 .switch:has(input:focus-visible) {
@@ -307,8 +308,9 @@ a.choice:hover {
   box-sizing: border-box;
   min-height: 48px;
   padding: 0 20px;
+  /* 14px corners on the 48px buttons (O08, O10, O19, O28, O41–O48, O53, O90–O98) */
   border: 0;
-  border-radius: 24px;
+  border-radius: 14px;
   background: var(--card);
   color: var(--t);
   font: 700 15px/1.22 var(--font-instrument), var(--font);

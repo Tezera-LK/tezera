@@ -39,11 +39,12 @@ const TEXT = {
   runningLate: "Running late",
 } as const;
 
-const STATUS: Record<OrganiserEventStatus, { label: string; tone: ChipTone }> = {
-  published: { label: "Published", tone: "good" },
-  postponed: { label: "Postponed", tone: "neutral" },
-  cancelled: { label: "Cancelled", tone: "neutral" },
-  draft: { label: "Draft", tone: "soft" },
+// Figma O05 draws "Published" and "Draft" with a 6px status dot, and "Postponed" as a plain grey tag.
+const STATUS: Record<OrganiserEventStatus, { label: string; tone: ChipTone; dot: boolean }> = {
+  published: { label: "Published", tone: "good", dot: true },
+  postponed: { label: "Postponed", tone: "neutral", dot: false },
+  cancelled: { label: "Cancelled", tone: "neutral", dot: false },
+  draft: { label: "Draft", tone: "soft", dot: true },
 };
 
 // "4 upcoming events", "1 upcoming event"
@@ -73,7 +74,7 @@ export default function OrganiserDashboard({ data, now }: { data: Data; now: Dat
         {attention.length === 0 ? (
           <p className={shell.panelEmpty}>{TEXT.nothingWaiting}</p>
         ) : (
-          <ul className={ui.rows}>
+          <ul className={`${ui.rows} ${styles.attentionList}`}>
             {attention.map((item) => (
               <li key={item.id}>
                 <MaybeLink href={item.href} className={`${ui.row} ${styles.attentionRow}`}>
@@ -99,7 +100,12 @@ export default function OrganiserDashboard({ data, now }: { data: Data; now: Dat
               <p className={styles.rankPosition}>{`#${rank.position} of ${rank.among}`}</p>
               <p className={ui.muted}>{`★ ${rank.rating} from ${formatCount(rank.reviews)} reviews`}</p>
             </div>
-            {rank.badge && <Chip tone="strong">{rank.badge}</Chip>}
+            {/* O05: a pale #edf1f6 tag with a dot and #3b566b text */}
+            {rank.badge && (
+              <Chip tone="soft" dot>
+                {rank.badge}
+              </Chip>
+            )}
           </div>
         </Panel>
       )}
@@ -135,9 +141,11 @@ export default function OrganiserDashboard({ data, now }: { data: Data; now: Dat
               {`${formatDayMonth(featured.startsAt)} · ${formatTime(featured.startsAt)} – ${formatTime(featured.endsAt)} · ${featured.venueName}`}
             </p>
             <div className={styles.chips}>
-              <Chip tone={STATUS[featured.status].tone}>{STATUS[featured.status].label}</Chip>
+              <Chip tone={STATUS[featured.status].tone} dot={STATUS[featured.status].dot}>
+                {STATUS[featured.status].label}
+              </Chip>
               {featured.liveStatus?.kind === "late" && (
-                <Chip tone="warn">{`${TEXT.runningLate} · ${formatTime(featured.liveStatus.newStartAt)}`}</Chip>
+                <Chip tone="warn" dot>{`${TEXT.runningLate} · ${formatTime(featured.liveStatus.newStartAt)}`}</Chip>
               )}
             </div>
             <div className={styles.featuredActions}>
@@ -215,7 +223,9 @@ function EventRow({ event }: { event: OrganiserEventRow }) {
         <span className={ui.muted}>{draft ? TEXT.notPublished : formatDayMonth(event.startsAt)}</span>
       </th>
       <td>
-        <Chip tone={status.tone}>{status.label}</Chip>
+        <Chip tone={status.tone} dot={status.dot}>
+          {status.label}
+        </Chip>
       </td>
       <td className={draft ? undefined : styles.strong}>{draft ? TEXT.none : formatCount(event.going)}</td>
       <td>{draft ? TEXT.none : formatCount(event.interested)}</td>

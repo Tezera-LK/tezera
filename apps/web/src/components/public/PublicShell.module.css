@@ -1,0 +1,76 @@
+/* The attendee shell around the public pages (PublicShell.tsx), from the attendee high-fid frames
+   C06, C75, C39, C40 and C22. The layout is the portal's (PortalShell.module.css, used read-only):
+   an 84px top bar, a 224px sidebar card 32px from the left, a 36px gutter, then the page. Figma draws
+   the attendee frames with exactly those sizes, so only the colours differ, and they are set here.
+   Figma has no styles or variables, so the values below are its literal ones (checked 1 Dec 2026). */
+
+/* The outer element carries the attendee palette (Palette.module.css); the shell element inside it
+   swaps the palette's mixed colours for Figma's literal ones. They are set on the inner element
+   because PortalShell.module.css's .shell builds its own variables (--side, --tint, --current...)
+   from these, on that same element. */
+.attendee {
+  --page: #f7f0ed;        /* page background */
+  --pill: #f6d3cd;        /* sidebar pills */
+  --pill-ink: #5b2a22;    /* their text */
+  --current-ink: #a54a3c; /* the current page's text, on its white pill */
+  --field: #e5c76c;       /* the search box and the round buttons */
+  --field-ink: #5a4710;   /* the search box's text */
+  --muted: #74687a;
+  --avatar: #e8dedb;      /* the empty profile circle */
+  --logo-2: #f09eb4;      /* the logo's second dot */
+  --soft: #fbe8eb;        /* the "Attendee" pill */
+  --chip-ink: #8a3f52;    /* its text */
+}
+
+/* PR #14 moved globals.css's `body { margin: 0 }` onto the landing page only, which left an 8px
+   border round these pages. Put it back while one of them is on screen (the portal does the same
+   for its shell, which sits directly in <body>; this one sits one level down, inside the palette).
+   The background is for the scrollbar gutter globals.css keeps when the page is too short to scroll. */
+:global(body):has(> .root) {
+  margin: 0;
+  background: #f7f0ed;
+}
+
+/* the palette wrapper; the shell inside it draws everything */
+.root {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* "Attendee" in a 26px pale pink pill (#fbe8eb) with #8a3f52 text, 12px bold: 98 x 26 in Figma.
+   Same box as the portal's role chip, which takes its text colour from --current-ink instead. */
+.roleChip {
+  margin-left: 4px;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 22px;
+  border-radius: 13px;
+  background: var(--soft);
+  color: var(--chip-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 26px;
+  white-space: nowrap;
+}
+
+/* the bell's red dot (#d9534f, 9px over its top-right edge), as Figma draws it */
+.bell {
+  position: relative;
+}
+
+.badge {
+  position: absolute;
+  top: -1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d9534f;
+}
+
+/* the role chip doesn't fit next to the icons on small phones, as in the portal */
+@media (max-width: 479px) {
+  .roleChip {
+    display: none;
+  }
+}

@@ -6,10 +6,10 @@ import styles from "./Hiring.module.css";
 
 // Small pieces the hiring pages share.
 
-// "Top Rated" dark, "Rising" pale, "New" grey (O17, O18).
+// "Top Rated" and "Rising" are pale #edf1f6 tags with a dot, "New" a plain #d7dfea one (O17, O18).
 export function BadgeChip({ badge }: { badge: ProviderBadge | null }) {
   if (!badge) return null;
-  return <Chip tone={badge === "Top Rated" ? "strong" : badge === "Rising" ? "soft" : "neutral"}>{badge}</Chip>;
+  return badge === "New" ? <Chip tone="neutral">{badge}</Chip> : <Chip tone="soft" dot>{badge}</Chip>;
 }
 
 // The provider at the top of the right-hand column on a booking request (O19) and a quote (O78):
@@ -27,7 +27,7 @@ export function ProviderSummary({ provider, line, heading }: { provider: HirePro
         </span>
       </div>
       <div className={styles.chipRow}>
-        {provider.verified && <Chip tone="good">Verified</Chip>}
+        {provider.verified && <Chip tone="good" dot>Verified</Chip>}
         <BadgeChip badge={provider.badge} />
       </div>
     </section>

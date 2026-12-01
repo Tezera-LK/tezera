@@ -13,13 +13,15 @@ type DialogProps = {
   closeLabel: string;
   // 560px wide instead of 600, as the stall dialogs are (O72–O76)
   narrow?: boolean;
+  // any other Figma width in px, e.g. 620 (O53), 520 (O41), 480 (O91), 440 (O98); wins over narrow
+  width?: number;
   children: React.ReactNode;
 };
 
 // A dialog over the page (Figma O10, O53, O56). It's opened by a link with ?dialog=…, so it
 // works without JavaScript and the back button closes it. With JavaScript it also takes focus,
 // keeps Tab inside it, and closes on Escape or a click on the dimmed page.
-export default function Dialog({ title, subtitle, closeHref, closeLabel, narrow, children }: DialogProps) {
+export default function Dialog({ title, subtitle, closeHref, closeLabel, narrow, width, children }: DialogProps) {
   const router = useRouter();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -64,6 +66,7 @@ export default function Dialog({ title, subtitle, closeHref, closeLabel, narrow,
       <div
         ref={panelRef}
         className={`${styles.dialog} ${narrow ? styles.dialogNarrow : ""}`}
+        style={width ? { width: `min(${width}px, 100%)` } : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

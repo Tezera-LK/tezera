@@ -133,11 +133,6 @@
   gap: 12px;
 }
 
-/* "Receipt" as plain text on a pale row */
-.plainRowButton {
-  background: transparent;
-}
-
 /* ---------- Dialogs (O84, O87, O88) ---------- */
 .choices {
   display: grid;
@@ -430,4 +425,18 @@ button.printButton {
   .payActions {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---------- Payments, Figma pass (O60) ---------- */
+/* "Manage" in the payment account row: a white 28px button with 8px corners */
+.manageButton {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--card);
+}
+
+/* O60: the history rows start 10px under the filter pills */
+.cardHead + ul {
+  margin-top: -2px;
 }

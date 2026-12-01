@@ -17,9 +17,10 @@ type ChipGroupProps = {
   onChange: (value: string[]) => void; // called with the new list
   multiple?: boolean;                  // true = pick several
   error?: string;
+  hideLegend?: boolean;                // true = legend for screen readers only (C04)
 };
 
-export default function ChipGroup({ name, legend, options, value, onChange, multiple = false, error }: ChipGroupProps) {
+export default function ChipGroup({ name, legend, options, value, onChange, multiple = false, error, hideLegend = false }: ChipGroupProps) {
   // A chip was clicked: work out the new list of picked options.
   function toggle(option: string) {
     if (!multiple) {
@@ -35,7 +36,7 @@ export default function ChipGroup({ name, legend, options, value, onChange, mult
 
   return (
     <fieldset className={styles.group} aria-describedby={error ? `${name}-error` : undefined}>
-      <legend className={styles.legend}>{legend}</legend>
+      <legend className={hideLegend ? styles.hiddenLegend : styles.legend}>{legend}</legend>
       <div className={styles.chips}>
         {options.map((option) => (
           <label key={option} className={styles.chip}>

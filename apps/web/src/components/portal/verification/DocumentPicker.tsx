@@ -11,7 +11,8 @@ const TEXT = {
   hint: "Business registration, NIC or passport · PDF or JPG",
   clearer: "Upload a clearer copy",
   clearerHint: "PDF or JPG · the whole page must show",
-  picked: "Chosen today",
+  // O28 says "Uploaded today" under each chosen file
+  picked: "Uploaded today",
   kind: (name: string) => `What ${name} is`,
   kinds: ["Business registration", "NIC or passport", "Other"],
   remove: "Remove",
@@ -62,13 +63,13 @@ export default function DocumentPicker({ action, again }: { action: (form: FormD
               <option key={k}>{k}</option>
             ))}
           </select>
-          <button type="button" className={`${ui.rowButton} ${styles.plain}`} aria-label={TEXT.removeWho(d.name)} onClick={() => setDocs((list) => list.filter((x) => x.key !== d.key))}>
+          <button type="button" className={`${ui.rowButton} ${styles.removeButton}`} aria-label={TEXT.removeWho(d.name)} onClick={() => setDocs((list) => list.filter((x) => x.key !== d.key))}>
             {TEXT.remove}
           </button>
         </div>
       ))}
       {!again && <p className={styles.hint}>{TEXT.admins}</p>}
-      <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`} disabled={docs.length === 0}>
+      <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.submitButton}`} disabled={docs.length === 0}>
         {again ? TEXT.again : TEXT.submit}
       </button>
     </form>

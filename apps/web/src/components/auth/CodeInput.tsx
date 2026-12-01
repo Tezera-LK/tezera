@@ -112,6 +112,7 @@ export default function CodeInput({ value, onChange, invalid, describedBy }: Cod
           onPaste={(e) => handlePaste(i, e)}
           // A number keyboard on phones.
           inputMode="numeric"
+          placeholder="·" // O03: an empty box shows a grey dot
           // "one-time-code" lets phones offer the code from the SMS.
           // Only the first box needs it.
           autoComplete={i === 0 ? "one-time-code" : "off"}

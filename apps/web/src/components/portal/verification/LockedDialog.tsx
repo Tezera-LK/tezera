@@ -3,7 +3,6 @@ import { routes } from "@/lib/routes";
 import Dialog from "../events/Dialog";
 import forms from "../forms.module.css";
 import tables from "../tables.module.css";
-import ui from "../ui.module.css";
 import styles from "./Verification.module.css";
 
 const TEXT = {
@@ -19,13 +18,13 @@ const TEXT = {
 // Verified badge. `title` says what was tried; `closeHref` goes back to where they were.
 export default function LockedDialog({ title, closeHref }: { title: string; closeHref: string }) {
   return (
-    <Dialog title={title} closeHref={closeHref} closeLabel={TEXT.close} narrow>
+    <Dialog title={title} closeHref={closeHref} closeLabel={TEXT.close} width={520}>
       <span className={styles.bang} aria-hidden="true">
         !
       </span>
-      <p className={tables.panelText}>{TEXT.text}</p>
+      <p className={styles.lockedText}>{TEXT.text}</p>
       <section className={styles.lockedCard} aria-label={TEXT.locked}>
-        <p className={ui.rowTitle}>{TEXT.locked}</p>
+        <p className={styles.lockedTitle}>{TEXT.locked}</p>
         <ul className={styles.lockedList}>
           {TEXT.items.map((item) => (
             <li key={item} className={styles.lockedItem}>
@@ -36,10 +35,10 @@ export default function LockedDialog({ title, closeHref }: { title: string; clos
         </ul>
       </section>
       <div className={tables.dialogActions}>
-        <Link href={closeHref} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+        <Link href={closeHref} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.lockedButton}`}>
           {TEXT.notNow}
         </Link>
-        <Link href={routes.verification} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+        <Link href={routes.verification} className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.lockedButton}`}>
           {TEXT.getVerified}
         </Link>
       </div>

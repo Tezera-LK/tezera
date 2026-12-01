@@ -9,6 +9,7 @@ import { compactCount } from "@/components/portal/events/eventText";
 import forms from "@/components/portal/forms.module.css";
 import hiring from "@/components/portal/hiring/Hiring.module.css";
 import styles from "@/components/portal/people/People.module.css";
+import BackButton from "@/components/portal/people/BackButton";
 import Votes from "@/components/portal/people/Votes";
 import shell from "@/components/portal/PortalShell.module.css";
 import tables from "@/components/portal/tables.module.css";
@@ -22,6 +23,7 @@ import { replyToThread, reportThread, setMembership } from "../../actions";
 export const metadata: Metadata = { title: "Thread" };
 
 const TEXT = {
+  back: "Back",
   joined: "Joined",
   join: "Join",
   newThread: "New thread",
@@ -84,7 +86,8 @@ export default async function ThreadPage({
           <p className={styles.small}>{TEXT.aboutLine(community.members, community.newPosts)}</p>
           {community.joined && (
             <form action={setMembership.bind(null, community.id, false, here)}>
-              <button type="submit" className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink} ${styles.wide}`}>
+              {/* O25: a white 308 x 40 "Leave" */}
+              <button type="submit" className={ui.wideButton}>
                 {TEXT.leave}
               </button>
             </form>
@@ -97,8 +100,15 @@ export default async function ThreadPage({
       )}
       <Panel title={TEXT.badges}>
         <div className={hiring.chipRow}>
-          <Chip tone="soft">{TEXT.organiser}</Chip>
-          {profile?.verified && <Chip tone="good">{TEXT.verified}</Chip>}
+          {/* O25: both badges are tags with a status dot */}
+          <Chip tone="soft" dot>
+            {TEXT.organiser}
+          </Chip>
+          {profile?.verified && (
+            <Chip tone="good" dot>
+              {TEXT.verified}
+            </Chip>
+          )}
         </div>
         <p className={tables.panelText}>{TEXT.badgeText}</p>
       </Panel>
@@ -107,15 +117,16 @@ export default async function ThreadPage({
 
   return (
     <Columns aside={aside}>
-      <header className={styles.headRow}>
+      <BackButton label={TEXT.back} />
+      <header className={`${styles.headRow} ${styles.pageHead}`}>
         <div className={hiring.pageHeadText}>
           <h1 className={hiring.pageTitle}>{community?.name ?? TEXT.board(event?.title ?? "")}</h1>
-          <p className={hiring.lede}>{community ? TEXT.communityLede(community.members, community.about) : TEXT.boardLede}</p>
+          <p className={`${hiring.lede} ${styles.pageLede}`}>{community ? TEXT.communityLede(community.members, community.about) : TEXT.boardLede}</p>
         </div>
         <div className={styles.threadButtons}>
           {community &&
             (community.joined ? (
-              <span className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>{TEXT.joined}</span>
+              <span className={styles.joinedChip}>{TEXT.joined}</span>
             ) : (
               <form action={setMembership.bind(null, community.id, true, here)}>
                 <button type="submit" className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
@@ -133,7 +144,7 @@ export default async function ThreadPage({
 
       <article className={styles.thread} aria-labelledby="thread-title">
         <Votes threadId={thread.id} count={thread.upvotes} voted={Boolean(thread.voted)} back={here} label={thread.title} />
-        <div className={ui.rowText}>
+        <div className={styles.post}>
           <span className={styles.small}>{[thread.author, thread.authorRole, formatWhen(thread.at, now)].join(" · ")}</span>
           <h2 id="thread-title" className={styles.bigTitle}>
             {thread.title}
@@ -165,31 +176,31 @@ export default async function ThreadPage({
         </div>
       </article>
 
-      <section className={tables.section} aria-labelledby="replies-title">
+      <section className={`${tables.section} ${styles.repliesSection}`} aria-labelledby="replies-title">
         <div className={tables.sectionHead}>
-          <h2 id="replies-title" className={ui.sectionTitle}>
+          <h2 id="replies-title" className={styles.repliesTitle}>
             {TEXT.replies(thread.replyCount)}
           </h2>
           <nav className={styles.sortButtons} aria-label={TEXT.sortLabel}>
-            <Link href={here} className={`${ui.rowButton} ${!newest ? ui.rowButtonPrimary : ui.rowButtonWhite}`} aria-current={!newest ? "page" : undefined}>
+            <Link href={here} className={styles.sortChip} aria-current={!newest ? "page" : undefined}>
               {TEXT.top}
             </Link>
-            <Link href={`${here}?sort=newest`} className={`${ui.rowButton} ${newest ? ui.rowButtonPrimary : ui.rowButtonWhite}`} aria-current={newest ? "page" : undefined}>
+            <Link href={`${here}?sort=newest`} className={styles.sortChip} aria-current={newest ? "page" : undefined}>
               {TEXT.newest}
             </Link>
           </nav>
         </div>
         <ul className={ui.rows}>
           {replies.map((r) => (
-            <li key={r.id} id={r.id} className={styles.thread}>
+            <li key={r.id} id={r.id} className={styles.reply}>
               <Votes threadId={thread.id} replyId={r.id} count={r.upvotes} voted={Boolean(r.voted)} back={`${here}#${r.id}`} label={`${r.author}'s reply`} />
-              <div className={ui.rowText}>
+              <div className={styles.replyText}>
                 <span className={hiring.nameLine}>
                   <span className={ui.rowTitle}>{[r.author, r.authorRole, formatWhen(r.at, now)].join(" · ")}</span>
                   {r.verified && <Chip tone="good">{TEXT.verified}</Chip>}
                 </span>
                 <p className={styles.body}>{r.text}</p>
-                <a href="#reply" className={`${ui.textLink} ${styles.replyLink}`}>
+                <a href="#reply" className={styles.replyLink}>
                   {TEXT.reply}
                 </a>
               </div>

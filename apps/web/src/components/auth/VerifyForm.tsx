@@ -33,6 +33,19 @@ import { ROLE_INFO, type Role } from "@/lib/roles";
 
 const RESEND_SECONDS = 30;  // wait before "Resend code" can be used
 
+// Wording from Figma O03 and O36 (C03, C21).
+const TEXT = {
+  phoneTitle: "Check your phone",
+  emailTitle: "Check your email",
+  sentTo: "We sent a 6-digit code to ",
+  textedTo: "We texted a 6-digit log in code to ",
+  resendIn: "Resend code in ",
+  expired: "Code expired? Get a new one", // O36
+  resend: "Resend code",
+  changeNumber: "Change number",
+  changeEmail: "Change email",
+};
+
 type VerifyFormProps = {
   role: Role;
   destination?: string;           // e.g. "+94771234567" or "sanduni@example.com"
@@ -162,10 +175,10 @@ export default function VerifyForm({ role, destination, via, mode }: VerifyFormP
 
   return (
     <div>
-      <h2 className={formStyles.title}>{isPhone ? "Check your phone" : "Check your email"}</h2>
+      <h2 className={formStyles.title}>{isPhone ? TEXT.phoneTitle : TEXT.emailTitle}</h2>
       <p className={formStyles.subtitle}>
-        {mode === "login" ? "We texted a 6-digit log in code to " : "We sent a 6-digit code to "}
-        {username}.
+        {mode === "login" ? TEXT.textedTo : TEXT.sentTo}
+        {username}
       </p>
 
       <form className={formStyles.form} onSubmit={handleSubmit} noValidate>
@@ -188,25 +201,34 @@ export default function VerifyForm({ role, destination, via, mode }: VerifyFormP
           </p>
         )}
 
-        <p className={formStyles.metaRow}>
-          {/* Counting down: show the timer. At 0: show a button. */}
-          {secondsLeft > 0 ? (
-            <span>Resend code in {timerText}</span>
-          ) : (
-            <button type="button" className={formStyles.linkButton} onClick={handleResend}>
-              Resend code
-            </button>
-          )}
-          <span aria-hidden="true">·</span>
-          {/* Wrong number or email? Go back to where it was typed. */}
-          <Link href={`/${role}/${mode === "login" ? "login" : "signup"}`}>
-            {isPhone ? "Change number" : "Change email"}
-          </Link>
-        </p>
-
         <Button type="submit" disabled={busy}>
           {busy ? "Checking…" : mode === "login" ? "Log in" : "Verify"}
         </Button>
+
+        {/* O03: while counting down, the timer on the left and "Change
+            number" on the right. O36: at 0, "Code expired? Get a new one"
+            and a "Resend code" button. */}
+        <p className={formStyles.metaRow}>
+          {secondsLeft > 0 ? (
+            <>
+              <span>
+                {TEXT.resendIn}
+                {timerText}
+              </span>
+              {/* Wrong number or email? Go back to where it was typed. */}
+              <Link href={`/${role}/${mode === "login" ? "login" : "signup"}`}>
+                {isPhone ? TEXT.changeNumber : TEXT.changeEmail}
+              </Link>
+            </>
+          ) : (
+            <>
+              <span>{TEXT.expired}</span>
+              <button type="button" className={formStyles.linkButton} onClick={handleResend}>
+                {TEXT.resend}
+              </button>
+            </>
+          )}
+        </p>
 
         {status && (
           <p className={formStyles.status} role="status">

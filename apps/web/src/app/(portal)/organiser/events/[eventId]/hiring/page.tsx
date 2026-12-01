@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Chip from "@/components/portal/Chip";
-import Columns from "@/components/portal/Columns";
 import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
 import Thumb from "@/components/portal/Thumb";
-import EventHeader from "@/components/portal/events/EventHeader";
+import EventHeader, { EventLayout } from "@/components/portal/events/EventHeader";
 import events from "@/components/portal/events/EventPages.module.css";
 import { hasEnded } from "@/components/portal/events/eventText";
 import styles from "@/components/portal/hiring/Hiring.module.css";
@@ -94,7 +93,7 @@ export default async function EventHiringPage({ params }: { params: Promise<{ ev
               <span className={styles.sub}>{TEXT.closingDetail(closing.quotes.length, formatDayMonth(closing.closesAt))}</span>
             </span>
           </div>
-          <Link href={routes.job(closing.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary} ${tables.panelLink}`}>
+          <Link href={routes.job(closing.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary} ${tables.panelLink} ${styles.button12}`}>
             {TEXT.compare}
           </Link>
         </Panel>
@@ -116,8 +115,8 @@ export default async function EventHiringPage({ params }: { params: Promise<{ ev
   );
 
   return (
-    <Columns aside={aside}>
-      <EventHeader event={event} current="hiring" />
+    // the banner and tabs span both columns, as on the other event tabs (O14, O13, O15)
+    <EventLayout header={<EventHeader event={event} current="hiring" />} aside={aside}>
 
       <section className={`${tables.section} ${tables.sectionTight}`} aria-labelledby="hiring-title">
         <div className={tables.sectionHead}>
@@ -126,10 +125,10 @@ export default async function EventHiringPage({ params }: { params: Promise<{ ev
           </h2>
           {canHire && (
             <div className={tables.headButtons}>
-              <Link href={withEvent(routes.newJob)} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+              <Link href={withEvent(routes.newJob)} className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.button10}`}>
                 {TEXT.postJob}
               </Link>
-              <Link href={withEvent(routes.hiring)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+              <Link href={withEvent(routes.hiring)} className={`${ui.rowButton} ${ui.rowButtonPrimary} ${styles.button10}`}>
                 {TEXT.findProviders}
               </Link>
             </div>
@@ -176,7 +175,7 @@ export default async function EventHiringPage({ params }: { params: Promise<{ ev
                       </td>
                       <td>
                         {r.status === "quoted" ? (
-                          <Link href={routes.bookingRequest(r.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+                          <Link href={routes.bookingRequest(r.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary} ${styles.button10}`}>
                             {TEXT.reviewQuote}
                           </Link>
                         ) : r.status === "accepted" ? (
@@ -224,7 +223,7 @@ export default async function EventHiringPage({ params }: { params: Promise<{ ev
                     </th>
                     <td>{j.quotes.length}</td>
                     <td>{formatDayMonth(j.closesAt)}</td>
-                    <td>{j.status === "open" ? <Chip tone="soft">{TEXT.open}</Chip> : <Chip tone="neutral">{TEXT.closed}</Chip>}</td>
+                    <td>{j.status === "open" ? <Chip tone="soft" dot>{TEXT.open}</Chip> : <Chip tone="neutral">{TEXT.closed}</Chip>}</td>
                     <td>
                       <Link href={routes.job(j.id)} className={ui.textLink}>
                         {`${j.status === "open" ? TEXT.compare : TEXT.viewQuotes} ›`}
@@ -273,7 +272,7 @@ export default async function EventHiringPage({ params }: { params: Promise<{ ev
                       <td>
                         {r.status === "cancelled" ? (
                           <Link href={routes.booking(r.id)} aria-label={`${TEXT.cancelled}: ${p?.name}`}>
-                            <Chip tone="danger">{TEXT.cancelled}</Chip>
+                            <Chip tone="danger" dot>{TEXT.cancelled}</Chip>
                           </Link>
                         ) : (
                           <Link href={routes.booking(r.id)} className={ui.textLink}>{"Open ›"}</Link>
@@ -287,7 +286,7 @@ export default async function EventHiringPage({ params }: { params: Promise<{ ev
           </div>
         )}
       </section>
-    </Columns>
+    </EventLayout>
   );
 }
 
@@ -302,17 +301,18 @@ function Tile({ value, label }: { value: number; label: string }) {
 }
 
 // A request's status chip: grey while waiting, amber with the price when they sent their own.
+// O14 draws every chip but "Waiting for a reply" with a 6px status dot.
 function RequestStatus({ request }: { request: BookingRequest }) {
   switch (request.status) {
     case "waiting":
       return <Chip tone="neutral">{TEXT.waiting}</Chip>;
     case "quoted":
-      return <Chip tone="warn">{TEXT.ownQuote(request.quote?.priceLkr ?? 0)}</Chip>;
+      return <Chip tone="warn" dot>{TEXT.ownQuote(request.quote?.priceLkr ?? 0)}</Chip>;
     case "accepted":
-      return <Chip tone="good">{TEXT.accepted}</Chip>;
+      return <Chip tone="good" dot>{TEXT.accepted}</Chip>;
     case "declined":
-      return <Chip tone="danger">{TEXT.declined}</Chip>;
+      return <Chip tone="danger" dot>{TEXT.declined}</Chip>;
     default:
-      return <Chip tone="danger">{TEXT.cancelled}</Chip>;
+      return <Chip tone="danger" dot>{TEXT.cancelled}</Chip>;
   }
 }

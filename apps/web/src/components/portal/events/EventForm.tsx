@@ -5,6 +5,8 @@ import type { EventDraft } from "@/lib/data/portal-types";
 import { AGE_RATINGS, CATEGORIES, FIELD, checklist, readEventForm, type FieldErrors } from "@/lib/event-form";
 import { formatCount, formatDayMonth } from "@/lib/format";
 import { routes } from "@/lib/routes";
+import { DISTRICTS } from "@/lib/districts";
+import { EVENT_SUMMARY_MAX, EVENT_TITLE_MAX } from "@/lib/validation";
 import type { EventFormState } from "@/app/(portal)/organiser/events/actions";
 import Chip from "../Chip";
 import Columns from "../Columns";
@@ -12,6 +14,7 @@ import MaybeLink from "../MaybeLink";
 import PageHeader from "../PageHeader";
 import Panel from "../Panel";
 import Thumb from "../Thumb";
+import BackLink from "./BackLink";
 import shell from "../PortalShell.module.css";
 import ui from "../ui.module.css";
 import forms from "../forms.module.css";
@@ -62,8 +65,13 @@ const TEXT = {
   startTime: "Start time",
   endTime: "End time",
   ageHint: "Age rating: ID is checked at the gate for 18+ and 21+ events.",
+  summary: "Summary",
+  summaryHint: (length: number) =>
+    `One line for event cards and link previews · ${length}/${EVENT_SUMMARY_MAX}`,
   venueName: "Venue name",
   address: "Address",
+  district: "District",
+  pickDistrict: "Pick a district",
   description: "Description",
   cover: "Cover image",
   replace: "Replace",
@@ -177,10 +185,10 @@ function EventFormBody({ mode, eventId, savedTitle, audience, organiser, initial
         description={TEXT.publicLede}
         actions={
           <>
-            <MaybeLink href={eventId ? routes.manageEvent(eventId) : undefined} className={shell.button}>
+            <MaybeLink href={eventId ? routes.manageEvent(eventId) : undefined} className={`${shell.button} ${styles.headButton}`}>
               {TEXT.discard}
             </MaybeLink>
-            {submit("publish", TEXT.saveChanges, `${shell.button} ${shell.buttonPrimary}`)}
+            {submit("publish", TEXT.saveChanges, `${shell.button} ${shell.buttonPrimary} ${styles.headButton}`)}
           </>
         }
       />
@@ -190,8 +198,8 @@ function EventFormBody({ mode, eventId, savedTitle, audience, organiser, initial
         description={mode === "create" ? TEXT.createLede : TEXT.draftLede}
         actions={
           <>
-            {submit("draft", TEXT.saveDraft, shell.button)}
-            {submit("publish", TEXT.publish, `${shell.button} ${shell.buttonPrimary}`)}
+            {submit("draft", TEXT.saveDraft, `${shell.button} ${styles.headButton}`)}
+            {submit("publish", TEXT.publish, `${shell.button} ${shell.buttonPrimary} ${styles.headButton}`)}
           </>
         }
       />
@@ -272,7 +280,15 @@ function EventFormBody({ mode, eventId, savedTitle, audience, organiser, initial
 
   const basics = (
     <Section key="basics" title={TEXT.basics}>
-      <Text name={FIELD.title} label={TEXT.title} value={values.title} error={errors.title} required />
+      <Text name={FIELD.title} label={TEXT.title} value={values.title} error={errors.title} maxLength={EVENT_TITLE_MAX} required />
+      <Text
+        name={FIELD.summary}
+        label={TEXT.summary}
+        value={values.summary}
+        error={errors.summary}
+        hint={TEXT.summaryHint(draft.summary.length)}
+        maxLength={EVENT_SUMMARY_MAX}
+      />
       <div className={forms.row2}>
         <Field label={TEXT.category} name={FIELD.category} error={errors.category}>
           {(props) => (
@@ -304,7 +320,19 @@ function EventFormBody({ mode, eventId, savedTitle, audience, organiser, initial
   const venue = (
     <Section key="venue" title={TEXT.venue} hideTitle={mode === "public"}>
       <Text name={FIELD.venueName} label={TEXT.venueName} value={values.venueName} error={errors.venueName} hint={venueChanged ? TEXT.was(initial.venueName) : undefined} />
-      <Text name={FIELD.address} label={TEXT.address} value={values.address} />
+      <div className={forms.row2}>
+        <Text name={FIELD.address} label={TEXT.address} value={values.address} />
+        <Field label={TEXT.district} name={FIELD.district} error={errors.district}>
+          {(props) => (
+            <select {...props} className={forms.input} defaultValue={values.district}>
+              <option value="">{TEXT.pickDistrict}</option>
+              {DISTRICTS.map((district) => (
+                <option key={district}>{district}</option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
     </Section>
   );
 
@@ -319,7 +347,7 @@ function EventFormBody({ mode, eventId, savedTitle, audience, organiser, initial
           <Thumb size={240} height={140} shape="image" />
           {/* photo upload needs storage (EN-03); drawn, not wired up */}
           <div className={styles.coverActions}>
-            <MaybeLink className={`${ui.rowButton} ${ui.rowButtonWhite}`}>{TEXT.replace}</MaybeLink>
+            <MaybeLink className={`${ui.rowButton} ${styles.replace}`}>{TEXT.replace}</MaybeLink>
             <MaybeLink className={ui.textLink}>{TEXT.remove}</MaybeLink>
           </div>
         </div>
@@ -431,7 +459,9 @@ function EventFormBody({ mode, eventId, savedTitle, audience, organiser, initial
             <div key="map" className={`${forms.card} ${styles.mapCard}`}>
               <div className={ui.sectionHead}>
                 <h3 className={styles.cardTitle}>{TEXT.venueMap}</h3>
-                <Chip tone="warn">{TEXT.newMap}</Chip>
+                <Chip tone="warn" dot>
+                  {TEXT.newMap}
+                </Chip>
               </div>
               <p className={forms.hint}>{TEXT.newMapHint(initial.venueName)}</p>
             </div>
@@ -446,6 +476,8 @@ function EventFormBody({ mode, eventId, savedTitle, audience, organiser, initial
 
   return (
     <Columns aside={aside}>
+      {/* Back (O08, O54): to the event's overview once it's public, otherwise to My events */}
+      <BackLink href={mode === "public" && eventId ? routes.manageEvent(eventId) : routes.myEvents} />
       {header}
       {message && (
         <p className={forms.alert} role="alert">
@@ -461,12 +493,12 @@ function EventFormBody({ mode, eventId, savedTitle, audience, organiser, initial
           </span>
         </div>
       )}
-      <form id={formId} action={formAction} onChange={onChange} className={forms.form} noValidate>
+      <form id={formId} action={formAction} onChange={onChange} className={`${forms.form} ${mode === "public" ? styles.publicForm : ""}`} noValidate>
         {sections}
         {mode !== "public" && (
-          <div className={forms.actions}>
-            {submit("draft", TEXT.saveDraft, forms.bigButton)}
-            {submit("publish", TEXT.publish, `${forms.bigButton} ${forms.bigButtonPrimary}`)}
+          <div className={`${forms.actions} ${styles.formActions}`}>
+            {submit("draft", TEXT.saveDraft, `${forms.bigButton} ${styles.bigButton}`)}
+            {submit("publish", TEXT.publish, `${forms.bigButton} ${forms.bigButtonPrimary} ${styles.bigButton}`)}
           </div>
         )}
       </form>
@@ -530,14 +562,23 @@ type TextProps = {
   type?: "text" | "date" | "time";
   inputMode?: "numeric";
   required?: boolean;
+  maxLength?: number;
 };
 
 // A Field with a plain input in it.
-function Text({ name, label, value, error, hint, type = "text", inputMode, required }: TextProps) {
+function Text({ name, label, value, error, hint, type = "text", inputMode, required, maxLength }: TextProps) {
   return (
     <Field label={label} name={name} error={error} hint={hint}>
       {(props) => (
-        <input {...props} type={type} inputMode={inputMode} defaultValue={value} className={forms.input} required={required} />
+        <input
+          {...props}
+          type={type}
+          inputMode={inputMode}
+          defaultValue={value}
+          className={forms.input}
+          required={required}
+          maxLength={maxLength}
+        />
       )}
     </Field>
   );

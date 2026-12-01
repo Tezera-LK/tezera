@@ -1,22 +1,9 @@
-import Link from "next/link";
-import styles from "@/components/public/Public.module.css";
-import { routes } from "@/lib/routes";
+import PublicShell from "@/components/public/PublicShell";
 
 // Pages anyone can open without logging in: events and organiser and vendor profiles.
 // They are built on the server as a guest and cached, so nothing here may depend on who is looking.
-// Phase B: the "Log in" link becomes a small Client Component that says "Go to dashboard" when you're signed in.
+// They sit in the attendee shell the Figma attendee frames draw (C06, C75, C22): top bar, sidebar
+// card and page, the same for every visitor (PublicShell.tsx).
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link href={routes.home} className={styles.wordmark}>
-          tezera
-        </Link>
-        <Link href={routes.logIn} className={styles.headerLink}>
-          Log in
-        </Link>
-      </header>
-      <main className={styles.main}>{children}</main>
-    </div>
-  );
+  return <PublicShell>{children}</PublicShell>;
 }
