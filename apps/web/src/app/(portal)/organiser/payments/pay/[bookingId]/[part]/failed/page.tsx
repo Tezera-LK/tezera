@@ -5,6 +5,7 @@ import Panel from "@/components/portal/Panel";
 import forms from "@/components/portal/forms.module.css";
 import books from "@/components/portal/hiring/Bookings.module.css";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import { TestBanner } from "@/components/portal/hiring/PaymentBits";
 import ui from "@/components/portal/ui.module.css";
 import { requireRole } from "@/lib/auth/session";
@@ -46,6 +47,7 @@ export default async function PaymentFailedPage({ params }: { params: Promise<{ 
 
   return (
     <Columns aside={aside}>
+      <BackLink href={routes.booking(bookingId)} />
       <TestBanner />
       <section className={styles.hero} aria-labelledby="failed-title" role="alert">
         <span className={books.failDot} aria-hidden="true">
@@ -56,10 +58,10 @@ export default async function PaymentFailedPage({ params }: { params: Promise<{ 
         </h1>
         <p className={styles.heroText}>{TEXT.text}</p>
         <div className={styles.heroActions}>
-          <Link href={routes.payInstalment(bookingId, Number(part))} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <Link href={routes.payInstalment(bookingId, Number(part))} className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.button14}`}>
             {TEXT.tryAgain}
           </Link>
-          <Link href={routes.booking(bookingId)} className={`${forms.bigButton} ${styles.plainButton}`}>
+          <Link href={routes.booking(bookingId)} className={`${forms.bigButton} ${styles.plainButton} ${styles.button14}`}>
             {TEXT.outside}
           </Link>
         </div>

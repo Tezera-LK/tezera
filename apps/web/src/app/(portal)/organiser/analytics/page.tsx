@@ -33,13 +33,13 @@ const TEXT = {
   followerGrowth: "Follower growth",
   growthLine: (from: number, to: number, weeks: number) => `${formatCount(from)} → ${formatCount(to)} in ${weeks} weeks`,
   week: (n: number, count: number) => `Week ${n}: ${formatCount(count)} followers`,
-  posts: "Posts and reels",
+  posts: "Posts and promos",
   post: "Post",
   views: "Views",
   likes: "Likes",
   comments: "Comments",
   clicks: "Clicks to event",
-  kind: { reel: "Reel", poster: "Poster", image: "Image" },
+  kind: { reel: "Promo", poster: "Poster", image: "Image" },
   noPosts: "No posts yet.",
   compared: "Events compared",
   comparedLine: (e: ManagedEvent) =>
@@ -88,7 +88,7 @@ export default async function AnalyticsPage() {
               <Thumb size={32} radius={4} />
               <span className={ui.rowText}>
                 <span className={ui.rowTitle}>{e.title}</span>
-                <span className={hiring.sub}>{TEXT.comparedLine(e)}</span>
+                <span className={styles.small}>{TEXT.comparedLine(e)}</span>
               </span>
             </Link>
           ))}
@@ -102,10 +102,10 @@ export default async function AnalyticsPage() {
 
   return (
     <Columns aside={aside}>
-      <header className={hiring.pageHead}>
+      <header className={`${hiring.pageHead} ${styles.pageHead}`}>
         <div className={hiring.pageHeadText}>
           <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-          <p className={hiring.lede}>{TEXT.lede}</p>
+          <p className={`${hiring.lede} ${styles.pageLede}`}>{TEXT.lede}</p>
         </div>
         <span className={styles.rangeChip}>{TEXT.range}</span>
       </header>

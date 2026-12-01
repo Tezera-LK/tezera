@@ -21,16 +21,28 @@ import TextField from "../TextField";
 import formStyles from "../Form.module.css";
 import styles from "./Setup.module.css";
 import { checkFile, isEmail, parseIdentifier } from "@/lib/validation";
-import { ROLE_INFO } from "@/lib/roles";
 import { authErrorMessage } from "@/lib/authErrors";
 import { routes } from "@/lib/routes";
 import { saveSetupStage } from "@/lib/session";
 
 const LOGO_TYPES = ["image/png", "image/jpeg"];
 
+// Wording from Figma O04.
+const TEXT = {
+  steps: ["Your profile", "Get verified"], // O04: two bars, the first one filled
+  title: "Set up your organiser profile",
+  subtitle: "Step 1 of 2 · next you get verified",
+  uploadLogo: "Upload logo",
+  cover: "Cover photo · optional",
+  coverError: (problem: string) => `Cover photo: ${problem}`,
+  nextTitle: "Next, get verified",
+  nextText: "Until an admin approves you, you cannot open stall slots, post jobs or send booking requests.",
+};
+
 type Errors = {
   name?: string;
   logo?: string;
+  cover?: string;
   phone?: string;
   email?: string;
   form?: string;
@@ -41,6 +53,7 @@ export default function OrganiserSetupForm() {
 
   const [name, setName] = useState("");
   const [logo, setLogo] = useState<string | null>(null); // preview picture, or null
+  const [cover, setCover] = useState<string | null>(null); // O04 cover photo preview, or null
   const [description, setDescription] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -60,7 +73,14 @@ export default function OrganiserSetupForm() {
   }
 
   // A logo file was chosen.
-  function handleLogo(event: React.ChangeEvent<HTMLInputElement>) {
+  // Reads a chosen picture (logo or cover) for its preview. Like the logo,
+  // the cover isn't saved yet (that needs our API).
+  // `which` says whose error to show, so a bad cover never shows (or clears) the logo's error.
+  function handlePicture(
+    event: React.ChangeEvent<HTMLInputElement>,
+    which: "logo" | "cover",
+    setPicture: (url: string) => void,
+  ) {
     // event.target.files is the list of chosen files; ?.[0] = the first
     // one, if there is one.
     const file = event.target.files?.[0];
@@ -68,16 +88,16 @@ export default function OrganiserSetupForm() {
 
     const problem = checkFile(file, LOGO_TYPES);
     if (problem) {
-      setErrors({ ...errors, logo: problem }); // "...errors" keeps the other errors
+      setErrors({ ...errors, [which]: problem }); // "...errors" keeps the other errors
       return;
     }
 
     // FileReader turns the file into a "data URL" (the picture as text)
     // that an <img> can show straight away, before anything is uploaded.
     const reader = new FileReader();
-    reader.onload = () => setLogo(reader.result as string);
+    reader.onload = () => setPicture(reader.result as string);
     reader.readAsDataURL(file);
-    setErrors({ ...errors, logo: undefined });
+    setErrors({ ...errors, [which]: undefined });
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -99,11 +119,11 @@ export default function OrganiserSetupForm() {
 
   return (
     <div>
-      <Stepper steps={ROLE_INFO.organiser.steps} current={1} />
-      <h2 className={formStyles.title}>Set up your organiser profile</h2>
-      <p className={formStyles.subtitle}>People see this on your profile and on your events.</p>
+      <Stepper steps={TEXT.steps} current={0} bare />
+      <h2 className={formStyles.title}>{TEXT.title}</h2>
+      <p className={formStyles.subtitle}>{TEXT.subtitle}</p>
 
-      <form className={formStyles.form} onSubmit={handleSubmit} noValidate>
+      <form className={`${formStyles.form} ${styles.tight}`} onSubmit={handleSubmit} noValidate>
         <TextField
           id="org-name"
           label="Organiser name"
@@ -115,28 +135,51 @@ export default function OrganiserSetupForm() {
         />
 
         <div className={formStyles.field}>
-          <span className={formStyles.label}>Logo</span>
-          <div className={styles.logoRow}>
-            {/* Show the chosen logo, or an empty square. */}
-            {logo ? (
-              // A plain <img> is fine for a local preview. (Next.js's <Image>
-              // is for pictures served from a web address.)
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={logo} alt="Your logo" className={styles.logoPreview} />
-            ) : (
-              <span className={styles.logoPreview} aria-hidden="true" />
-            )}
-            {/* The hidden file input sits inside the label, so clicking the
-                styled label opens the file picker. */}
-            <label className={`${formStyles.button} ${formStyles.outline} ${formStyles.small}`}>
-              Upload logo
-              <input type="file" accept={LOGO_TYPES.join(",")} className={styles.hiddenInput} onChange={handleLogo} />
+          {/* O04: the logo circle with "Upload logo" under it, and the cover
+              photo box. Each is a <label> around a hidden file input, so
+              clicking anywhere on it opens the file picker. */}
+          <div className={styles.media}>
+            <label className={styles.mediaPick}>
+              {logo ? (
+                // A plain <img> is fine for a local preview. (Next.js's <Image>
+                // is for pictures served from a web address.)
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logo} alt="Your logo" className={styles.logoCircle} />
+              ) : (
+                <span className={styles.logoCircle} aria-hidden="true" />
+              )}
+              <span className={styles.mediaLink}>{TEXT.uploadLogo}</span>
+              <input
+                type="file"
+                accept={LOGO_TYPES.join(",")}
+                className={styles.hiddenInput}
+                onChange={(e) => handlePicture(e, "logo", setLogo)}
+              />
             </label>
-            <span className={formStyles.hint}>PNG or JPG. A square image works best.</span>
+            <label className={`${styles.mediaPick} ${styles.coverPick}`}>
+              {cover ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={cover} alt="Your cover photo" className={styles.cover} />
+              ) : (
+                <span className={styles.cover} aria-hidden="true" />
+              )}
+              <span className={styles.mediaCaption}>{TEXT.cover}</span>
+              <input
+                type="file"
+                accept={LOGO_TYPES.join(",")}
+                className={styles.hiddenInput}
+                onChange={(e) => handlePicture(e, "cover", setCover)}
+              />
+            </label>
           </div>
           {errors.logo && (
             <p className={formStyles.error} role="alert">
               {errors.logo}
+            </p>
+          )}
+          {errors.cover && (
+            <p className={formStyles.error} role="alert">
+              {TEXT.coverError(errors.cover)}
             </p>
           )}
         </div>
@@ -172,9 +215,10 @@ export default function OrganiserSetupForm() {
           />
         </div>
 
-        <p className={formStyles.note}>
-          Next, get verified. An admin checks your documents. Until then you can&apos;t open stall slots, post jobs
-          or send booking requests.
+        {/* O04: green banner with a dot. */}
+        <p className={formStyles.banner}>
+          <span className={formStyles.bannerTitle}>{TEXT.nextTitle}</span>
+          <span className={formStyles.bannerText}>{TEXT.nextText}</span>
         </p>
 
         {errors.form && (

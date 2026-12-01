@@ -9,6 +9,13 @@ export const EVENT_STATUS_LABEL: Record<Exclude<EventStatus, "published">, strin
   cancelled: "Cancelled",
 };
 
+// The status tag on the event page (Figma C75, C39, C40): every public event gets one
+export const EVENT_STATUS_TAG: Record<EventStatus, { label: string; tone: "good" | "warn" | "bad" }> = {
+  published: { label: "On time", tone: "good" },
+  postponed: { label: "Postponed", tone: "warn" },
+  cancelled: { label: "Cancelled", tone: "bad" },
+};
+
 export const PROVIDER_KIND_LABEL: Record<ProviderKind, string> = {
   vendor: "Vendor",
   freelancer: "Freelancer",
@@ -37,7 +44,7 @@ export const SIGN_IN_TEXT = {
 // teaser's own fields so a preview never shows more than the page.
 
 export function eventDescription(event: PublicEvent): string {
-  const when = `${formatDateTime(event.startsAt)} in ${event.district}. Organised by ${event.organiserName}.`;
+  const when = `${formatDateTime(event.startsAt)} in ${event.district}. Organised by ${event.organiser.name}.`;
   return event.status === "published" ? when : `${EVENT_STATUS_LABEL[event.status]}. ${when}`;
 }
 

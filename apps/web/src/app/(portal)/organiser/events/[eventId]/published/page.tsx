@@ -4,6 +4,7 @@ import Columns from "@/components/portal/Columns";
 import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
 import Thumb from "@/components/portal/Thumb";
+import BackLink from "@/components/portal/events/BackLink";
 import CopyLink from "@/components/portal/events/CopyLink";
 import styles from "@/components/portal/events/EventPages.module.css";
 import { compactCount } from "@/components/portal/events/eventText";
@@ -39,7 +40,7 @@ const NEXT_STEPS: { title: string; detail: string; href?: (eventId: string) => s
 ];
 
 // The page right after publishing (Figma O51): the event is live, here's its link, and here's
-// what to do next.
+// what to do next. Back goes to My events.
 export default async function EventPublishedPage({ params }: { params: Promise<{ eventId: string }> }) {
   const session = await requireRole("organiser");
   const { eventId } = await params;
@@ -57,6 +58,7 @@ export default async function EventPublishedPage({ params }: { params: Promise<{
 
   return (
     <Columns aside={aside}>
+      <BackLink href={routes.myEvents} />
       <section className={styles.liveHero} aria-labelledby="live-title">
         <span className={styles.tick} aria-hidden="true">
           ✓
@@ -69,13 +71,13 @@ export default async function EventPublishedPage({ params }: { params: Promise<{
         </p>
         <div className={styles.linkLine}>
           <span className={styles.linkChip}>{routes.event(event.id)}</span>
-          <CopyLink path={routes.event(event.id)} label={TEXT.copy} copied={TEXT.copied} />
+          <CopyLink path={routes.event(event.id)} label={TEXT.copy} copied={TEXT.copied} className={`${styles.linkChip} ${styles.copyButton}`} />
         </div>
         <div className={styles.heroActions}>
-          <MaybeLink href={routes.manageEvent(event.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <MaybeLink href={routes.manageEvent(event.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.heroButton}`}>
             {TEXT.manage}
           </MaybeLink>
-          <MaybeLink href={routes.event(event.id)} className={forms.bigButton}>
+          <MaybeLink href={routes.event(event.id)} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.heroButton}`}>
             {TEXT.view}
           </MaybeLink>
         </div>

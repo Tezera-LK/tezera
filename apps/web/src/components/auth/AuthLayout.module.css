@@ -28,6 +28,14 @@
    --auth-link        link colour
    --auth-accent      small highlights (status messages)
    --auth-error       error messages and red borders
+   --auth-error-fill  inside of a field with an error (O35, C20)
+   --auth-banner      the "3 things to fix" banner (O35, C20)
+   --auth-track       a step bar that isn't reached yet (O04, C04)
+   --auth-avatar      empty logo and organiser pictures (O04, C19)
+   --auth-rec, --auth-rec-ink  the "Rec." pill next to Google (C01)
+                      (These six are only set for organiser and attendee, whose
+                      Figma frames have them; vendor and freelancer pages
+                      use the fallback written next to each var().)
    --auth-panel       the big brand panel on the left
    --auth-panel-text  text on the brand panel
    --auth-logo-1/2    the two logo dots
@@ -41,20 +49,26 @@
 .attendee {
   --auth-bg: #f7f0ed;
   --auth-text: #392f3d;
-  --auth-muted: #6e6670;
+  --auth-muted: #74687a;         /* C01 secondary text */
   --auth-surface: #ffffff;
   --auth-line: #e2c9c4;
   --auth-primary: #d77e70;
   --auth-on-primary: #ffffff;
-  --auth-selected: #f5c2c4;
-  --auth-link: #392f3d;
+  --auth-selected: #f6dad4;      /* C01 picked role card */
+  --auth-link: #a54a3c;          /* C01 "Log in", C02 "Forgot password?" */
   --auth-accent: #e5c76c;
-  --auth-error: #b42318;
+  --auth-error: #b3261e;         /* C20 error text */
+  --auth-error-fill: #f5d5d0;    /* C20 wrong field */
+  --auth-banner: #f7e6b8;        /* C20 "3 things to fix" */
+  --auth-track: #ead9d4;         /* C04 step bar not reached yet */
+  --auth-avatar: #e8dedb;        /* C19 organiser picture */
+  --auth-rec: #fbe8eb;           /* C01 "Rec." pill */
+  --auth-rec-ink: #8a3f52;
   --auth-panel: #d77e70;
   --auth-panel-text: #ffffff;
-  --auth-logo-1: #ee6b6e;
-  --auth-logo-2: #f5c2c4;
-  --auth-logo-text: #392f3d;
+  --auth-logo-1: #f09eb4;        /* C01 logo dots */
+  --auth-logo-2: #f7f0ed;
+  --auth-logo-text: #ffffff;     /* C01 "tezera" is white */
   --tile-accent: #e5c76c;       /* gold */
   --tile-secondary: #e58e96;    /* pink */
   --tile-light: #e8b9b4;        /* light coral */
@@ -64,7 +78,7 @@
 
 /* ── ORGANISER: slate, calm and dependable ───────────────── */
 .organiser {
-  --auth-bg: #f1f4f8;
+  --auth-bg: #d7dfea;            /* O01 page */
   --auth-text: #282829;
   --auth-muted: #56616c;
   --auth-surface: #ffffff;
@@ -72,9 +86,14 @@
   --auth-primary: #526c80;
   --auth-on-primary: #ffffff;
   --auth-selected: #cfe3d8;
-  --auth-link: #255a84;
+  --auth-link: #3b566b;          /* O01 "Log in", O02 "Forgot password?" */
   --auth-accent: #f6e3b4;
   --auth-error: #b3261e;
+  --auth-error-fill: #f3d6d2;    /* O35 wrong field */
+  --auth-banner: #f6e3b4;        /* O35 "3 things to fix" */
+  --auth-track: #c2cdd9;         /* O04 step bar not reached yet */
+  --auth-avatar: #cbd5e1;        /* O04 logo circle */
+  --auth-avatar-line: #b6c2d0;   /* O04 cover photo placeholder diagonals */
   --auth-panel: #526c80;
   --auth-panel-text: #ffffff;
   --auth-logo-1: #70a98d;
@@ -115,11 +134,51 @@
   --tile-pale: #e9e7e2;         /* vendor background */
 }
 
+/* ── ADMIN: Graphite, from the admin wireframe (tezera-admin-flow2) ──
+   Only the admin log in uses it (app/(auth)/admin). Light only, like the admin panel. */
+.admin {
+  --auth-bg: #e4e7eb;
+  --auth-text: #1c2128;
+  --auth-muted: #5a6470;
+  --auth-surface: #ffffff;
+  --auth-line: #c3cad2;
+  --auth-primary: #2b323b;
+  --auth-on-primary: #ffffff;
+  --auth-selected: #d5dbe2;
+  --auth-link: #2b323b;
+  --auth-accent: #d5dbe2;
+  --auth-error: #b3261e;
+  --auth-panel: #2b323b;
+  --auth-panel-text: #ffffff;
+  --auth-logo-1: #8a96a3;
+  --auth-logo-2: #d5dbe2;
+  --auth-logo-text: #ffffff;
+  --tile-accent: #8a96a3;
+  --tile-secondary: #5b6673;
+  --tile-light: #c3cad2;
+  --tile-dark: #1c2128;
+  --tile-pale: #e4e7eb;
+}
+
 /* ── DARK MODE versions ──────────────────────────────────────
    prefers-color-scheme: dark = the computer is set to dark mode.
    Same variable names, darker values, so nothing else changes.
    (The vendor dark set is still "proposed" in the brand manual.) */
 @media (prefers-color-scheme: dark) {
+  /* The Figma colours for error fills, banners, step bars, pictures and
+     the "Rec." pill are light-theme only; in dark mode they are mixed
+     from the role's dark colours instead. */
+  .attendee,
+  .organiser {
+    --auth-error-fill: color-mix(in srgb, var(--auth-error) 22%, var(--auth-surface));
+    --auth-banner: color-mix(in srgb, var(--auth-accent) 60%, var(--auth-surface));
+    --auth-track: var(--auth-line);
+    --auth-avatar: var(--auth-line);
+    --auth-avatar-line: var(--auth-muted);
+    --auth-rec: var(--auth-selected);
+    --auth-rec-ink: var(--auth-text);
+  }
+
   .attendee {
     --auth-bg: #120b08;
     --auth-text: #ccc2d0;
@@ -194,11 +253,18 @@
   min-height: 100vh;          /* at least the full window height */
   box-sizing: border-box;     /* padding counts inside the 100vh */
   display: grid;
-  grid-template-columns: minmax(0, 616px) 1fr; /* panel up to 616px, form gets the rest */
-  gap: 24px;
+  /* O01: the panel is 592px wide (x 24 to 616) and the form box is
+     centred on x 1040, the middle of the space right of the panel. A 48px
+     gap plus the form side's 24px padding puts it there. */
+  grid-template-columns: minmax(0, 592px) 1fr;
+  gap: 48px;
   padding: 24px;
   background: var(--auth-bg);
   color: var(--auth-text);
+  /* O01: body text is Instrument Sans with Figma's "normal" line height;
+     headings switch back to Bricolage (var(--font)). */
+  font-family: var(--font-instrument), var(--font);
+  line-height: 1.22;
   /* Fade between role colours when switching role cards.
      Custom properties can't animate, but the properties that use them can. */
   transition: background-color 0.3s ease, color 0.3s ease;
@@ -207,11 +273,27 @@
 /* ── FORM SIDE: right column ─────────────────────────────── */
 .formSide {
   display: flex;
-  justify-content: center;    /* centre the form box left-to-right */
-  padding: 64px 24px;
+  flex-direction: column;
+  align-items: center;        /* centre the form box left-to-right */
+  padding: 40px 24px;         /* the form starts at y 64 at the latest (O04, C01) */
+}
+
+/* Up and down, the frames place a short form a quarter of the way down the
+   spare space, not in the middle: O02 title at y 199, O03 and O33 at y 219,
+   C02 at y 169. Two empty flex items share the spare space 1 : 3. A long
+   form (sign-up) has no spare space, so it starts at the top. */
+.formSide::before,
+.formSide::after {
+  content: "";
+  flex: 1 1 0;
+}
+
+.formSide::after {
+  flex-grow: 3;
 }
 
 .formBox {
+  flex-shrink: 0;
   width: 100%;
   max-width: 460px;           /* the design's form width */
 }
@@ -229,7 +311,7 @@
   overflow: hidden;           /* clip tiles that run past the rounded edge */
   display: flex;
   flex-direction: column;     /* stack logo, headline, text, tiles */
-  padding: 48px;
+  padding: 54px 48px 48px;    /* O01: "tezera" at x 72, y 78 (panel at 24, 24) */
   border-radius: 32px;
   background: var(--auth-panel);
   color: var(--auth-panel-text);
@@ -240,9 +322,11 @@
 .logo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;                  /* O01: dots end at x 110, "tezera" starts at 122 */
+  font-family: var(--font);   /* Bricolage Grotesque */
   font-weight: 700;
-  font-size: 26px;
+  font-size: 28px;            /* O01 */
+  line-height: 1.2;
   color: var(--auth-logo-text);
   text-decoration: none;
 }
@@ -276,17 +360,23 @@
 }
 
 .headline {
-  margin: 72px 0 0;
-  max-width: 16ch;            /* "ch" = width of one character */
+  margin: 75px 0 0;           /* O01: headline at y 187, logo line ends at y 112 */
+  /* O01 breaks after "Sri Lanka," (387px) and C19 keeps "Follow the people
+     behind" (400px) on one line. */
+  max-width: 408px;
+  font-family: var(--font);
   font-size: 34px;
   line-height: 1.24;
   font-weight: 700;
 }
 
 .sub {
-  margin: 24px 0 0;
-  max-width: 44ch;
+  margin: 16px 0 0;           /* O01: 16px under the headline */
+  /* O01 breaks after "fill your stalls and" (424px); O33 keeps its 442px
+     line whole. */
+  max-width: 444px;
   font-size: 15px;
+  line-height: 1.45;          /* O01: lines 21.8px apart */
 }
 
 /* ── TILES: the brand manual's tile system, in the role's colours ── */
@@ -303,6 +393,12 @@
 .tile {
   aspect-ratio: 92 / 84;
   border-radius: 22px;
+}
+
+/* The organiser and attendee frames (O01, C01 ...) have no tiles. */
+.organiser .tiles,
+.attendee .tiles {
+  display: none;
 }
 
 /* One class per letter in BrandPanel's ROWS pattern. */

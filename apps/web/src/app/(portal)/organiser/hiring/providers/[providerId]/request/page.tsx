@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import Columns from "@/components/portal/Columns";
 import BookingRequestForm from "@/components/portal/hiring/BookingRequestForm";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import { ProviderSummary } from "@/components/portal/hiring/ProviderBits";
 import tables from "@/components/portal/tables.module.css";
 import ui from "@/components/portal/ui.module.css";
@@ -67,9 +68,10 @@ export default async function RequestBookingPage({
 
   return (
     <Columns aside={aside}>
+      <BackLink href={event ? `${routes.provider(provider.id)}?event=${encodeURIComponent(event.id)}` : routes.provider(provider.id)} />
       <header className={styles.pageHeadText}>
         <h1 className={styles.pageTitle}>{TEXT.title}</h1>
-        <p className={styles.lede}>{TEXT.lede(provider.name)}</p>
+        <p className={`${styles.lede} ${styles.ledeTight}`}>{TEXT.lede(provider.name)}</p>
       </header>
       {event ? (
         <BookingRequestForm

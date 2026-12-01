@@ -290,10 +290,10 @@ export default function BookingRequestForm({ action, events, eventId, first, bud
       </section>
 
       <div className={styles.formActions}>
-        <Link href={discardHref} className={forms.bigButton}>
+        <Link href={discardHref} className={`${forms.bigButton} ${styles.button14}`}>
           {TEXT.discard}
         </Link>
-        <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.send}`} disabled={pending}>
+        <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.send} ${styles.button14}`} disabled={pending}>
           {pending ? TEXT.sending : TEXT.send}
         </button>
       </div>

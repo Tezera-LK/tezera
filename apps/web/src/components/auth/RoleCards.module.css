@@ -10,18 +10,22 @@
   border: 0;
 }
 
-/* <legend> is the fieldset's title ("I am joining as"). */
+/* <legend> is the fieldset's title ("I am joining as").
+   O01: Bricolage 15px bold; the cards start 19px under it. */
 .legend {
   padding: 0;
-  margin-bottom: 12px;
+  margin-bottom: 19px;
+  font-family: var(--font);
   font-size: 15px;
   font-weight: 700;
+  line-height: 1.2;
 }
 
+/* O01: two 224px columns 12px apart, rows 16px apart. */
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;   /* two cards per row */
-  gap: 12px;
+  gap: 16px 12px;
 }
 
 /* One card. It's a <label>, so clicking anywhere on it picks the radio. */
@@ -29,11 +33,11 @@
   position: relative;               /* the dot is positioned inside it */
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-height: 72px;
+  gap: 7px;
+  min-height: 74px;                 /* O01: 224 x 74 */
   box-sizing: border-box;
-  padding: 14px 40px 14px 16px;     /* room on the right for the dot */
-  border: 1px solid var(--auth-line);
+  padding: 15px 34px 14px 16px;     /* O01; the text may run up to the dot */
+  border: 1px solid transparent;    /* O01 has no border (it shows in high-contrast mode) */
   border-radius: 14px;
   background: var(--auth-surface);
   cursor: pointer;
@@ -44,9 +48,9 @@
   border-color: var(--auth-primary);
 }
 
-/* The picked card. :has() = "a card that HAS a checked input inside". */
+/* The picked card. :has() = "a card that HAS a checked input inside".
+   O01: filled #cfe3d8 (C01 #f6dad4), no border. */
 .card:has(input:checked) {
-  border-color: var(--auth-primary);
   background: var(--auth-selected);
 }
 
@@ -65,31 +69,32 @@
   height: 1px;
 }
 
-/* Our own round dot, top right. */
+/* Our own round dot, top right. O01: 18px, 18px from the top and 14px
+   from the right, filled with the page colour; the picked one with the
+   role colour. */
 .dot {
   position: absolute;
-  top: 14px;
+  top: 18px;
   right: 14px;
-  width: 16px;
-  height: 16px;
-  box-sizing: border-box;
-  border: 1.5px solid var(--auth-line);
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
+  background: var(--auth-bg);
 }
 
 /* "+" = the element straight after a checked radio (the dot): fill it. */
 .radio:checked + .dot {
-  border-color: var(--auth-primary);
   background: var(--auth-primary);
 }
 
+/* O01: 15px bold, then 12px grey. */
 .name {
   font-size: 15px;
   font-weight: 700;
 }
 
 .description {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--auth-muted);
 }
 

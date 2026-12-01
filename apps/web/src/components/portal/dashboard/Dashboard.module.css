@@ -159,6 +159,11 @@
 }
 
 /* ---------- Right-hand column ---------- */
+/* attention rows are 58px with a 36px picture, 10px apart (O05: rows at 163, 231, 299, 366) */
+.attentionList {
+  gap: 10px;
+}
+
 /* attention rows are 58px with a 36px picture */
 .attentionRow {
   min-height: 58px;
@@ -171,7 +176,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 6px;
+  /* O05: "#4 of organisers" 35px under the panel title, the panel 111px tall */
+  margin: 7px 0 2px;
 }
 
 .rankText {

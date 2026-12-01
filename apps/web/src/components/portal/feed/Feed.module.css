@@ -1,10 +1,20 @@
 /* Feed and promotion (Figma O26, O99), post comments (O94) and Analytics (O50). */
 
+/* the title and its line: the line is 17px tall and New post starts 18px under it (O26) */
+.pageHead {
+  margin-bottom: -2px;
+}
+
+p.pageLede {
+  line-height: 1.22;
+}
+
 /* ---------- New post (O26, O99) ---------- */
+/* O26: the head row 16px from the top, the drop zone 10px under it */
 .composer {
   display: grid;
-  gap: 12px;
-  padding: 17px 16px 16px;
+  gap: 10px;
+  padding: 16px;
   border-radius: 20px;
   background: var(--card);
 }
@@ -27,12 +37,12 @@
   gap: 8px;
 }
 
-/* "Reel" and "Image or poster": pale pills, the current one filled */
+/* "Promo" and "Image or poster": 28px #d7dfea pills with 14px ends, the current one filled */
 .kind {
   display: inline-flex;
   align-items: center;
   height: 28px;
-  padding: 0 12px;
+  padding: 0 14px;
   border-radius: 14px;
   background: var(--page);
   color: var(--t);
@@ -46,10 +56,10 @@
   color: var(--on-p);
 }
 
-/* an image post: the 150px drop zone over the fields */
+/* an image post: the 150px drop zone over the fields, 11px apart (O26) */
 .imageForm {
   display: grid;
-  gap: 12px;
+  gap: 11px;
 }
 
 /* a reel: a 170 x 300 portrait preview beside the fields */
@@ -87,12 +97,17 @@
   outline-offset: 2px;
 }
 
+/* O26: the 28px icon, "Add an image or poster" 7px under it, the hint 9px under that */
 .dropText {
   display: grid;
   justify-items: center;
-  gap: 8px;
-  padding: 16px;
+  gap: 7px;
+  padding: 0 16px;
   text-align: center;
+}
+
+.dropText .dropHint {
+  margin-top: 2px;
 }
 
 .dropIcon {
@@ -105,6 +120,7 @@
 .dropHint {
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.22;
 }
 
 .previewMedia {
@@ -129,10 +145,15 @@
   font-weight: 700;
 }
 
+/* the fields are 11px apart; the event hint sits 7px under its box (O26) */
 .fields {
   display: grid;
-  gap: 12px;
+  gap: 11px;
   min-width: 0;
+}
+
+.fields label > span + select + span {
+  margin-top: -1px;
 }
 
 /* "stage-build.mp4 · 38 MB" */
@@ -159,35 +180,50 @@
   gap: 12px;
 }
 
+/* "Post" (O26), "Cancel upload" and "Post when ready" (O99): 40px, 12px corners, 14px text */
 .composerActions > button {
   min-height: 40px;
   padding: 0 22px;
-  border-radius: 20px;
+  border-radius: 12px;
+  font-size: 14px;
 }
 
 /* ---------- Your posts (O26) ---------- */
-/* "All · Images · Reels": a white track with the current one filled */
+/* "Your posts" and its posts: the heading row 16px under New post, the posts 16px apart and
+   16px under the heading (O26) */
+section.postsSection {
+  gap: 16px;
+  margin-top: -4px;
+}
+
+ul.postList {
+  gap: 16px;
+}
+
+/* "All · Images · Promos": a 42px white track (21px ends), 34px pills, the current one filled;
+   the others have 18px either side and grey text */
 .segments {
   display: flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 20px;
+  border-radius: 21px;
   background: var(--card);
 }
 
 .segment {
   display: inline-flex;
   align-items: center;
-  height: 32px;
-  padding: 0 16px;
-  border-radius: 16px;
-  color: var(--t);
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 17px;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
 }
 
 .segment[aria-current="page"] {
+  padding: 0 16px;
   background: var(--p);
   color: var(--on-p);
 }
@@ -210,15 +246,16 @@
   line-height: 0;
 }
 
+/* "Promo", "Poster", "Image" on the picture: a white 28px pill 6px in (O26) */
 .kindTag {
   position: absolute;
-  top: 8px;
+  top: 6px;
   left: 6px;
   display: inline-flex;
   align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 12px;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 14px;
   background: var(--card);
   font-size: 12px;
   font-weight: 700;
@@ -239,6 +276,7 @@
 .small {
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.22;
 }
 
 .notice {
@@ -250,16 +288,16 @@
   font-weight: 700;
 }
 
-/* "1.2k followers" in the Followers panel */
+/* "1.2k followers" in the Followers panel: Bricolage 30px, "followers" 6.6px under it (O26) */
 .followerCount {
   display: grid;
-  gap: 6px;
-  margin: 0;
+  gap: 6.6px;
+  margin: 2px 0;
 }
 
 .bigNumber {
   margin: 0;
-  font: 700 26px/1.2 var(--title-font);
+  font: 700 30px/1.2 var(--title-font);
 }
 
 /* ---------- Comments (O94) ---------- */
@@ -296,16 +334,28 @@
   gap: 4px;
 }
 
+/* "Reply" and "Hide" (O94): white buttons on the grey row */
+.commentButton {
+  background: var(--card);
+}
+
+/* "Write a comment…" (O94): a 44px grey box, then a 75 x 40 Post with 12px corners */
 .commentForm {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 74px;
+  grid-template-columns: minmax(0, 1fr) 75px;
+  align-items: center;
   gap: 8px;
+}
+
+.commentForm input {
+  min-height: 44px;
+  height: 44px;
 }
 
 .commentForm button {
   min-height: 40px;
   padding: 0;
-  border-radius: 20px;
+  border-radius: 12px;
 }
 
 /* ---------- Analytics (O50) ---------- */
@@ -316,10 +366,12 @@
   margin: 0;
 }
 
+/* O50: white cards with 20px corners; the title row is 28px from 16px down, the chart 10px
+   under it, the dates 10px under the chart and 17.6px above the bottom */
 .chartCard {
   display: grid;
-  gap: 12px;
-  padding: 17px 16px 16px;
+  gap: 10px;
+  padding: 16px 16px 17px;
   border-radius: 20px;
   background: var(--card);
 }
@@ -330,13 +382,20 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 28px;
+}
+
+/* a bare card title ("Page views by source", "Follower growth") sits 13px above what follows */
+.chartCard > h2 {
+  margin-bottom: 3px;
 }
 
 /* bars along the bottom of a card, each as tall as its share of the biggest */
+/* O50: 45.3px bars 6px apart in the 712px card */
 .bars {
   display: flex;
   align-items: flex-end;
-  gap: 7px;
+  gap: 6px;
   height: 140px;
   margin: 0;
   padding: 0;
@@ -360,6 +419,7 @@
   gap: 12px;
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.22;
 }
 
 .pair {
@@ -369,30 +429,38 @@
   align-items: start;
 }
 
-/* one source: its name and share over a thin bar */
+/* one source (O50): a 56px #d7dfea row, its name over a 6px bar, the share on the right */
 .source {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  gap: 2px 12px;
   align-items: center;
-  padding: 10px 14px;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 16px 14px 15px;
   border-radius: 12px;
   background: var(--page);
   font-size: 14px;
   font-weight: 700;
+  line-height: 1.22;
+}
+
+.source > span:nth-child(2) {
+  grid-row: 1 / 3;
+  grid-column: 2;
 }
 
 .track {
   grid-column: 1;
-  height: 4px;
-  border-radius: 2px;
+  height: 6px;
+  border-radius: 3px;
   background: #c2cdd9;
 }
 
 .track > span {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: 3px;
   background: var(--p);
 }
 

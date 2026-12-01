@@ -119,7 +119,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   <span className={ui.rowTitle}>{title}</span>
                   {detail && <span className={styles.small}>{detail}</span>}
                 </span>
-                <span className={forms.switch}>
+                <span className={`${forms.switch} ${styles.switch24}`}>
                   <input type="checkbox" role="switch" name={key} defaultChecked={settings.notify[key]} disabled={key === "bookings"} />
                 </span>
               </label>
@@ -187,7 +187,7 @@ function Preference({
   enabled: string[];
 }) {
   return (
-    <section className={styles.card} aria-label={title}>
+    <section className={`${styles.card} ${styles.prefCard}`} aria-label={title}>
       <h2 className={hiring.cardTitle}>{title}</h2>
       <form action={savePreferences} className={styles.pills}>
         {options.map(([value, label]) => (
@@ -225,14 +225,14 @@ const DIALOG = {
   devCode: "Development: any 6 digits work, as no code is really sent (EN-04).",
   confirmButton: "Confirm",
   passwordTitle: "Change password",
-  passwordSubtitle: "You stay logged in on this device",
   currentPassword: "Current password",
   newPassword: "New password",
-  rules: "8 or more characters, with a number",
-  again: "New password again",
-  changePassword: "Change password",
-  logOutTitle: "Log out?",
-  logOutText: "You can log back in with your email or phone and password.",
+  rules: "At least 8 characters, with a number",
+  again: "Repeat new password",
+  others: "Log out on other devices",
+  changePassword: "Save password",
+  logOutTitle: "Log out of Tezera?",
+  logOutText: "You'll need your email or phone and password to log back in.",
   logOut: "Log out",
   errors: {
     contact: "An email like name@example.com, or a phone like +94 71 234 5678.",
@@ -260,10 +260,10 @@ function ContactDialog({ settings, codeStep, error }: { settings: AccountSetting
           </label>
           {message && <p className={forms.error}>{message}</p>}
           <div className={tables.dialogActions}>
-            <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+            <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.dialogButton}`}>
               {DIALOG.cancel}
             </Link>
-            <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+            <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.dialogButton}`}>
               {DIALOG.confirmButton}
             </button>
           </div>
@@ -289,10 +289,10 @@ function ContactDialog({ settings, codeStep, error }: { settings: AccountSetting
         </label>
         {message && <p className={forms.error}>{message}</p>}
         <div className={tables.dialogActions}>
-          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.dialogButton}`}>
             {DIALOG.cancel}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.dialogButton}`}>
             {DIALOG.sendCode}
           </button>
         </div>
@@ -306,7 +306,7 @@ function PasswordDialog({ error }: { error?: string }) {
   const close = routes.settings;
   const message = error ? DIALOG.errors[error] : undefined;
   return (
-    <Dialog title={DIALOG.passwordTitle} subtitle={DIALOG.passwordSubtitle} closeHref={close} closeLabel={DIALOG.close} narrow>
+    <Dialog title={DIALOG.passwordTitle} closeHref={close} closeLabel={DIALOG.close} narrow>
       <form action={changePassword} className={tables.dialogForm}>
         <label className={forms.field}>
           <span className={forms.label}>{DIALOG.currentPassword}</span>
@@ -321,12 +321,17 @@ function PasswordDialog({ error }: { error?: string }) {
           <span className={forms.label}>{DIALOG.again}</span>
           <input name="again" type="password" required autoComplete="new-password" className={forms.input} aria-invalid={error === "match" || undefined} />
         </label>
+        {/* O96 shows this; ending other sessions needs the real sign-in (EN-04), so for now it's only sent */}
+        <label className={styles.check}>
+          <input type="checkbox" name="others" defaultChecked />
+          {DIALOG.others}
+        </label>
         {message && <p className={forms.error}>{message}</p>}
         <div className={tables.dialogActions}>
-          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.dialogButton}`}>
             {DIALOG.cancel}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.dialogButton}`}>
             {DIALOG.changePassword}
           </button>
         </div>
@@ -339,10 +344,10 @@ function PasswordDialog({ error }: { error?: string }) {
 function LogOutDialog() {
   const close = routes.settings;
   return (
-    <Dialog title={DIALOG.logOutTitle} closeHref={close} closeLabel={DIALOG.close} narrow>
-      <p className={tables.panelText}>{DIALOG.logOutText}</p>
+    <Dialog title={DIALOG.logOutTitle} closeHref={close} closeLabel={DIALOG.close} width={440}>
+      <p className={styles.logOutText}>{DIALOG.logOutText}</p>
       <div className={tables.dialogActions}>
-        <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+        <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.dialogButton}`}>
           {DIALOG.cancel}
         </Link>
         <LogOutButton label={DIALOG.logOut} />

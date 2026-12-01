@@ -16,11 +16,12 @@ import { listCommunities, listMyEvents, listThreads } from "@/lib/data/portal";
 import { routes } from "@/lib/routes";
 import { createThread, setMembership } from "./actions";
 
-export const metadata: Metadata = { title: "Community" };
+export const metadata: Metadata = { title: "Forums" };
 
 const TEXT = {
-  title: "Community",
-  lede: "Your events' boards and communities about topics and cities",
+  // O24 calls the page "Forums", as the sidebar does
+  title: "Forums",
+  lede: "Your events’ boards and communities about topics and cities",
   newThread: "New thread",
   tabsLabel: "Boards or communities",
   boards: "Event boards",
@@ -73,7 +74,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
             <Thumb size={32} radius={4} />
             <span className={ui.rowText}>
               <span className={ui.rowTitle}>{b.event.title}</span>
-              <span className={hiring.sub}>{TEXT.newPosts(b.threads.length)}</span>
+              <span className={styles.small}>{TEXT.newPosts(b.threads.length)}</span>
             </span>
           </Link>
         ))}
@@ -85,7 +86,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
               <Thumb size={32} radius={4} />
               <span className={ui.rowText}>
                 <span className={ui.rowTitle}>{c.name}</span>
-                <span className={hiring.sub}>{TEXT.members(c.members)}</span>
+                <span className={styles.small}>{TEXT.members(c.members)}</span>
               </span>
               <form action={setMembership.bind(null, c.id, true, here)}>
                 <button type="submit" className={ui.rowButton} aria-label={TEXT.joinWho(c.name)}>
@@ -101,12 +102,12 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <Columns aside={aside}>
-        <header className={styles.headRow}>
+        <header className={`${styles.headRow} ${styles.pageHead}`}>
           <div className={hiring.pageHeadText}>
             <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-            <p className={hiring.lede}>{TEXT.lede}</p>
+            <p className={`${hiring.lede} ${styles.pageLede}`}>{TEXT.lede}</p>
           </div>
-          <Link href={`${here}${communitiesTab ? "&" : "?"}dialog=new`} scroll={false} className={`${ui.rowButton} ${ui.rowButtonPrimary} ${hiring.bigPill}`}>
+          <Link href={`${here}${communitiesTab ? "&" : "?"}dialog=new`} scroll={false} className={`${ui.rowButton} ${ui.rowButtonPrimary} ${styles.newThread}`}>
             {TEXT.newThread}
           </Link>
         </header>
@@ -120,7 +121,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
         </nav>
 
         {!communitiesTab && featured && (
-          <section className={tables.section} aria-labelledby="board-title">
+          <section className={`${tables.section} ${styles.afterTabs}`} aria-labelledby="board-title">
             <div className={tables.sectionHead}>
               <h2 id="board-title" className={ui.sectionTitle}>
                 {TEXT.board(featured.event.title)}
@@ -134,7 +135,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
         )}
 
         {communitiesTab && (
-          <section className={tables.section} aria-labelledby="latest-title">
+          <section className={`${tables.section} ${styles.afterTabs}`} aria-labelledby="latest-title">
             <h2 id="latest-title" className={ui.sectionTitle}>
               {TEXT.latest}
             </h2>
@@ -149,13 +150,13 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
           {joined.length === 0 ? (
             <p className={ui.muted}>{TEXT.noCommunities}</p>
           ) : (
-            <ul className={ui.rows}>
+            <ul className={`${ui.rows} ${styles.communityList}`}>
               {joined.map((c) => (
                 <li key={c.id} className={styles.communityRow}>
                   <Thumb size={40} radius={4} />
                   <span className={ui.rowText}>
                     <span className={ui.rowTitle}>{c.name}</span>
-                    <span className={hiring.sub}>{TEXT.communityLine(c.members, c.newPosts)}</span>
+                    <span className={styles.small}>{TEXT.communityLine(c.members, c.newPosts)}</span>
                   </span>
                   <Link href={routes.communityPage(c.id)} className={ui.rowButton} aria-label={`${TEXT.open} ${c.name}`}>
                     {TEXT.open}
@@ -231,7 +232,7 @@ function NewThreadDialog({
         </label>
         <label className={forms.field}>
           <span className={forms.label}>{DIALOG.post}</span>
-          <textarea name="body" rows={3} placeholder={DIALOG.postPlaceholder} className={`${forms.input} ${styles.textarea}`} />
+          <textarea name="body" rows={3} placeholder={DIALOG.postPlaceholder} className={`${forms.input} ${styles.textarea} ${styles.postBody}`} />
         </label>
         <label className={forms.field}>
           <span className={forms.label}>{DIALOG.link}</span>

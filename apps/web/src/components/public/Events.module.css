@@ -1,0 +1,1138 @@
+/* The public pages inside the attendee shell (PublicShell.tsx), from the attendee high-fid file:
+   Explore (C06), the event page (C75), postponed (C39), cancelled (C40) and the organiser's
+   profile (C22). Each page is a 744px main column and a 340px column of panels, 28px apart, in the
+   portal shell's .columns grid; the panels drop under the main column below 1200px.
+   Figma has no styles or variables, so the values below are its literal ones (checked 1 Dec 2026).
+   Headings use Bricolage Grotesque, everything else Instrument Sans, as in Figma.
+   Text on the coral fills uses the palette's --on-p, not Figma's white: white on #d77e70 is 2.9:1,
+   under the 4.5:1 minimum (Palette.module.css explains the rule). */
+
+.page {
+  --ink: var(--att-t);          /* #392f3d titles and body */
+  --accent: var(--att-p);       /* #d77e70 filled buttons, the current tab */
+  --on-accent: var(--on-p);     /* text on --accent */
+  --surface: #ffffff;           /* rows, cards, buttons */
+  --photo: #e8dedb;             /* photo placeholders and empty avatars */
+  --photo-line: #d8cbc7;        /* their diagonals */
+  --panel: #f6dad4;             /* the right-hand panels */
+  --panel-pale: #fbe8eb;        /* the pale pink panels ("All ages", "Something wrong…") */
+  --button-soft: #f7f0ed;       /* "Follow", "Going" on a row */
+  --back: #e1dad8;              /* the Back button */
+  --link: #a54a3c;              /* "All 14" */
+  /* --muted (#74687a) comes from the shell (PublicShell.module.css) */
+
+  color: var(--ink);
+  font-family: var(--font-instrument), "Segoe UI", system-ui, sans-serif;
+}
+
+/* the main column: blocks 16px apart, as in every frame */
+.main {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+/* the right-hand column: panels 16px apart */
+.aside {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+/* ---------- Headings ---------- */
+
+/* "Explore" (C06), the event title (C75) and the organiser's name (C22): Bricolage Bold 26 */
+.pageTitle {
+  margin: 0;
+  font-family: var(--font-bricolage), "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.22;
+}
+
+/* the title and lede 4px apart; 18px down to the search box (C06) */
+.head {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+/* ---------- Photo placeholder: the grey box with two diagonals ---------- */
+
+.photo {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  background: var(--photo);
+  border-radius: 12px;
+}
+
+.photo svg {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+}
+
+/* ---------- Buttons ---------- */
+
+/* "‹  Back" (C75, C22): 66 x 32, #e1dad8, 10px corners, Instrument SemiBold 13; 12px above the cover */
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 32px;
+  margin-bottom: -4px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--back);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+  white-space: pre;
+  text-decoration: none;
+}
+
+.back:hover {
+  background: color-mix(in srgb, var(--back) 85%, var(--ink));
+}
+
+/* The page's buttons: white, 40 high, 12px corners, Instrument Bold 14 ("Interested", "Share",
+   "Search"). data-tone="accent" fills them coral. Disabled ones are parts that wait for a later story:
+   they keep Figma's look and simply don't respond. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.22;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button[data-tone="accent"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button:disabled {
+  cursor: default;
+}
+
+a.button:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* the small buttons inside a row: "Following" and "Follow" (C06), 32 high, 10px corners, Bold 12 */
+.smallButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--button-soft);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.smallButton:disabled {
+  cursor: default;
+}
+
+/* "Report" (C22): white, the panel's full width */
+.smallButton[data-wide="true"] {
+  width: 100%;
+  background: var(--surface);
+}
+
+/* ---------- Tabs and chips ---------- */
+
+/* a white 42px pill holding 34px tabs, 4px in and 6px apart; the current one is coral (C06, C75, C22) */
+.tabs {
+  justify-self: start;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 4px;
+  border-radius: 21px;
+  background: var(--surface);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 17px;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.tab[data-current="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* "Sort: Soonest ▾", "District: Colombo ▾", "Music · jazz": white, 28 high, 14px corners, Bold 12 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+/* the filter chips, 8px apart (C06) */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* "On time", "Postponed", "Cancelled", "✓ Verified organiser": 22 high, 11px corners, SemiBold 11.
+   The dot is 7px in and 4px before the text. */
+.tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-height: 22px;
+  padding: 0 9px 0 7px;
+  border-radius: 11px;
+  font-weight: 600;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.tag[data-tone="good"] {
+  background: #d9eedb;
+  color: #2b6b38;
+}
+
+.tag[data-tone="warn"] {
+  background: #f7e6b8;
+  color: #7a5200;
+}
+
+.tag[data-tone="bad"] {
+  background: #f5d5d0;
+  color: #b3261e;
+}
+
+/* "✓ Verified organiser" has no dot, so it's 9px in on both sides */
+.tag[data-tone="plain"] {
+  padding: 0 9px;
+  background: var(--panel-pale);
+  color: #8a3f52;
+}
+
+/* the status dot, 6px, in the tag's text colour */
+.dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ---------- Explore (C06) ---------- */
+
+/* the search box (white, 46 high, 12px corners) and the coral "Search" button (91 x 40), 8px apart.
+   Both disabled until search exists. */
+.searchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.searchField {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.searchField::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.searchField:disabled {
+  cursor: default;
+}
+
+/* the tabs on the left, "Sort" on the right */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+/* one white row per event: 84 high, 10px and 14px in, 12px corners */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 84px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+/* postponed and cancelled rows: a 2px border in the pill's colour family, drawn inside the row
+   (inset shadow) so the row keeps its size. Stronger than the pill fills so it reads at a glance.
+   Not in Figma; kept by decision (Explore keeps cancelled events too, without a Going switch). */
+.row[data-tone="warn"] {
+  box-shadow: inset 0 0 0 2px #e0ac2b;
+}
+
+.row[data-tone="bad"] {
+  box-shadow: inset 0 0 0 2px #d6493d;
+}
+
+/* the status pill sits above the title and keeps its own width */
+.rowText .tag {
+  justify-self: start;
+  margin-bottom: 2px;
+}
+
+/* the photo and text are the link; the Going switch sits beside it, not inside */
+.rowLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.rowLink:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.rowLink:hover .rowTitle {
+  text-decoration: underline;
+}
+
+/* 96 x 64 on Explore (C06) */
+.rowPhoto {
+  width: 96px;
+  height: 64px;
+}
+
+.rowText {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.rowTitle {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.rowMeta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* "No results? Clear filters…" under the list, and the empty and failed messages */
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- Right-hand panels ---------- */
+
+/* #f6dad4, 20px corners, 17px above the title and 16px round the rest; rows 10px apart */
+.panel {
+  display: grid;
+  gap: 10px;
+  padding: 17px 16px 16px;
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+/* the pale pink ones: "All ages" (C75), "Something wrong with this organiser?" (C22) */
+.panel[data-tone="pale"] {
+  background: var(--panel-pale);
+}
+
+/* the panel title, Bricolage Bold 16; 15px down to the first row */
+.panelTitle {
+  margin: 0 0 5px;
+  font-family: var(--font-bricolage), "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+/* a title with something on its right: "Rec." (C06) */
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 5px;
+}
+
+.panelHead .panelTitle {
+  margin: 0;
+}
+
+/* "Rec.": 18 high, 9px corners, #fbe8eb with #8a3f52 Bold 10 */
+.recPill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 8px;
+  border-radius: 9px;
+  background: var(--panel-pale);
+  color: #8a3f52;
+  font-weight: 700;
+  font-size: 10px;
+}
+
+/* a line of grey text in a panel (13px) */
+.panelText {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* one white row in a panel: 58 high, 14px in, 12px corners; a picture, two lines, maybe a button */
+.panelRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 58px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.panelRow:hover .panelRowTitle,
+.panelRow a:hover .panelRowTitle {
+  text-decoration: underline;
+}
+
+/* the link part of a row that also has a button */
+.panelRowLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.panelRowText {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.panelRowTitle {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.panelRowMeta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* the row that stands in for a list with nothing in it yet */
+.panelEmpty {
+  margin: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* a 36px circle (people, organisers) or square (events, 4px corners) */
+.avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--photo);
+}
+
+.avatar[data-shape="square"] {
+  border-radius: 4px;
+}
+
+/* 40px squares in "Similar events" (C40) */
+.avatar[data-size="40"] {
+  width: 40px;
+  height: 40px;
+}
+
+/* 32px circles in the profile's panels (C22) */
+.avatar[data-size="32"] {
+  width: 32px;
+  height: 32px;
+}
+
+/* "All ages" (C75): Instrument Bold 14 over a 13px grey line, 12px apart */
+.fact {
+  margin: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.factPanel {
+  gap: 12px;
+  padding-bottom: 18px;
+}
+
+/* the venue map (C39): a 150px pale pink box, 16px corners, with 16px stall dots */
+.map {
+  position: relative;
+  height: 150px;
+  border-radius: 16px;
+  background: var(--panel-pale);
+}
+
+.mapDot {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+/* ---------- The event page (C75, C39, C40) ---------- */
+
+/* 744 x 240, 12px corners */
+.cover {
+  width: 100%;
+  aspect-ratio: 744 / 240;
+}
+
+/* the category chip, then the status tag 8px on, then "✓ Verified organiser" 6px on */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tags .chip {
+  margin-right: 2px;
+  padding: 0 12px;
+}
+
+/* the title, and the date line 6px under it */
+.titleBlock {
+  display: grid;
+  gap: 6px;
+  margin-top: -1px;
+}
+
+.meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.22;
+}
+
+/* the organiser row: white, 60 high, a 40px avatar, the "Following" button on the right */
+.organiser {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+.organiserLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.organiserLink:hover .organiserName {
+  text-decoration: underline;
+}
+
+.organiserLink:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.organiserAvatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--photo);
+}
+
+.organiserText {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.organiserName {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.organiserRole {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* postponed (C39) and cancelled (C40): a tinted notice, 16px corners, with a 10px dot 18px in and
+   14px before the text; the title is Bold 14, the organiser's note 13px grey */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 22px 16px 18px;
+  border-radius: 16px;
+}
+
+.banner[data-tone="warn"] {
+  background: #f7e6b8;
+  --dot: #7a5200;
+}
+
+.banner[data-tone="bad"] {
+  background: #f5d5d0;
+  --dot: #b3261e;
+}
+
+.banner::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.bannerText {
+  display: grid;
+  gap: 3px;
+}
+
+.bannerTitle {
+  margin: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.bannerBody {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.38;
+}
+
+/* The row of buttons under the organiser: equal columns 8px apart, as many as the frame has
+   (4 in C75, 3 in C39, 2 in C40). The Going switch takes the first one. */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(var(--count, 4), minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* white cards: 20px corners, 17px above the title, 16px at the sides */
+.card {
+  display: grid;
+  gap: 14px;
+  padding: 17px 16px 18px;
+  background: var(--surface);
+  border-radius: 20px;
+}
+
+/* "Price" on the left and the amount on the right (C75) */
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-bricolage), "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+/* the About text: 12px in the title colour */
+.cardText {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* the Price card's text, 12px grey */
+.cardNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Schedule (C75) and What changed (C39): a 13px grey label column 162px wide, a Bold 13 value,
+   rows 27px apart */
+.facts {
+  display: grid;
+  grid-template-columns: 162px minmax(0, 1fr);
+  gap: 11px 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.22;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* "Promo album" (Bricolage 15) and "5 items from …" (12px grey) on one line, then four 150px
+   tiles 10px apart; 24px under the cards */
+.album {
+  display: grid;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.albumHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.albumTitle {
+  margin: 0;
+  font-family: var(--font-bricolage), "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.albumNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.albumTiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.albumTile {
+  height: 150px;
+}
+
+/* ---------- The organiser's profile (C22) ---------- */
+
+/* the header card: #f6dad4, 20px corners, 16px in; the avatar, name and buttons, then the
+   description, then four stat tiles */
+.profile {
+  display: grid;
+  gap: 11px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.profileTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+/* 88px circle */
+.profileAvatar {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--photo);
+}
+
+.profileWho {
+  flex: 1;
+  min-width: 200px;
+  display: grid;
+  gap: 8px;
+}
+
+/* the name, then its tags 8px on and 6px apart */
+.profileName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.profileName .tag + .tag {
+  margin-left: -2px;
+}
+
+.profileMeta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* "Following" over "Message": 124 x 40 each, 8px apart */
+.profileButtons {
+  display: grid;
+  grid-template-columns: 124px;
+  gap: 8px;
+}
+
+.profileAbout {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* four white tiles 12px apart, 18px corners, a Bricolage 26 number over a 12px grey label */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(var(--count, 4), minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 7px;
+  box-sizing: border-box;
+  min-height: 85px;
+  padding: 16px 16px 18px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.stat dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stat dd {
+  margin: 0;
+  font-family: var(--font-bricolage), "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+/* one of the organiser's events: 76 high, an 80 x 56 photo */
+.profileRow {
+  min-height: 76px;
+}
+
+.profileRowPhoto {
+  width: 80px;
+  height: 56px;
+}
+
+/* ---------- Going (C75, C39; the rows' button in C06 and C22) ---------- */
+
+/* the event page's slot: the first button's place in the row */
+.goingAction {
+  position: relative;
+  min-width: 0;
+  display: grid;
+}
+
+/* "Log in to mark Going" on the event page when nobody is signed in: a white button like the others */
+.goingButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+  text-align: center;
+  text-decoration: none;
+}
+
+.goingButton:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.goingButton:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* The Going switch (SP-53), kept in place of Figma's Going button: the label, then a track with a
+   round thumb. Off: a grey track, thumb on the left. On: a coral track, thumb on the right. The whole
+   thing is one button, so the label is part of the tap target. On the event page it fills the Going
+   button's white 40px box (C75); on a row it sits in the row button's 32px #f7f0ed box (C06). */
+.goingSwitch {
+  --track-w: 44px;
+  --track-h: 24px;
+  --thumb: 18px;
+
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.goingSwitch[data-size="row"] {
+  --track-w: 32px;
+  --track-h: 18px;
+  --thumb: 12px;
+
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 10px 0 12px;
+  border-radius: 10px;
+  background: var(--button-soft);
+  font-size: 12px;
+}
+
+/* the off track uses the muted text colour, so its edge stands out on white (over 3:1) */
+.switchTrack {
+  position: relative;
+  flex: none;
+  width: var(--track-w);
+  height: var(--track-h);
+  border-radius: calc(var(--track-h) / 2);
+  background: var(--muted);
+  transition: background-color 0.15s ease;
+}
+
+.switchThumb {
+  position: absolute;
+  top: calc((var(--track-h) - var(--thumb)) / 2);
+  left: calc((var(--track-h) - var(--thumb)) / 2);
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform 0.15s ease;
+}
+
+.goingSwitch[aria-checked="true"] .switchTrack {
+  background: var(--accent);
+}
+
+.goingSwitch[aria-checked="true"] .switchThumb {
+  transform: translateX(calc(var(--track-w) - var(--track-h)));
+}
+
+.goingSwitch:hover:not(:disabled) .switchTrack {
+  filter: brightness(0.94);
+}
+
+/* while it checks who you are, or saves */
+.goingSwitch:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.goingSwitch:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switchTrack,
+  .switchThumb {
+    transition: none;
+  }
+}
+
+.goingNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* under the event page's switch, without pushing the row of buttons apart */
+.goingAction .goingNote {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  font-size: 12px;
+}
+
+.goingNote:empty {
+  display: none;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 640px) {
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .albumTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .facts {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .profileButtons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex-basis: 100%;
+  }
+
+  /* the Going note sits in the flow here: the buttons wrap to two lines anyway */
+  .goingAction .goingNote {
+    position: static;
+    margin-top: 4px;
+  }
+}
+
+@media (max-width: 520px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .rowLink {
+    flex-basis: 100%;
+  }
+
+  .rowPhoto,
+  .profileRowPhoto {
+    width: 72px;
+    height: 48px;
+  }
+
+  /* the row's Going switch drops under the text, lined up with it */
+  .row > .goingSwitch[data-size="row"],
+  .row > .tag {
+    margin-left: 84px;
+  }
+
+  .searchRow .button {
+    padding: 0 14px;
+  }
+}

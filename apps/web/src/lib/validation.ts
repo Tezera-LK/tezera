@@ -10,6 +10,8 @@
 // be bypassed by changing the browser code.
 // ─────────────────────────────────────────────────────────────
 
+import { DISTRICTS } from "./districts";
+
 // ── EMAIL OR PHONE ───────────────────────────────────────────
 
 // What kind of identifier the user typed.
@@ -135,4 +137,60 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   // toFixed(1) = one number after the decimal point.
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+// ── EVENTS (SP-15) ───────────────────────────────────────────
+// The create and edit event forms (lib/event-form.ts) check each
+// field with these. The API checks them again when SP-11 lands.
+
+// Longest title and summary we accept (proposed). The summary is one
+// line on event cards and in WhatsApp link previews, so keep it short.
+export const EVENT_TITLE_MAX = 100;
+export const EVENT_SUMMARY_MAX = 160;
+
+// Every event needs a title, even a draft, so it can be found again.
+export function checkEventTitle(title: string): string | null {
+  if (!title.trim()) return "Give the event a title.";
+  if (title.length > EVENT_TITLE_MAX) return `Keep the title to ${EVENT_TITLE_MAX} characters or fewer.`;
+  return null;
+}
+
+// The summary is needed to publish; a draft can leave it empty.
+export function checkEventSummary(summary: string, required: boolean): string | null {
+  if (!summary.trim()) return required ? "Add a one-line summary for the event card." : null;
+  if (summary.length > EVENT_SUMMARY_MAX) return `Keep the summary to ${EVENT_SUMMARY_MAX} characters or fewer.`;
+  return null;
+}
+
+// True only for one of Sri Lanka's 25 districts, spelled as in lib/districts.ts.
+export function isDistrict(text: string): boolean {
+  return DISTRICTS.includes(text);
+}
+
+export function checkDistrict(district: string, required: boolean): string | null {
+  if (!district) return required ? "Pick the district." : null;
+  if (!isDistrict(district)) return "Pick a district from the list.";
+  return null;
+}
+
+// The date from <input type="date"> ("2026-12-12"). Today counts as
+// fine; the day is Sri Lanka's, so an event tonight isn't "in the past"
+// just because the server's clock is on UTC.
+export function checkEventDate(date: string, today: Date = new Date()): string | null {
+  if (!date) return "Pick the date.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "Pick the date from the calendar.";
+  if (date < sriLankaDay(today)) return "Pick a date that hasn't passed.";
+  return null;
+}
+
+// The time from <input type="time"> ("18:00").
+export function checkEventTime(time: string): string | null {
+  if (!time) return "Add the start time.";
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return "Pick the time from the list.";
+  return null;
+}
+
+// "2026-11-30" for the given moment in Sri Lanka (UTC+05:30).
+function sriLankaDay(at: Date): string {
+  return new Date(at.getTime() + 330 * 60_000).toISOString().slice(0, 10);
 }

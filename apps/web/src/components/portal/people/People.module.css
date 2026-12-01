@@ -3,6 +3,7 @@
 .small {
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.22;
 }
 
 .plain {
@@ -34,10 +35,15 @@
   height: 34px;
   padding: 0 16px;
   border-radius: 17px;
-  color: var(--t);
+  color: var(--muted);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
+}
+
+/* O23, O24: the other tabs have 18px either side of their text; the current one 16px */
+.tab:not([aria-current="page"]) {
+  padding: 0 18px;
 }
 
 .tab[aria-current="page"] {
@@ -88,19 +94,20 @@ a.conversation:hover {
   background: var(--unread);
 }
 
-/* the count of unread messages */
+/* the count of unread messages: O23 draws a pale 25 x 22 tag (#edf1f6) with 11px semibold
+   #3b566b text */
 .unread {
   display: grid;
   place-items: center;
-  min-width: 26px;
+  min-width: 25px;
   height: 22px;
   padding: 0 6px;
   box-sizing: border-box;
   border-radius: 11px;
-  background: var(--p);
-  color: var(--on-p);
+  background: var(--soft);
+  color: var(--current-ink);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .chat {
@@ -112,12 +119,13 @@ a.conversation:hover {
   background: var(--card);
 }
 
+/* O23: a 1px #d7dfea line 10px under the 44px picture */
 .chatHead {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid var(--line);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--page);
 }
 
 .chatButtons {
@@ -148,34 +156,57 @@ a.greenButton {
   margin: 0;
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.22;
   text-align: center;
 }
 
 /* theirs on the left in the page colour, mine on the right in green */
+/* O23: 16px corners; theirs are a 440px column (#d7dfea), mine fit their text (#cfe3d8). A line
+   of text makes a 38.8px bubble, a file 56.2px. */
 .bubble {
   display: grid;
   gap: 8px;
   justify-self: start;
-  max-width: min(440px, 80%);
+  box-sizing: border-box;
+  width: min(440px, 100%);
   padding: 11px 14px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--page);
   font-size: 13px;
+  line-height: 1.3;
+}
+
+/* a file: the 32px icon and two lines in a 56.2px bubble */
+.bubble:has(.file) {
+  padding-block: 11.6px;
 }
 
 .mine {
   justify-self: end;
+  width: auto;
+  max-width: min(440px, 100%);
   background: var(--pill);
 }
 
+/* a photo: 10px above the 200 x 120 picture, the 12px caption 7px under it */
 .imageBubble {
-  width: min(440px, 80%);
+  gap: 7px;
+  padding: 10px 14px 11px;
+  font-size: 12px;
+  line-height: 1.22;
 }
 
 .file {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+/* "Quote.pdf": 13px bold over "Quote · PDF" */
+.fileName {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.22;
 }
 
 .attachIcon {
@@ -193,13 +224,13 @@ a.greenButton {
   gap: 8px;
 }
 
-/* the round "+" that opens Attach */
+/* the "+" that opens Attach: a 44 x 40 green button with 12px corners (O23) */
 .plus {
   display: grid;
   place-items: center;
   width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  height: 40px;
+  border-radius: 12px;
   background: var(--pill);
   color: var(--t);
   font-size: 16px;
@@ -207,41 +238,69 @@ a.greenButton {
   text-decoration: none;
 }
 
+/* O23: a 78.6 x 40 "Send" with 12px corners */
 button.send {
   justify-content: center;
   height: 40px;
-  border-radius: 20px;
+  border-radius: 12px;
   font-size: 14px;
 }
 
+/* "Write a message…": 44px tall, no border until focused */
+input.composeInput {
+  min-height: 44px;
+  height: 44px;
+}
+
+/* the page title and its line (O23): the line is 17px tall and the tabs start 18px under it */
+.pageHead {
+  margin-bottom: -2px;
+}
+
+p.pageLede {
+  line-height: 1.22;
+}
+
 /* ---------- Attach (O90) ---------- */
+/* the tiles, the drop box, the file and the buttons are 16px apart */
+form.attachForm {
+  gap: 16px;
+}
+
 .attachKinds {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
+/* O90: 246 x 94.3 green tiles with 20px corners; a 36px icon 16px from the top, the label 7px
+   under it */
 .attachKind {
   display: grid;
   justify-items: center;
-  gap: 10px;
+  align-content: start;
+  gap: 7px;
   min-height: 94px;
   padding: 16px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--pill);
   color: var(--t);
   font: 700 14px/1.2 var(--font-instrument), var(--font);
   cursor: pointer;
 }
 
+/* O90: a 150px box (#d7dfea, 16px corners); the 28px icon 36px from its top, "Drop a file here"
+   7px under the icon and the hint 9px under that */
 .drop {
+  position: relative;
+  box-sizing: border-box;
   display: grid;
   justify-items: center;
-  align-content: center;
-  gap: 8px;
-  min-height: 150px;
-  padding: 16px;
+  align-content: start;
+  gap: 7px;
+  height: 150px;
+  padding: 36px 16px 0;
   border-radius: 16px;
   background: var(--page);
   text-align: center;
@@ -253,21 +312,59 @@ button.send {
   outline-offset: 2px;
 }
 
+/* the chosen file: a 57.7px row (#d7dfea, 12px corners) with a white "Remove" (O90) */
 .fileRow {
   display: flex;
   align-items: center;
   gap: 12px;
+  box-sizing: border-box;
+  min-height: 57.7px;
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--page);
 }
 
+.attachKind .attachIcon {
+  width: 36px;
+  height: 36px;
+}
+
+.drop .attachIcon {
+  width: 28px;
+  height: 28px;
+}
+
+.drop .small {
+  margin-top: 2px;
+}
+
+button.removeButton {
+  border-radius: 10px;
+  background: var(--card);
+}
+
+/* ---------- Block (O91) ---------- */
+/* "They can’t message you…": 12px in the text colour, 17.4px lines */
+.dialogText {
+  margin: 0;
+  color: var(--t);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 /* ---------- Report (O92) ---------- */
+/* the reasons, "Tell us more", the textarea, "Also block them" and the buttons are 16px apart;
+   the reasons sit 18px above "Tell us more" */
+form.reportForm {
+  gap: 16px;
+}
+
+/* four 18px rows, 28.3px apart */
 .reasons {
   display: grid;
   gap: 10px;
   min-width: 0;
-  margin: 0;
+  margin: 0 0 2px;
   padding: 0;
   border: 0;
 }
@@ -277,18 +374,53 @@ button.send {
   align-items: center;
   gap: 10px;
   font-size: 14px;
+  line-height: 1.22;
   cursor: pointer;
 }
 
+/* O92 draws filled 18px circles: #c2cdd9, or the role colour (#526c80) when picked */
 .radio input {
+  flex: none;
+  appearance: none;
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--p);
+  border-radius: 50%;
+  background: #c2cdd9;
+  cursor: pointer;
+}
+
+.radio input:checked {
+  background: var(--p);
+}
+
+.radio input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* "Also block them": a 20px box with 6px corners, filled and ticked when on; 13px bold text */
+.alsoBlock {
+  font-size: 13px;
+}
+
+.radio input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+.radio input[type="checkbox"]:checked {
+  background: var(--p) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27%3E%3Cpath d=%27M5 10.5l3.2 3L15 6.5%27 fill=%27none%27 stroke=%27white%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center / 20px no-repeat;
 }
 
 textarea.textarea {
   min-height: 90px;
+}
+
+/* the post box in New thread is 110px tall (O93) */
+textarea.postBody {
+  min-height: 110px;
 }
 
 /* ---------- Community (O24, O25) ---------- */
@@ -300,46 +432,101 @@ textarea.textarea {
   gap: 12px;
 }
 
-/* one thread: votes on the left, the title and who posted, Reply on the right */
+/* "New thread" beside the title (O24): 40px, 12px corners, 14px text */
+a.newThread {
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+/* the first block under the tabs starts 16px below them (O24: tabs end 225.5, heading 241.9) */
+section.afterTabs {
+  margin-top: -4px;
+}
+
+/* the board's threads are 16px apart (O24) */
+ul.threadList {
+  gap: 16px;
+}
+
+/* one thread card (O24) and the post on its own page (O25): white with 20px corners; the votes
+   24px in, the text 22px to their right, Reply 16px from the right edge */
 .thread {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   align-items: start;
-  gap: 8px 16px;
-  padding: 16px;
+  gap: 8px 22px;
+  box-sizing: border-box;
+  padding: 16px 16px 16px 24px;
   border-radius: 20px;
   background: var(--card);
 }
 
+/* O24 cards are 98.8px tall */
+li.thread {
+  min-height: 98.8px;
+}
+
+/* a reply (O25): 90.8px tall, 12px corners, the votes 22px in and 12px down */
+.reply {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: start;
+  gap: 0 22px;
+  box-sizing: border-box;
+  min-height: 90.8px;
+  padding: 12px 16px 12px 22px;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+/* the reply's name line (22px with its Verified tag), its text 1px under, Reply 2px under that */
+.replyText {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+/* the up arrow, the count and the down arrow: 22px tags 3px from a 13px bold count, 67px in all */
 .votes {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: 3px;
   font-size: 13px;
   font-weight: 700;
+  line-height: 1.3;
 }
 
+/* O24: 26 x 22 grey (#d7dfea) tags with 11px semibold #56616c arrows */
 .voteButton {
-  width: 28px;
+  width: 26px;
   height: 22px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 11px;
   background: var(--page);
-  color: var(--t);
-  font-size: 11px;
+  color: var(--muted);
+  font: 600 11px/1 var(--font-instrument), var(--font);
   cursor: pointer;
 }
 
+/* your upvote (O25): a 28px pale tag (#edf1f6) with #3b566b text */
 .voteButtonOn {
-  background: var(--p);
-  color: var(--on-p);
+  width: 28px;
+  background: var(--soft);
+  color: var(--current-ink);
+}
+
+.voteButton:disabled {
+  cursor: default;
 }
 
 .threadTitle {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
+  line-height: 1.22;
 }
 
 a.threadLink {
@@ -351,22 +538,41 @@ a.threadLink:hover {
   text-decoration: underline;
 }
 
-.bigTitle {
-  margin: 4px 0 0;
-  font: 700 20px/1.25 var(--title-font);
+/* the post on its page (O25): who and when, the 18px title 9px under, the text 9px under that,
+   the linked event 8px under it and the buttons 6px under the event */
+.post {
+  min-width: 0;
+  display: grid;
+  align-content: start;
 }
 
+.bigTitle {
+  margin: 9px 0 0;
+  font: 700 18px/1.22 var(--font-instrument), var(--font);
+}
+
+/* a post's text: 12px in the text colour; a reply's is grey */
 .body {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.22;
 }
 
-/* the event linked from a post */
+.post .body {
+  margin-top: 9px;
+}
+
+.reply .body {
+  color: var(--muted);
+}
+
+/* the event linked from a post: 57.7px, #d7dfea, 12px corners, a 36px picture */
 .linked {
   display: flex;
   align-items: center;
   gap: 12px;
+  box-sizing: border-box;
+  min-height: 57.7px;
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--page);
@@ -374,9 +580,37 @@ a.threadLink:hover {
   text-decoration: none;
 }
 
+.post .linked {
+  margin-top: 8px;
+}
+
 .threadButtons {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+.post .threadButtons {
+  margin-top: 6px;
+}
+
+/* "Joined" beside the title (O25): a 28px pill in the role colour, 12px bold white */
+.joinedChip {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--p);
+  color: var(--on-p);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* the title row's buttons sit level with the title (O25: 156-158 against a 154.9 title) */
+.headRow .threadButtons {
+  margin-top: 1px;
 }
 
 /* a community row: a square, its name and numbers, and Open or Join */
@@ -391,20 +625,82 @@ a.threadLink:hover {
   background: var(--card);
 }
 
+/* "Your communities" rows are 16px apart (O24) */
+ul.communityList {
+  gap: 16px;
+}
+
+/* "18 replies" (O25): 14px bold, 16px under the post and 16px above the first reply */
+section.repliesSection {
+  gap: 16px;
+  margin-top: -4px;
+}
+
+.repliesTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+/* "Most upvoted" and "Newest": 28px pills, 12px bold, the current one in the role colour */
+.sortButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.sortChip {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--t);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sortChip[aria-current="page"] {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+/* "Reply" under a reply: 12px bold grey text */
+a.replyLink {
+  justify-self: start;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.22;
+  text-decoration: none;
+}
+
+a.replyLink:hover {
+  text-decoration: underline;
+}
+
+/* "Write a reply" (O25): a 44px white box, then an 81 x 40 Reply with 12px corners */
 .replyForm {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 82px;
+  grid-template-columns: minmax(0, 1fr) 81px;
+  align-items: center;
   gap: 8px;
 }
 
 .replyForm input {
+  min-height: 44px;
+  height: 44px;
   background: var(--card);
 }
 
 .replyForm button {
   justify-content: center;
-  height: 44px;
-  border-radius: 22px;
+  height: 40px;
+  border-radius: 12px;
   font-size: 14px;
 }
 
@@ -412,13 +708,25 @@ button.wide {
   width: 100%;
 }
 
-.replyLink {
+/* the back button above a page title (O25, O80): 66 x 32, #c4cbd5, 10px corners, 13px semibold;
+   the title starts 11px under it, so it pulls the page's 20px gap in by 9px */
+.back {
   justify-self: start;
+  box-sizing: border-box;
+  height: 32px;
+  margin-bottom: -9px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 10px;
+  background: #c4cbd5;
+  color: var(--t);
+  font: 600 13px/1 var(--font-instrument), var(--font);
+  white-space: pre;
+  cursor: pointer;
 }
 
-.sortButtons {
-  display: flex;
-  gap: 8px;
+.back:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 35%, transparent);
 }
 
 @media (max-width: 900px) {

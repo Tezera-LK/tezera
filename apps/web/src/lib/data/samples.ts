@@ -1,34 +1,11 @@
 // Made-up records for `next dev`, so the public pages have something to show before the backend exists.
 // Never used in production builds (see lib/data/public.ts). Real demo data comes from EN-03-T3's seed script.
-// Like the real backend, a record holds more than a visitor may see (summaries, venues, descriptions):
-// lib/data/public.ts picks out the teaser fields.
-import type { EventStatus, ProviderKind } from "@/lib/data/types";
-
-type SampleOrganiser = { id: string; name: string; description: string; district: string; verified: boolean };
+import type { ProviderKind, PublicEvent, PublicOrganiser } from "@/lib/data/types";
 
 // the backend also stores drafts; public reads must never return them
-type SampleEvent = {
-  id: string;
-  title: string;
-  summary: string;
-  startsAt: string;
-  venueName: string;
-  district: string;
-  status: EventStatus | "draft";
-  organiserId: string;
-};
+export type SampleEvent = Omit<PublicEvent, "status"> & { status: PublicEvent["status"] | "draft" };
 
-type SampleProvider = {
-  id: string;
-  name: string;
-  kind: ProviderKind;
-  category: string;
-  description: string;
-  districtsServed: string[];
-  verified: boolean;
-};
-
-export const sampleOrganisers: SampleOrganiser[] = [
+export const sampleOrganisers: Omit<PublicOrganiser, "upcomingEvents">[] = [
   {
     // the organiser the portal's event store belongs to (lib/data/event-store.ts)
     id: "org-agastra",
@@ -57,45 +34,61 @@ export const sampleEvents: SampleEvent[] = [
   {
     id: "evt-sample-1",
     title: "Colombo Street Food Night (sample)",
+    category: "Food · festival",
     summary: "Forty food stalls, live music and a kids' corner by the sea.",
     startsAt: "2026-12-12T17:00:00+05:30",
     venueName: "Galle Face Green",
     district: "Colombo",
     status: "published",
-    organiserId: "org-sample-1",
+    organiser: { id: "org-sample-1", name: "Lotus Pond Events (sample)", verified: true },
   },
   {
     id: "evt-sample-2",
     title: "Kandy Lakeside Music Evening (sample)",
+    category: "Music · concert",
     summary: "Acoustic sets from local bands. Moved to a new date because of the weather.",
     startsAt: "2027-01-09T18:30:00+05:30",
     venueName: "Lakeside Pavilion",
     district: "Kandy",
     status: "postponed",
-    organiserId: "org-sample-2",
+    organiser: { id: "org-sample-2", name: "Hill Country Gatherings (sample)", verified: false },
   },
   {
     id: "evt-sample-3",
     title: "Galle Fort Craft Market (sample)",
+    category: "Arts · exhibition",
     summary: "Handmade crafts, batik and woodwork from makers in the south.",
     startsAt: "2026-12-20T09:00:00+05:30",
     venueName: "Fort ramparts",
     district: "Galle",
     status: "cancelled",
-    organiserId: "org-sample-1",
+    organiser: { id: "org-sample-1", name: "Lotus Pond Events (sample)", verified: true },
   },
   {
     // a draft: /events/evt-sample-draft must show "Event not found"
     id: "evt-sample-draft",
     title: "Unannounced New Year Festival (sample draft)",
+    category: "Music · club night",
     summary: "Still being planned.",
     startsAt: "2026-12-31T20:00:00+05:30",
     venueName: "To be confirmed",
     district: "Colombo",
     status: "draft",
-    organiserId: "org-sample-1",
+    organiser: { id: "org-sample-1", name: "Lotus Pond Events (sample)", verified: true },
   },
 ];
+
+// Vendors and freelancers (public.ts getPublicProvider). Like the real backend, a record holds
+// more than a visitor may see; public.ts picks out the public fields.
+export type SampleProvider = {
+  id: string;
+  name: string;
+  kind: ProviderKind;
+  category: string;
+  description: string;
+  districtsServed: string[];
+  verified: boolean;
+};
 
 export const sampleProviders: SampleProvider[] = [
   {

@@ -2,14 +2,60 @@
    (O44). The header card and tiles come from ../hiring/Hiring.module.css and
    ../events/EventPages.module.css. */
 
-/* "Edit profile": a 40px pill on the right of the header card */
+/* "Edit profile": a 116.5 x 40 button with 12px corners on the right of the header card (O27) */
 a.editButton {
   align-self: center;
   height: 40px;
   margin-left: auto;
   padding: 0 22px;
-  border-radius: 20px;
+  border-radius: 12px;
   font-size: 14px;
+}
+
+/* the main column stacks its blocks 16px apart: card 112–396.5, tabs 412.5, first row 470.5 (O27) */
+.stack {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* the name and the line under it sit centred on the 88px logo: name at y143.6, line at y182.7 (O27) */
+.headText {
+  align-self: center;
+  gap: 8px;
+}
+
+.headText h1 {
+  margin: 0;
+}
+
+/* the bio is one 12px line (15px tall) and the tiles start 11px under it, at y253.4 (O27) */
+.bio {
+  line-height: normal;
+}
+
+.tiles {
+  margin-top: 0;
+}
+
+/* "Copy short link" and "Share" (O27), "Message" and "View" (O43): 32px buttons with 10px corners */
+.cardButton.cardButton {
+  border-radius: 10px;
+}
+
+/* the line under it, "from 214 reviews" (O27) or "this week" (O43): 12px #56616c */
+.panelSmall {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* the rating panel's "4.6": Bricolage 30px, 36px tall at y526.4, "from 214 reviews" at y568.9 (O27);
+   "+86" in Growth sits the same way (O43) */
+.reviewNumber {
+  margin: 6px 0 -4px;
+  font: 700 30px/36px var(--title-font);
 }
 
 a.tileLink {
@@ -34,7 +80,7 @@ a.tileLink:hover {
 .tabs {
   display: flex;
   justify-self: start;
-  gap: 4px;
+  gap: 6px;
   padding: 4px;
   border-radius: 21px;
   background: var(--card);
@@ -46,7 +92,8 @@ a.tileLink:hover {
   height: 34px;
   padding: 0 16px;
   border-radius: 17px;
-  color: var(--t);
+  /* the other tabs' text is #56616c (O27) */
+  color: var(--muted);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -64,7 +111,8 @@ a.tileLink:hover {
   gap: 12px;
   box-sizing: border-box;
   min-height: 76px;
-  padding: 10px 14px;
+  /* the 80 x 56 picture is 14px in; the Postponed chip ends 10px from the right (O27) */
+  padding: 10px 10px 10px 14px;
   border-radius: 12px;
   background: var(--card);
   color: var(--t);
@@ -75,12 +123,30 @@ a.eventRow:hover {
   box-shadow: inset 0 0 0 2px var(--pill);
 }
 
-/* "Track record": five tiles */
+/* "Track record": five 139.2px tiles 12px apart; the ones whose label wraps are 102.5px tall
+   and the 85px ones sit centred beside them (O45) */
 .track {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
   gap: 12px;
   margin: 0;
+}
+
+/* value 15.9px in, label 38.6px under the value, wrapped label lines 17.4px apart (O45) */
+/* "Track record" sits at y474.9, 20px under the tabs (O45) */
+.trackTitle {
+  margin-top: 4px;
+}
+
+.trackTile {
+  gap: 7px;
+  min-height: 85px;
+  padding: 15px 16px 14px;
+}
+
+.trackTile dt {
+  line-height: 17.4px;
 }
 
 .pastTable {
@@ -98,11 +164,6 @@ a.rowLink {
 
 a.rowLink:hover {
   text-decoration: underline;
-}
-
-.bigNumber {
-  margin: 0;
-  font: 700 26px/1.2 var(--title-font);
 }
 
 /* ---------- Edit profile (O42) ---------- */
@@ -179,31 +240,56 @@ textarea.about {
   font-size: 14px;
 }
 
+/* four 117px tiles 12px apart; "Instagram story" wraps, so its tile is 108.8px tall and the
+   91.4px ones sit centred beside it (O44) */
 .shareGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
   gap: 12px;
 }
 
-/* a 90px green tile with a square and a label */
+/* a green tile with 20px corners: the 36px square 16px from the top, then the 12px bold label
+   6.8px under it, wrapped lines 17.3px apart (O44) */
 .shareTile {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 10px;
-  min-height: 90px;
-  padding: 8px;
-  border-radius: 16px;
+  gap: 7px;
+  padding: 16px 20px 15px;
+  border-radius: 20px;
   background: var(--pill);
   color: var(--t);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
+  line-height: 17px;
   text-align: center;
   text-decoration: none;
 }
 
 a.shareTile:hover {
   box-shadow: inset 0 0 0 2px var(--p);
+}
+
+/* "Copy" at the right of the link box: 13px regular #56616c, 13.7px from the edge (O44) */
+button.copyText {
+  height: 32px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* the note under the tiles is 12px (O44) */
+.shareNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* "Done": 504 x 48 with 14px corners (O44) */
+a.doneButton {
+  border-radius: 14px;
 }
 
 .shareIcon {
@@ -232,4 +318,81 @@ a.shareTile:hover {
   .shareGrid {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+/* ---------- Edit profile (O42), measured 1 Dec ---------- */
+/* the page's blocks are 16px apart: media card 227.5–359.5, details card 375.5, buttons 989.3 */
+.editHead {
+  margin-bottom: 2px;
+}
+
+/* "‹  Back": 66 x 32, #c4cbd5 with 10px corners, 13px semibold, 11px above the title */
+a.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 32px;
+  margin-bottom: 6px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #c4cbd5;
+  color: var(--t);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.back:hover {
+  box-shadow: inset 0 0 0 2px var(--p);
+}
+
+/* "This is what providers and attendees see" is one 17px line */
+.editLede {
+  line-height: normal;
+}
+
+/* "Change logo": a 143.6 x 32 #d7dfea button with 10px corners, as wide as the hint under it */
+.logoText > .logoButton {
+  justify-self: stretch;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--page);
+}
+
+/* "Change cover": a 103 x 28 white pill, 8px in from the cover's corner */
+.cover .coverButton {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+}
+
+/* the "Show on my profile" rows are 56px tall, 10px apart */
+.switchRow.switchRow {
+  min-height: 56px;
+}
+
+/* a 46 x 24 switch with an 18px knob 3px in */
+.switch24.switch24 {
+  height: 24px;
+  border-radius: 12px;
+}
+
+.switch24.switch24::after {
+  width: 18px;
+  height: 18px;
+}
+
+.switch24.switch24:has(input:checked)::after {
+  transform: translateX(22px);
+}
+
+/* "Cancel" 140px wide and white, "Save changes" the rest, both 48px with 14px corners */
+.editActions.editActions {
+  grid-template-columns: 140px minmax(0, 1fr);
+}
+
+.editActions.editActions > * {
+  border-radius: 14px;
 }

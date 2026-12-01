@@ -191,9 +191,30 @@ a.linkRow:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 7px;
+  margin-top: 8px;
   font-size: 12px;
   font-weight: 700;
+}
+
+/* My events (O07): the cards are 16px apart */
+.eventList {
+  gap: 16px;
+}
+
+/* the semibold postponed and ended pills beside the dotted ones (O07's plain "Tag") */
+.eventCardFoot > span:first-child {
+  font-weight: 600;
+}
+
+/* "Manage", "Edit" and "See why" on a card: the page colour on white, 10px corners, 74 x 32 (O07) */
+.cardButton {
+  border-radius: 10px;
+  background: var(--page);
+}
+
+/* the "Review" button in "Reviews to write" (O07): 10px corners */
+.panelButton {
+  border-radius: 10px;
 }
 
 /* "Tonight": the amber card with a dot, then four small white buttons in two columns */
@@ -227,8 +248,10 @@ a.linkRow:hover {
   gap: 10px 8px;
 }
 
+/* 150 x 32, 10px corners (O07) */
 .buttonGrid > * {
   justify-content: center;
+  border-radius: 10px;
   background: var(--card);
 }
 
@@ -593,6 +616,7 @@ a.linkRow:hover {
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 14px;
+  line-height: 1.22;
 }
 
 /* the round × in the corner */
@@ -605,7 +629,8 @@ a.linkRow:hover {
   border-radius: 50%;
   background: var(--page);
   color: var(--t);
-  font-size: 16px;
+  /* 14px in Figma's dialogs (O41, O44, O46) */
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -728,4 +753,697 @@ div.sendActions {
   .dialog {
     padding: 20px;
   }
+}
+
+/* ---------- Back button and the event pages' layout (Figma btn-Back on O08–O16, O51–O57) ---------- */
+/* "‹  Back": 66 x 32, #c4cbd5, 10px corners, 13px semibold, 12px above the page's first block
+   (the column's own gap is 20px, so pull the next block up by 8px) */
+.back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 32px;
+  margin-bottom: -8px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #c4cbd5;
+  color: var(--t);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+}
+
+a.back:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 35%, transparent);
+}
+
+/* O09, O13, O15, O16: Back, the slate banner and the tabs run across both columns, 16px apart;
+   under them a 732px main column and a 360px right-hand column, 20px apart */
+.eventPage {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.eventPage > .back {
+  margin-bottom: -4px;
+}
+
+.eventColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+}
+
+/* O09's right-hand cards are white and 20px apart */
+.eventAside {
+  gap: 20px;
+}
+
+/* the event tabs: 14px corners on the white bar, 10px on each 34px tab, 20px either side of the
+   label (O09, O13) */
+.eventTabs {
+  display: grid;
+}
+
+.eventTabs > nav {
+  border-radius: 14px;
+}
+
+.eventTabs > nav > * {
+  padding: 0 20px;
+  border-radius: 10px;
+}
+
+/* ---------- The slate event banner (O13, O15, O16) ---------- */
+/* 138px tall, 20px corners, the text 28px in, the buttons and the 150 x 96 photo on the right */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-sizing: border-box;
+  min-height: 138px;
+  padding: 16px 16px 16px 28px;
+  border-radius: 20px;
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.bannerText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+/* "My events ›", white 11px */
+.crumb {
+  justify-self: start;
+  color: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+a.crumb:hover {
+  text-decoration: underline;
+}
+
+.bannerTitle {
+  margin: 8px 0 0;
+  font: 700 22px/1.2 var(--title-font);
+}
+
+.bannerMeta {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+.bannerChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 13px;
+}
+
+/* "View event page" on a 22% black wash, "Edit event" white, and the 40px "⋯" */
+.bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bannerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.22);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bannerButtonWhite {
+  background: #fff;
+  color: var(--t);
+}
+
+.bannerMore {
+  width: 40px;
+  padding: 0;
+}
+
+a.bannerButton:hover {
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.35);
+}
+
+.bannerPhoto {
+  flex: none;
+  line-height: 0;
+}
+
+.bannerPhoto > span {
+  border-radius: 14px;
+}
+
+/* ---------- The tall banner on the overview (O09) ---------- */
+/* 300px, 24px corners: slate on the left half, the banner photo on the right half */
+.bigBanner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 300px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.bigBannerText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 28px 32px;
+}
+
+.bigBannerTitle {
+  margin: auto 0 0;
+  padding-top: 16px;
+  font: 700 32px/1.2 var(--title-font);
+}
+
+.bigBannerMeta {
+  margin: 11px 0 0;
+  font-size: 14px;
+  line-height: 1.22;
+}
+
+.bigBannerText .bannerChips {
+  margin-top: 10px;
+}
+
+.bigBannerText .bannerActions {
+  margin-top: 16px;
+}
+
+.bigBannerPhoto {
+  position: relative;
+  line-height: 0;
+}
+
+.bigBannerPhoto > span:first-child {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+}
+
+/* "Change banner image": white, 29px, 14px corners, 14px in from the corner */
+.photoButton {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  height: 29px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--t);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---------- After the event (O57): the plain header ---------- */
+/* the 110 x 76 photo, the 26px title, the when line, then "Ended" with the three 32px white
+   buttons on the right of the same row */
+.pastHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.pastHeadText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.pastHeadRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pastHeadRow .eventActions {
+  margin-top: 0;
+}
+
+/* the tabs sit 16px under the header and 16px over the tiles (the column gap is 20px) */
+.pastHead + .eventTabs {
+  margin: -4px 0;
+}
+
+/* a 32px row button with Figma's 10px corners (O09, O13, O15, O16, O57) */
+.btn10.btn10 {
+  border-radius: 10px;
+}
+
+/* the white 32px button on a pale card ("Review quotes", "Review"; O09) */
+.btnWhite.btnWhite {
+  background: var(--card);
+}
+
+/* ---------- Overview (O09) ---------- */
+/* a white card, 20px corners, 24px in from the sides and 22px from the top and bottom */
+.sheet {
+  display: grid;
+  gap: 12px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.sheetHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheetTitle {
+  margin: 0;
+  font: 700 17px/1.2 var(--title-font);
+}
+
+/* "Needs your attention": pale 66px rows 8px apart, a 34px number box, the text, a button */
+.todoList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 66px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.todoCount {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--current-ink);
+  font: 700 16px/1 var(--title-font);
+}
+
+/* the most urgent one is amber */
+.todoCountUrgent {
+  background: #f6e3b4;
+  color: #7a5200;
+}
+
+/* the right-hand side of a row: "● Published  Open map builder ›" */
+.todoLink {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* "At a glance": three pale 137px tiles, 16px apart, 20px under the title */
+.glance {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.glanceTile {
+  display: grid;
+  align-content: start;
+  box-sizing: border-box;
+  min-height: 137px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--soft);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.glanceTile:hover {
+  box-shadow: inset 0 0 0 2px var(--pill);
+}
+
+/* "ATTENDANCE", 11px bold capitals */
+.glanceLabel {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* "1,284 going": the number at 34px, the word at 14px */
+.glanceValue {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.glanceValue strong {
+  color: var(--t);
+  font: 700 34px/1.2 var(--title-font);
+}
+
+.glanceNote {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+/* an 8px bar with 4px corners: bookings slate, quotes paler, the rest grey (stalls in green) */
+.bar {
+  display: flex;
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #c2cdd9;
+}
+
+.barDone {
+  background: var(--p);
+}
+
+.barSome {
+  background: #b6c2d0;
+}
+
+.barGood {
+  background: #70a98d;
+}
+
+.bar + .glanceNote {
+  font-size: 11px;
+}
+
+/* the white right-hand cards: Live status and Announcements */
+.sideCard {
+  display: grid;
+  gap: 12px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+/* the four live states as a two-by-two switch on a pale 80px block */
+.segments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.segment {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.segment:has(input:checked) {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+/* "Running late" picked is amber-brown */
+.segmentLate:has(input:checked) {
+  background: #7a5200;
+}
+
+.segment:has(input:focus-visible) {
+  outline: 2px solid var(--p);
+  outline-offset: 2px;
+}
+
+.statusForm {
+  display: grid;
+  gap: 8px;
+}
+
+/* "New start time … 6:45 PM": a pale 43px row, only while "Running late" is picked */
+.statusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 43px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 13px;
+}
+
+.statusForm:not(:has(input[value="late"]:checked)) .statusRow {
+  display: none;
+}
+
+.statusTime {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t);
+  font: 700 13px/1.2 var(--font-instrument), var(--font);
+  text-align: right;
+}
+
+/* the 11px grey notes in the right-hand cards */
+.sideNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* "Update status": 40px, 12px corners, 11px under the note */
+.sideButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 40px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--p);
+  color: var(--on-p);
+  font: 700 14px/1 var(--font-instrument), var(--font);
+  cursor: pointer;
+}
+
+/* the announcement box: pale, 74px, 12px corners, 13px text */
+.announceBox {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 74px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--t);
+  font: 13px/19px var(--font-instrument), var(--font);
+  resize: vertical;
+}
+
+/* the note and the 32px "Send" beside it */
+.announceFoot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* "SENT" and the sent announcements: pale 64px rows, a 12px title over an 11px line */
+.sentLabel {
+  margin: 4px 0 -1px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.sentList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sentItem {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.sentTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sentMeta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+@media (max-width: 1199px) {
+  .eventColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .banner {
+    flex-wrap: wrap;
+  }
+
+  .bigBanner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bigBannerPhoto {
+    height: 180px;
+  }
+
+  .glance {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .bannerPhoto {
+    display: none;
+  }
+
+  .pastHead {
+    flex-direction: column;
+  }
+
+  .todo {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- Unpublished by an admin (O55) ---------- */
+/* the notice, the two cards and the buttons sit 16px apart */
+.stack16 {
+  display: grid;
+  gap: 16px;
+}
+
+/* "We could not confirm …": 12px in the text colour */
+.reasonText {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* a 48px button with Figma's 14px corners (O08, O55) */
+.r14.r14 {
+  border-radius: 14px;
+}
+
+/* the linked "At a glance" tiles fill their cell (O09) */
+.glance > li > a {
+  height: 100%;
+}
+
+/* ---------- Q&A (O15) and Board (O16) ---------- */
+/* the question and thread cards sit 16px apart */
+ul.postList {
+  gap: 16px;
+}
+
+/* ---------- Published (O51) and Preview (O52) ---------- */
+/* "Copy link": the same 28px pale pill as the link beside it */
+.copyButton {
+  border: 0;
+  color: var(--t);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* "Manage event" and "View event page": 48px, 22px either side, 14px corners */
+.heroButton.heroButton {
+  padding: 0 22px;
+  border-radius: 14px;
+}
+
+/* a 40px button with Figma's 12px corners (O52's Going, Interested, Share; O08's header) */
+.r12.r12 {
+  border-radius: 12px;
+}
+
+/* "Know before you go": 13px rows 27px apart (O52) */
+dl.facts {
+  line-height: 1.22;
+}
+
+/* ---------- Dialogs (O10, O53, O56) ---------- */
+/* the blocks inside a dialog sit 16px apart */
+form.dialogStack {
+  gap: 16px;
 }

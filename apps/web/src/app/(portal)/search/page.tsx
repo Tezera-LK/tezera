@@ -4,6 +4,7 @@ import Columns from "@/components/portal/Columns";
 import MaybeLink from "@/components/portal/MaybeLink";
 import PageHeader from "@/components/portal/PageHeader";
 import Panel from "@/components/portal/Panel";
+import BackButton from "@/components/portal/people/BackButton";
 import Tabs from "@/components/portal/Tabs";
 import Thumb from "@/components/portal/Thumb";
 import AttendeeExplore from "@/components/portal/attendee/AttendeeExplore";
@@ -24,6 +25,7 @@ export const metadata: Metadata = { title: "Search" };
 // Words on this page, in one place for the translation files (EN-07-T4).
 const TEXT = {
   title: "Search",
+  back: "Back",
   resultsFor: (query: string) => `Results for “${query}”`,
   prompt: "Search for providers, events and communities from the box at the top.",
   noResults: "Nothing matches that. Try a shorter word or a category, like “DJ”.",
@@ -115,6 +117,7 @@ export default async function SearchPage({
 
   return (
     <Columns aside={aside}>
+      <BackButton label={TEXT.back} />
       {header}
       {!query ? (
         <EmptyState title={TEXT.title} description={TEXT.prompt} />
@@ -154,7 +157,7 @@ export default async function SearchPage({
               )}
             </>
           )}
-          {tab === "events" && <EventList events={events} />}
+          {tab === "events" && <EventList events={events} afterTabs />}
           {tab === "communities" && <CommunityList communities={communities} />}
         </>
       )}
@@ -166,7 +169,7 @@ export default async function SearchPage({
 // and a badge. An organiser can open each profile (O18); other roles get profiles in their own slices.
 function ProviderList({ providers, hiring }: { providers: ProviderResult[]; hiring: boolean }) {
   return (
-    <ul className={ui.rows}>
+    <ul className={`${ui.rows} ${styles.afterTabs}`}>
       {providers.map((p) => (
         <li key={p.id}>
           <MaybeLink href={hiring ? routes.provider(p.id) : undefined} className={`${ui.row} ${styles.providerRow}`}>
@@ -177,7 +180,12 @@ function ProviderList({ providers, hiring }: { providers: ProviderResult[]; hiri
                 {`${TEXT.kind[p.kind]} · ${p.category} · ★ ${p.rating} · ${TEXT.from(p.priceFrom)}`}
               </span>
             </span>
-            {p.badge && <Chip tone={p.badge === "Top Rated" ? "strong" : "soft"}>{p.badge}</Chip>}
+            {/* O80: "Top Rated" and "Rising" are both pale #edf1f6 tags with a dot */}
+            {p.badge && (
+              <Chip tone="soft" dot>
+                {p.badge}
+              </Chip>
+            )}
           </MaybeLink>
         </li>
       ))}
@@ -187,9 +195,9 @@ function ProviderList({ providers, hiring }: { providers: ProviderResult[]; hiri
 
 // Event rows: a square picture, the title and "Sat 23 Jan · BMICH · by TechLK". Events with a
 // public page link to it.
-function EventList({ events }: { events: EventResult[] }) {
+function EventList({ events, afterTabs = false }: { events: EventResult[]; afterTabs?: boolean }) {
   return (
-    <ul className={ui.rows}>
+    <ul className={`${ui.rows} ${afterTabs ? styles.afterTabs : ""}`}>
       {events.map((e) => (
         <li key={e.id}>
           <MaybeLink href={e.href} className={`${ui.row} ${styles.eventRow}`}>
@@ -211,7 +219,7 @@ function EventList({ events }: { events: EventResult[] }) {
 // Communities (O24) are in the People slice, so rows don't link yet.
 function CommunityList({ communities }: { communities: CommunityResult[] }) {
   return (
-    <ul className={ui.rows}>
+    <ul className={`${ui.rows} ${styles.afterTabs}`}>
       {communities.map((c) => (
         <li key={c.id}>
           <MaybeLink className={`${ui.row} ${styles.eventRow}`}>

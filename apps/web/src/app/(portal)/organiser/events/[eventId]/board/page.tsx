@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Chip from "@/components/portal/Chip";
-import Columns from "@/components/portal/Columns";
 import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
 import Thumb from "@/components/portal/Thumb";
-import EventHeader from "@/components/portal/events/EventHeader";
+import EventHeader, { EventLayout } from "@/components/portal/events/EventHeader";
 import styles from "@/components/portal/events/EventPages.module.css";
 import ui from "@/components/portal/ui.module.css";
 import { requireRole } from "@/lib/auth/session";
@@ -78,8 +77,7 @@ export default async function EventBoardPage({
   );
 
   return (
-    <Columns aside={aside}>
-      <EventHeader event={event} current="board" />
+    <EventLayout header={<EventHeader event={event} current="board" />} aside={aside}>
       <div className={styles.listHead}>
         <div className={styles.listHeadText}>
           <h2 className={ui.sectionTitle}>{TEXT.title}</h2>
@@ -103,7 +101,7 @@ export default async function EventBoardPage({
       {sorted.length === 0 ? (
         <p className={ui.muted}>{TEXT.empty}</p>
       ) : (
-        <ul className={ui.rows}>
+        <ul className={`${ui.rows} ${styles.postList}`}>
           {sorted.map((t) => (
             <li key={t.id} className={`${styles.post} ${styles.postRow}`}>
               <Thumb size={36} shape="round" />
@@ -116,13 +114,13 @@ export default async function EventBoardPage({
                 </span>
                 <span className={ui.muted}>{`▲ ${t.upvotes}`}</span>
               </span>
-              <MaybeLink href={routes.thread(t.id)} className={ui.rowButton}>
+              <MaybeLink href={routes.thread(t.id)} className={`${ui.rowButton} ${styles.btn10}`}>
                 {TEXT.reply}
               </MaybeLink>
             </li>
           ))}
         </ul>
       )}
-    </Columns>
+    </EventLayout>
   );
 }

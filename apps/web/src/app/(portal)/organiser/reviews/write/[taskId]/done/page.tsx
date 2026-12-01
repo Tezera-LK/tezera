@@ -6,6 +6,8 @@ import Panel from "@/components/portal/Panel";
 import Thumb from "@/components/portal/Thumb";
 import forms from "@/components/portal/forms.module.css";
 import hiring from "@/components/portal/hiring/Hiring.module.css";
+import profile from "@/components/portal/profile/Profile.module.css";
+import styles from "@/components/portal/reviews/Reviews.module.css";
 import ui from "@/components/portal/ui.module.css";
 import { requireRole } from "@/lib/auth/session";
 import { getWrittenReview, listReviewTasks } from "@/lib/data/portal";
@@ -16,9 +18,12 @@ export const metadata: Metadata = { title: "Review posted" };
 
 const TEXT = {
   title: "Review posted",
-  line: (name: string, average: string) => `${name} · ${average} · it now shows on their profile`,
+  // "Pulse Sound & Light · ★ 4.5 · it now shows on their profile" (O48)
+  line: (name: string, average: string) => `${name} · ★ ${average} · it now shows on their profile`,
   next: (name: string) => `Review ${name} next`,
   back: "Back to reviews",
+  backShort: "Back",
+  check: "✓",
   waiting: "Still waiting",
   waitingLine: (kind: string, day: string) => `${kind} · closes ${day}`,
   nothing: "Nothing else to review.",
@@ -51,23 +56,32 @@ export default async function ReviewPostedPage({ params }: { params: Promise<{ t
 
   return (
     <Columns aside={aside}>
+      <div className={styles.postedStack}>
+      {/* "‹  Back" to Reviews, above the card (O48) */}
+      <Link href={routes.reviews} className={profile.back}>
+        <span aria-hidden="true">‹</span>
+        {TEXT.backShort}
+      </Link>
       <section className={hiring.hero} aria-labelledby="posted-title">
-        <span className={hiring.heroDot} aria-hidden="true" />
-        <h1 id="posted-title" className={hiring.heroTitle}>
+        <span className={`${hiring.heroDot} ${styles.heroCheck}`} aria-hidden="true">
+          {TEXT.check}
+        </span>
+        <h1 id="posted-title" className={`${hiring.heroTitle} ${styles.postedTitle}`}>
           {TEXT.title}
         </h1>
-        <p className={hiring.heroText}>{TEXT.line(review.about, average)}</p>
-        <div className={hiring.heroActions}>
+        <p className={`${hiring.heroText} ${styles.postedText}`}>{TEXT.line(review.about, average)}</p>
+        <div className={`${hiring.heroActions} ${styles.postedActions}`}>
           {next && (
             <Link href={routes.writeReview(next.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
               {TEXT.next(next.name)}
             </Link>
           )}
-          <Link href={routes.reviews} className={`${forms.bigButton} ${hiring.plainButton}`}>
+          <Link href={routes.reviews} className={`${forms.bigButton} ${hiring.plainButton} ${styles.postedBack}`}>
             {TEXT.back}
           </Link>
         </div>
       </section>
+      </div>
     </Columns>
   );
 }

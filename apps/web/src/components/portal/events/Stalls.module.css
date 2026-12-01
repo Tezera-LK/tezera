@@ -2,36 +2,36 @@
    tables and dialog forms are in ../tables.module.css; buttons, chips and fields in
    ../ui.module.css and ../forms.module.css. */
 
-/* column widths from Figma; the last column takes what's left */
+/* column widths from Figma O13 (a 732px card, 700px inside); the last column takes what's left */
 .slotsTable {
   min-width: 640px;
 }
 
-.slotsTable thead th:nth-child(1) { width: 147px; }
-.slotsTable thead th:nth-child(2) { width: 79px; }
-.slotsTable thead th:nth-child(3) { width: 124px; }
-.slotsTable thead th:nth-child(4) { width: 125px; }
-.slotsTable thead th:nth-child(5) { width: 90px; }
-.slotsTable thead th:nth-child(6) { width: 91px; }
+.slotsTable thead th:nth-child(1) { width: 144px; }
+.slotsTable thead th:nth-child(2) { width: 78px; }
+.slotsTable thead th:nth-child(3) { width: 122px; }
+.slotsTable thead th:nth-child(4) { width: 122px; }
+.slotsTable thead th:nth-child(5) { width: 89px; }
+.slotsTable thead th:nth-child(6) { width: 89px; }
 
 .applicationsTable {
   min-width: 640px;
 }
 
-.applicationsTable thead th:nth-child(1) { width: 202px; }
-.applicationsTable thead th:nth-child(2) { width: 118px; }
-.applicationsTable thead th:nth-child(3) { width: 119px; }
-.applicationsTable thead th:nth-child(4) { width: 107px; }
+.applicationsTable thead th:nth-child(1) { width: 198px; }
+.applicationsTable thead th:nth-child(2) { width: 117px; }
+.applicationsTable thead th:nth-child(3) { width: 117px; }
+.applicationsTable thead th:nth-child(4) { width: 105px; }
 
 .approvedTable {
   min-width: 700px;
 }
 
-.approvedTable thead th:nth-child(1) { width: 80px; }
-.approvedTable thead th:nth-child(2) { width: 165px; }
-.approvedTable thead th:nth-child(3) { width: 94px; }
-.approvedTable thead th:nth-child(4) { width: 124px; }
-.approvedTable thead th:nth-child(5) { width: 94px; }
+.approvedTable thead th:nth-child(1) { width: 82px; }
+.approvedTable thead th:nth-child(2) { width: 162px; }
+.approvedTable thead th:nth-child(3) { width: 92px; }
+.approvedTable thead th:nth-child(4) { width: 132px; }
+.approvedTable thead th:nth-child(5) { width: 77px; }
 
 /* the stall number: a 28px pill, or a green "Add" that opens the number dialog */
 .stallNo {
@@ -47,7 +47,9 @@
   text-decoration: none;
 }
 
+/* "Add": the pill green with 8px corners (O13) */
 .stallNoAdd {
+  border-radius: 8px;
   background: var(--pill);
 }
 
@@ -283,8 +285,9 @@ label.reason {
   height: 28px;
   padding: 0 12px;
   border: 0;
-  border-radius: 14px;
-  background: var(--page);
+  /* white on the pale row, 8px corners (O75) */
+  border-radius: 8px;
+  background: var(--card);
   color: var(--t);
   font: 700 12px/1 var(--font-instrument), var(--font);
   cursor: pointer;
@@ -312,3 +315,8 @@ a.done {
   min-width: 140px;
 }
 
+
+/* the 48px dialog buttons have 14px corners (O72-O76) */
+.bigButton.bigButton {
+  border-radius: 14px;
+}

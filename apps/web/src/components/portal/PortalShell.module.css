@@ -55,6 +55,11 @@
   --scroll-thumb: color-mix(in srgb, #70a992 70%, transparent);
 }
 
+:global(html):has(.shell[data-palette="adm"]) {
+  --scroll-track: #e4e7eb;
+  --scroll-thumb: color-mix(in srgb, #2b323b 45%, transparent);
+}
+
 :global(html):has(.shell[data-palette="att"]) {
   --scroll-track: #f7f0ed;
   --scroll-thumb: color-mix(in srgb, #d77e70 55%, transparent);
@@ -201,10 +206,11 @@
 }
 
 /* messages, notifications, the role chip and the avatar, on the right. Buttons are 10px apart;
-   .roleChip and .avatar add margins to make Figma's 14px and 28px gaps. */
+   .roleChip and .avatar add margins to make Figma's 14px and 28px gaps. The avatar's right edge is
+   32px from the window (O07: 1372–1408 of 1440), so 2px more than the bar's 30px padding. */
 .topActions {
   justify-self: end;
-  margin-right: -2px;
+  margin-right: 2px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -283,8 +289,9 @@ a.iconButton:hover {
   height: 26px;
   padding: 0 22px;
   border-radius: 13px;
-  background: var(--p);
-  color: var(--on-p);
+  /* Figma O07: a pale pill (#edf1f6) with the current-page text colour (#3b566b) */
+  background: var(--soft);
+  color: var(--current-ink);
   font-size: 12px;
   font-weight: 700;
   line-height: 26px;
@@ -388,10 +395,12 @@ a.iconButton:hover {
   gap: 3px;
 }
 
+/* the font's own line height, as Figma sets it (O82: name 17px tall, email 15px) */
 .profileName {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
+  line-height: 1.22;
 }
 
 .profileMeta {
@@ -399,6 +408,7 @@ a.iconButton:hover {
   overflow-wrap: anywhere;
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.22;
 }
 
 /* one 56px white row of the profile menu */
@@ -572,6 +582,20 @@ a.item[aria-current="page"] {
   font-weight: 700;
 }
 
+/* the number on the right of an admin queue's pill (admin wireframe A01) */
+.count {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 7px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--p);
+  color: var(--on-p);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
 /* Figma draws every item the same, so a page that isn't built yet looks like the rest; it just
    isn't a link. Screen readers and the tooltip say "coming soon". */
 .soon {
@@ -679,7 +703,8 @@ a.item[aria-current="page"] {
   height: 40px;
   padding: 0 22px;
   border: 0;
-  border-radius: 20px;
+  /* 12px corners: "Create event" (O07), "Post a job" (O05), "Mark all read" (O06), "New thread" (O24) */
+  border-radius: 12px;
   background: var(--card);
   color: var(--t);
   font: 700 14px/1.22 var(--font-instrument), var(--font);
@@ -706,11 +731,11 @@ a.button:hover {
   align-items: start;
 }
 
-/* each column stacks its blocks 20px apart */
+/* each column stacks its blocks 16px apart, as every organiser frame does (O07, O17, O24, O27, O60) */
 .column {
   min-width: 0;
   display: grid;
-  gap: 20px;
+  gap: 16px;
   align-content: start;
 }
 

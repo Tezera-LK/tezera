@@ -15,6 +15,7 @@ import ui from "../ui.module.css";
 import styles from "./Profile.module.css";
 
 const TEXT = {
+  back: "Back",
   title: "Edit profile",
   lede: "This is what providers and attendees see",
   changeLogo: "Change logo",
@@ -83,7 +84,7 @@ export default function ProfileForm({ action, profile, aboutMax, cancelHref }: P
         {(["showContact", "showTrackRecord", "showFollowers"] as const).map((key) => (
           <label key={key} className={`${hiring.whiteRow} ${styles.switchRow}`}>
             <span className={ui.rowTitle}>{TEXT[key]}</span>
-            <span className={forms.switch}>
+            <span className={`${forms.switch} ${styles.switch24}`}>
               <input type="checkbox" role="switch" name={key} checked={show[key]} onChange={(e) => setShow((s) => ({ ...s, [key]: e.target.checked }))} />
             </span>
           </label>
@@ -99,9 +100,15 @@ export default function ProfileForm({ action, profile, aboutMax, cancelHref }: P
   return (
     <form action={formAction} className={styles.contents} noValidate>
       <Columns aside={aside}>
-        <header className={hiring.pageHeadText}>
+        <div className={styles.stack}>
+        <header className={`${hiring.pageHeadText} ${styles.editHead}`}>
+          {/* "‹  Back" to the profile, above the title (O42) */}
+          <Link href={cancelHref} className={styles.back}>
+            <span aria-hidden="true">‹</span>
+            {TEXT.back}
+          </Link>
           <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-          <p className={hiring.lede}>{TEXT.lede}</p>
+          <p className={`${hiring.lede} ${styles.editLede}`}>{TEXT.lede}</p>
         </header>
         {state.message && (
           <p className={forms.alert} role="alert">
@@ -113,7 +120,7 @@ export default function ProfileForm({ action, profile, aboutMax, cancelHref }: P
           <Thumb size={88} shape="round" />
           <span className={styles.logoText}>
             {/* pictures need storage (EN-03) */}
-            <MaybeLink className={`${ui.rowButton} ${styles.plain}`}>{TEXT.changeLogo}</MaybeLink>
+            <MaybeLink className={`${ui.rowButton} ${styles.logoButton}`}>{TEXT.changeLogo}</MaybeLink>
             <span className={tables.small}>{TEXT.logoHint}</span>
           </span>
           <span className={styles.cover}>
@@ -169,13 +176,14 @@ export default function ProfileForm({ action, profile, aboutMax, cancelHref }: P
           </label>
         </section>
 
-        <div className={hiring.formActions}>
-          <Link href={cancelHref} className={`${forms.bigButton} ${styles.plain}`}>
+        <div className={`${hiring.formActions} ${styles.editActions}`}>
+          <Link href={cancelHref} className={forms.bigButton}>
             {TEXT.cancel}
           </Link>
           <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${hiring.send}`} disabled={pending}>
             {pending ? TEXT.saving : TEXT.save}
           </button>
+        </div>
         </div>
       </Columns>
     </form>

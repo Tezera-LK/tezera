@@ -11,6 +11,7 @@ import shell from "../PortalShell.module.css";
 import ui from "../ui.module.css";
 import books from "./Bookings.module.css";
 import styles from "./Hiring.module.css";
+import BackLink from "./BackLink";
 
 const TEXT = {
   title: "Propose new terms",
@@ -94,9 +95,10 @@ export default function TermsForm({ action, providerName, first, eventTitle, cur
 
   return (
     <Columns aside={aside}>
+      <BackLink href={cancelHref} />
       <header className={styles.pageHeadText}>
         <h1 className={styles.pageTitle}>{TEXT.title}</h1>
-        <p className={styles.lede}>{TEXT.lede(providerName, eventTitle, first)}</p>
+        <p className={`${styles.lede} ${styles.ledeTight}`}>{TEXT.lede(providerName, eventTitle, first)}</p>
       </header>
       <form action={formAction} className={forms.form} noValidate>
         {state.message && (
@@ -154,7 +156,7 @@ export default function TermsForm({ action, providerName, first, eventTitle, cur
                     <span className={ui.rowTitle}>{TEXT.paidPart(p.label, asLkr(p.amountLkr))}</span>
                     <span className={styles.sub}>{TEXT.paidDetail(p.paidOn ?? "")}</span>
                   </span>
-                  <Chip tone="good">{TEXT.paid}</Chip>
+                  <Chip tone="good" dot>{TEXT.paid}</Chip>
                 </div>
               ))}
             <div className={forms.row2}>
@@ -188,10 +190,10 @@ export default function TermsForm({ action, providerName, first, eventTitle, cur
         </section>
 
         <div className={styles.formActions}>
-          <Link href={cancelHref} className={forms.bigButton}>
+          <Link href={cancelHref} className={`${forms.bigButton} ${styles.button14}`}>
             {TEXT.cancel}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.send}`} disabled={pending}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.send} ${styles.button14}`} disabled={pending}>
             {pending ? TEXT.sending : TEXT.send(first)}
           </button>
         </div>

@@ -7,6 +7,7 @@ import Panel from "@/components/portal/Panel";
 import Thumb from "@/components/portal/Thumb";
 import events from "@/components/portal/events/EventPages.module.css";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import { BadgeChip } from "@/components/portal/hiring/ProviderBits";
 import tables from "@/components/portal/tables.module.css";
 import ui from "@/components/portal/ui.module.css";
@@ -76,6 +77,7 @@ export default async function ProviderPage({ params, searchParams }: Props) {
   const event = hiringEvent(await listMyEvents(session), query.event, new Date());
   const first = provider.kind === "Freelancer" ? provider.name.split(" ")[0] : provider.name;
   const district = provider.districts[0];
+  const backHref = event ? `${routes.hiring}?event=${encodeURIComponent(event.id)}` : routes.hiring;
   const requestHref = event ? `${routes.requestBooking(provider.id)}?event=${encodeURIComponent(event.id)}` : undefined;
   // the event's day and the next one, and whether they're booked then
   const days = event
@@ -114,7 +116,7 @@ export default async function ProviderPage({ params, searchParams }: Props) {
         <Panel title={TEXT.leaderboard}>
           <p className={styles.panelStrong}>{TEXT.rankLine(provider.rank, provider.category, district)}</p>
           {/* the leaderboards page is a later slice */}
-          <MaybeLink className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink}`}>{TEXT.seeLeaderboards}</MaybeLink>
+          <MaybeLink className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink} ${styles.panelButton}`}>{TEXT.seeLeaderboards}</MaybeLink>
         </Panel>
       )}
       <Panel title={TEXT.howTitle}>
@@ -125,7 +127,8 @@ export default async function ProviderPage({ params, searchParams }: Props) {
 
   return (
     <Columns aside={aside}>
-      <section className={styles.profileCard} aria-labelledby="provider-name">
+      <BackLink href={backHref} />
+      <section className={`${styles.profileCard} ${styles.providerProfile}`} aria-labelledby="provider-name">
         <div className={styles.profileTop}>
           <Thumb size={88} shape="round" />
           <div className={styles.providerText}>
@@ -134,7 +137,7 @@ export default async function ProviderPage({ params, searchParams }: Props) {
             </h1>
             <span className={styles.meta}>{`${provider.kind} · ${provider.categoryLabel} · Serves ${provider.districts.join(", ")}`}</span>
             <span className={styles.chipRow}>
-              {provider.verified && <Chip tone="good">{TEXT.verified}</Chip>}
+              {provider.verified && <Chip tone="good" dot>{TEXT.verified}</Chip>}
               <BadgeChip badge={provider.badge} />
             </span>
           </div>
@@ -235,6 +238,7 @@ export default async function ProviderPage({ params, searchParams }: Props) {
                     <span className={styles.meta}>{[r.by, r.byRole, r.event, r.month].join(" · ")}</span>
                     <span className={styles.stars} role="img" aria-label={TEXT.stars(r.stars)}>
                       {"★".repeat(r.stars)}
+                      <span className={styles.starsOff}>{"★".repeat(5 - r.stars)}</span>
                     </span>
                     <span>{r.text}</span>
                   </li>

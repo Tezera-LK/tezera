@@ -1,12 +1,19 @@
 /* Verification (Figma O28, O38–O41). Panels, rows and the hero come from
    ../hiring/Hiring.module.css. */
 
+/* a white card: the title 17px from the top, the first row 13px under it and the rest 10px apart
+   (O28: "Upload your documents" 299.3, drop zone 331.3; O38: rows at 315.8 and 383.5, card 218 tall) */
 .card {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   padding: 17px 16px 16px;
   border-radius: 20px;
   background: var(--card);
+}
+
+.card > h2,
+.card > .cardHead {
+  margin-bottom: 3px;
 }
 
 .cardHead {
@@ -131,10 +138,11 @@ select.kindSelect {
   gap: 12px;
 }
 
+/* 40px tall with 12px corners, text 22px in (O38) */
 .devButton {
   height: 40px;
   padding: 0 22px;
-  border-radius: 20px;
+  border-radius: 12px;
   font-size: 14px;
 }
 
@@ -148,12 +156,16 @@ select.kindSelect {
   border-radius: 50%;
   background: var(--soft);
   color: var(--current-ink);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
 }
 
-.stepDone {
+/* done: a green circle with a green ✓ (O38, O39); the current step's number is green on green too
+   (O28 "1", O39 "3") */
+.stepDone,
+div.stepCurrent .stepNumber {
   background: #d4ebda;
+  color: #2b6b38;
 }
 
 div.stepCurrent {
@@ -232,4 +244,119 @@ a.unlockRow:hover {
   background: var(--page);
   font-size: 14px;
   font-weight: 700;
+}
+
+/* ---------- Figma check, 1 Dec ---------- */
+/* the header's lede is one 17px line and the first card starts 18.3px under it, at y183.5
+   (O28, O38–O40) */
+.lede {
+  margin-bottom: -2px;
+  line-height: normal;
+}
+
+/* "You're verified" (O40): the card is 269.5px tall, the 72px circle 44px from the top, the title
+   14.8px under it, the text 6.4px under that and the chip 18.3px under the text */
+.verifiedHero.verifiedHero {
+  padding: 44px 24px;
+}
+
+.verifiedTitle.verifiedTitle {
+  margin-top: 15px;
+}
+
+.verifiedText.verifiedText {
+  margin-top: 6px;
+  line-height: normal;
+}
+
+/* the ✓ in the 72px circle: Instrument Sans bold 34px #2b6b38 (O40) */
+.heroCheck {
+  display: grid;
+  place-items: center;
+  color: #2b6b38;
+  font: 700 34px/1 var(--font-instrument), var(--font);
+}
+
+/* "Now unlocked": 57.7px rows 16px apart (O40) */
+.unlockList.unlockList {
+  gap: 16px;
+}
+
+/* the ✓ in each row's 30px green circle: bold 15px #2b6b38 (O40) */
+.greenDot {
+  display: grid;
+  place-items: center;
+  color: #2b6b38;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* not started, pending and rejected stack their blocks 16px apart: banner 183.5–250.6, card 266.6,
+   admin buttons 500.6 (O28, O38, O39) */
+.stack {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* the banner's second line: 13px #56616c, 3px under the title (O38, O39) */
+.noticeText {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: normal;
+}
+
+/* "Locked until you're verified": 56px rows 10px apart (O28, O38) */
+.lockRow.lockRow {
+  min-height: 56px;
+}
+
+/* "Remove": a 74.2 x 32 white button with 10px corners, 14px from the row's right (O28) */
+.removeButton.removeButton {
+  background: var(--card);
+  border-radius: 10px;
+}
+
+/* "Submit for review" and "Submit again": 712 x 48 with 14px corners (O28, O39) */
+.submitButton.submitButton {
+  border-radius: 14px;
+}
+
+/* "Message support": a 308 x 40 white button with 12px corners (O39) */
+.supportButton.supportButton.supportButton {
+  border-radius: 12px;
+}
+
+/* ---------- Locked dialog (O41), Figma check 1 Dec ---------- */
+/* the text under the "!": 12px #56616c, lines 17.4px apart */
+.lockedText {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 17.4px;
+}
+
+/* the green card: 20px corners, its title Bricolage 16px 17px from the top, the 56px rows 15px
+   under it and 10px apart */
+.lockedCard.lockedCard {
+  gap: 15px;
+  padding: 17px 16px 16px;
+  border-radius: 20px;
+}
+
+.lockedTitle {
+  margin: 0;
+  font: 700 16px/19px var(--title-font);
+}
+
+.lockedList.lockedList {
+  gap: 10px;
+}
+
+/* "Not now" 140px and "Get verified": 48px with 14px corners */
+.lockedButton.lockedButton {
+  border-radius: 14px;
 }

@@ -194,14 +194,15 @@ input.searchBox {
   font-size: 12px;
 }
 
-/* one provider: a 56px picture, name and chips, two grey lines, and the two buttons */
+/* one provider: a 56px picture, name and chips, two grey lines, and the two buttons. O17: the
+   picture is 17px from the top of the 90px card. */
 .providerCard {
   display: flex;
   align-items: center;
   gap: 12px;
   box-sizing: border-box;
   min-height: 90px;
-  padding: 16px;
+  padding: 17px 16px;
   border-radius: 20px;
   background: var(--card);
 }
@@ -286,7 +287,8 @@ input.searchBox {
 .profileButtons > * {
   justify-content: center;
   height: 40px;
-  border-radius: 20px;
+  /* O18: 12px corners */
+  border-radius: 12px;
   font-size: 14px;
 }
 
@@ -349,26 +351,30 @@ input.searchBox {
 }
 
 /* the reviews card: the score and its parts on the left, the reviews on the right */
+/* O18: the reviews start 200px in (x 508), the card is 16px in at the top and 18px at the bottom */
 .reviewsCard {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  grid-template-columns: 184px minmax(0, 1fr);
   gap: 16px;
-  padding: 20px 16px 16px;
+  padding: 16px 16px 18px;
   border-radius: 20px;
   background: var(--card);
 }
 
 .bigScore {
-  margin: 0;
+  margin: 3px 0 0;
   font: 700 40px/1.2 var(--title-font);
 }
 
+/* O18: four 15px rows 17.4px apart, the values ending at x 484 */
 .parts {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 3px 8px;
-  margin: 7px 0 0;
+  gap: 2.4px 8px;
+  max-width: 176px;
+  margin: 2px 0 0;
   font-size: 12px;
+  line-height: normal;
 }
 
 /* each label and value pair is wrapped for the HTML, but lays out as two grid cells */
@@ -393,26 +399,35 @@ input.searchBox {
   list-style: none;
 }
 
+/* O18: who (15px), 2px, the stars (16px), 3px, the text (15px) */
 .review {
   display: grid;
-  gap: 4px;
+  gap: 2.5px;
   font-size: 12px;
+  line-height: normal;
 }
 
 .stars {
   color: var(--current-ink);
   font-size: 13px;
+  line-height: 16px;
   letter-spacing: 1px;
+}
+
+/* the stars not given, #c2cdd9 (O18) */
+.starsOff {
+  color: #c2cdd9;
 }
 
 .reviewFilters {
   display: flex;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 13px;
 }
 
 .reviewFilters > .filterChip {
   height: 28px;
+  padding: 0 12px;
   border-radius: 14px;
   background: var(--page);
 }
@@ -444,6 +459,7 @@ input.searchBox {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
+  line-height: normal;
 }
 
 /* the pale note panel ("How booking works", "Accepting confirms the booking") */
@@ -930,4 +946,148 @@ input.readOnly {
   .quoteFacts {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---------- Find providers, Figma pass (O17) ---------- */
+/* the provider cards sit 16px apart (O17: cards at y 358.9, 464.8, each 90 tall) */
+.providerList {
+  gap: 16px;
+}
+
+/* O17: name line (22px chips), 2px, meta (12px, normal line height = 15px), 2px, stats (15px) */
+.providerCard .providerText {
+  gap: 2px;
+}
+
+.providerCard .meta,
+.providerCard .stats {
+  line-height: normal;
+}
+
+/* O17: "Message", "View profile" and the strip's "Post a job" are 32px buttons with 10px corners;
+   "Message" is #d7dfea */
+.cardButtons > *,
+.strip > a {
+  border-radius: 10px;
+}
+
+.greyButton {
+  background: var(--page);
+}
+
+/* O17: "Post a job" at the top right is a 40px white button with 12px corners */
+a.headButton {
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+/* O17: the main column's blocks sit 16-18px apart (header 165 → search 183.5 → filters 245.5 →
+   count 326 → cards 359), not the shell's 20px */
+.mainStack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Figma sets text with the font's normal line height: the 14px lede is 17px tall (O17) */
+.ledeTight {
+  line-height: normal;
+}
+
+/* ---------- Provider profile, Figma pass (O18) ---------- */
+/* "‹ Back" above the header card: 66 x 32, #c4cbd5, 10px corners, 13px semibold, as on O80. The
+   card starts 12px under it, so it pulls the column's 20px gap in by 8px. */
+.backLink {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 32px;
+  margin-bottom: -8px;
+  padding: 0 13px;
+  border-radius: 10px;
+  background: #c4cbd5;
+  color: var(--t);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: pre;
+}
+
+.backLink:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 35%, transparent);
+}
+
+/* O18's header card: the name (31px) 18px from the top, 8px to the meta line (15px), 8px to the
+   chips; the bio (15px) 11px under the top row and the tiles 11px under that */
+.providerProfile .providerText {
+  gap: 8px;
+}
+
+.providerProfile .profileName {
+  line-height: normal;
+}
+
+.providerProfile .meta,
+.providerProfile .bio,
+.reviewsCard .meta {
+  line-height: normal;
+}
+
+.providerProfile .profileTiles {
+  margin: 0;
+}
+
+/* O18: "from 126 reviews" sits 8px under the score */
+.reviewsCard .bigScore + .meta {
+  margin: 8px 0 0;
+}
+
+/* O18: a two-line tile label ("in Photography, / Colombo") has its lines 17.4px apart, so the
+   rank tile is 102.5px tall; a one-line label stays 15px */
+.providerProfile .profileTiles dt {
+  margin-bottom: -2.4px;
+  line-height: 17.4px;
+}
+
+/* O18: "See leaderboards" is a 32px button with 10px corners and 12px text (the class is doubled
+   to beat the panel button rule in tables.module.css) */
+a.panelButton.panelButton,
+span.panelButton.panelButton {
+  height: 32px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+/* ---------- Button corners (O14 and the other hiring screens) ---------- */
+/* Figma's 32px buttons have 10px corners and its 40px ones 12px, not the shared pill shape. The
+   class is doubled to beat the panel button rule in tables.module.css. */
+a.button10.button10,
+span.button10.button10,
+button.button10.button10 {
+  border-radius: 10px;
+}
+
+a.button12.button12,
+span.button12.button12,
+button.button12.button12 {
+  border-radius: 12px;
+}
+
+/* Figma's 48px buttons (form actions, dialogs, the "sent" and "paid" cards) have 14px corners (O83) */
+a.button14.button14,
+button.button14.button14 {
+  border-radius: 14px;
+}
+
+/* the second button on a "sent", "posted" or "paid" card is #d7dfea, not text only (O63, O77, O79) */
+.heroActions > .plainButton.button14 {
+  background: var(--page);
+}
+
+/* O21: a quote whose "Accept this quote" box is ticked turns pale green (#cfe3d8) */
+.quote:has(input:checked) {
+  background: var(--pill);
 }

@@ -8,11 +8,14 @@
 
 import styles from "./Stepper.module.css";
 
-export default function Stepper({ steps, current }: { steps: string[]; current: number }) {
+// bare: bars only, as in O04 and C04 (the step names stay for screen readers).
+type StepperProps = { steps: string[]; current: number; bare?: boolean };
+
+export default function Stepper({ steps, current, bare = false }: StepperProps) {
   return (
     // <ol> = an ordered (numbered) list, which is what steps are.
     // aria-label names it for screen readers.
-    <ol className={styles.steps} aria-label={`Step ${current + 1} of ${steps.length}`}>
+    <ol className={`${styles.steps} ${bare ? styles.bare : ""}`} aria-label={`Step ${current + 1} of ${steps.length}`}>
       {steps.map((step, i) => {
         // Earlier steps are done; this one is current; later ones are grey.
         const state = i < current ? styles.done : i === current ? styles.current : "";
@@ -23,7 +26,7 @@ export default function Stepper({ steps, current }: { steps: string[]; current: 
             // aria-current="step" tells screen readers which step this is.
             aria-current={i === current ? "step" : undefined}
           >
-            {step}
+            {bare ? <span className={styles.name}>{step}</span> : step}
           </li>
         );
       })}

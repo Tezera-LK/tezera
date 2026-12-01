@@ -26,6 +26,19 @@ export type VerifiedToken = {
 
 // The signed-in user from the request's cookies, or null (no tokens, expired, forged, wrong pool).
 export async function readVerifiedToken(): Promise<VerifiedToken | null> {
+  const verified = await readAndVerify();
+  if (!verified) return null;
+  const groups = verified.payload["cognito:groups"];
+  return { sub: verified.payload.sub, groups: Array.isArray(groups) ? groups.map(String) : [] };
+}
+
+// The raw access token from the request's cookies, checked the same way, or null.
+// lib/api-server.ts sends it to our API as "Authorization: Bearer …", which verifies it again.
+export async function readVerifiedAccessToken(): Promise<string | null> {
+  return (await readAndVerify())?.accessToken ?? null;
+}
+
+async function readAndVerify() {
   try {
     const session = await runWithAmplifyServerContext({
       nextServerContext: { cookies },
@@ -33,10 +46,7 @@ export async function readVerifiedToken(): Promise<VerifiedToken | null> {
     });
     const accessToken = session.tokens?.accessToken?.toString();
     if (!accessToken) return null;
-
-    const payload = await verifier.verify(accessToken);
-    const groups = payload["cognito:groups"];
-    return { sub: payload.sub, groups: Array.isArray(groups) ? groups.map(String) : [] };
+    return { accessToken, payload: await verifier.verify(accessToken) };
   } catch {
     return null;
   }

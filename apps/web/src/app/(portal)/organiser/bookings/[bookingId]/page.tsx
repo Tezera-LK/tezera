@@ -9,6 +9,7 @@ import Dialog from "@/components/portal/events/Dialog";
 import forms from "@/components/portal/forms.module.css";
 import books from "@/components/portal/hiring/Bookings.module.css";
 import styles from "@/components/portal/hiring/Hiring.module.css";
+import BackLink from "@/components/portal/hiring/BackLink";
 import { ProviderSummary } from "@/components/portal/hiring/ProviderBits";
 import shell from "@/components/portal/PortalShell.module.css";
 import tables from "@/components/portal/tables.module.css";
@@ -174,7 +175,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
             {/* only from the day of the event: before that there's nothing to complete */}
             <MaybeLink
               href={eventDay ? `${base}?dialog=complete` : undefined}
-              className={`${ui.rowButton} ${ui.rowButtonPrimary} ${tables.panelLink}`}
+              className={`${ui.rowButton} ${ui.rowButtonPrimary} ${tables.panelLink} ${styles.button12}`}
             >
               {TEXT.markCompleted}
             </MaybeLink>
@@ -182,7 +183,7 @@ export default async function BookingPage({ params, searchParams }: Props) {
         )}
       </Panel>
       <Panel title={TEXT.somethingWrong}>
-        <Link href={`${base}?dialog=report`} scroll={false} className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink}`}>
+        <Link href={`${base}?dialog=report`} scroll={false} className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink} ${styles.button12}`}>
           {TEXT.report}
         </Link>
         <p className={tables.panelText}>{TEXT.reportText}</p>
@@ -198,18 +199,19 @@ export default async function BookingPage({ params, searchParams }: Props) {
   return (
     <>
       <Columns aside={aside}>
+      <BackLink href={routes.eventHiring(booking.eventId)} />
         <header className={styles.pageHead}>
           <div className={styles.pageHeadText}>
             <h1 className={styles.pageTitle}>{provider.name}</h1>
-            <p className={styles.lede}>{lede}</p>
+            <p className={`${styles.lede} ${styles.ledeTight}`}>{lede}</p>
           </div>
           <div className={books.headActions}>
-            <Chip tone="good">{booking.completedAt ? TEXT.completed : TEXT.confirmed}</Chip>
-            <MaybeLink href={`${routes.messages}?to=${encodeURIComponent(provider.id)}`} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+            <Chip tone="good" dot>{booking.completedAt ? TEXT.completed : TEXT.confirmed}</Chip>
+            <MaybeLink href={`${routes.messages}?to=${encodeURIComponent(provider.id)}`} className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.button10}`}>
               {TEXT.message}
             </MaybeLink>
             {!booking.completedAt && (
-              <Link href={routes.bookingTerms(booking.id)} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+              <Link href={routes.bookingTerms(booking.id)} className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.button10}`}>
                 {TEXT.changeTerms}
               </Link>
             )}
@@ -274,12 +276,12 @@ export default async function BookingPage({ params, searchParams }: Props) {
                       </td>
                       <td>
                         {s.paid ? (
-                          <Link href={routes.receipt(s.paid.id)} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+                          <Link href={routes.receipt(s.paid.id)} className={`${ui.rowButton} ${styles.greyButton} ${styles.button10}`}>
                             {TEXT.receipt}
                           </Link>
                         ) : (
                           next?.index === s.index && (
-                            <Link href={routes.payInstalment(booking.id, s.index)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+                            <Link href={routes.payInstalment(booking.id, s.index)} className={`${ui.rowButton} ${ui.rowButtonPrimary} ${styles.button10}`}>
                               {TEXT.pay}
                             </Link>
                           )
@@ -360,13 +362,13 @@ function BriefSection({ booking }: { booking: BookingRequest }) {
 function PartChip({ part }: { part: PartState }) {
   switch (part.state) {
     case "paid":
-      return <Chip tone="good">{TEXT.paidOn(part.paid!.at)}</Chip>;
+      return <Chip tone="good" dot>{TEXT.paidOn(part.paid!.at)}</Chip>;
     case "refunded":
-      return <Chip tone="soft">{TEXT.refunded}</Chip>;
+      return <Chip tone="soft" dot>{TEXT.refunded}</Chip>;
     case "overdue":
-      return <Chip tone="danger">{TEXT.overdue}</Chip>;
+      return <Chip tone="danger" dot>{TEXT.overdue}</Chip>;
     case "due":
-      return <Chip tone="warn">{TEXT.dueIn(part.daysLeft ?? 0)}</Chip>;
+      return <Chip tone="warn" dot>{TEXT.dueIn(part.daysLeft ?? 0)}</Chip>;
     default:
       return <Chip tone="neutral">{TEXT.upcoming}</Chip>;
   }
@@ -406,12 +408,13 @@ function Cancelled({
 
   return (
     <Columns aside={aside}>
+      <BackLink href={routes.eventHiring(booking.eventId)} />
       <header className={styles.pageHead}>
         <div className={styles.pageHeadText}>
           <h1 className={styles.pageTitle}>{byThem ? TEXT.theyCancelled(provider.name) : TEXT.youCancelled}</h1>
-          <p className={styles.lede}>{lede}</p>
+          <p className={`${styles.lede} ${styles.ledeTight}`}>{lede}</p>
         </div>
-        <Chip tone="danger">{byThem ? TEXT.cancelledByThem : TEXT.cancelledByYou}</Chip>
+        <Chip tone="danger" dot>{byThem ? TEXT.cancelledByThem : TEXT.cancelledByYou}</Chip>
       </header>
 
       <div className={books.warnNotice}>
@@ -431,12 +434,12 @@ function Cancelled({
           </h2>
           <p className={books.noticeText}>{TEXT.replaceText(people[0].toUpperCase() + people.slice(1), district, dayLabel(booking.date))}</p>
           <div className={books.twoButtons}>
-            <Link href={`${routes.newJob}?from=${encodeURIComponent(booking.id)}`} className={`${ui.rowButton} ${ui.rowButtonPrimary} ${tables.panelLink}`}>
+            <Link href={`${routes.newJob}?from=${encodeURIComponent(booking.id)}`} className={`${ui.rowButton} ${ui.rowButtonPrimary} ${tables.panelLink} ${styles.button12}`}>
               {TEXT.reopen}
             </Link>
             <Link
               href={`${routes.hiring}?event=${encodeURIComponent(event.id)}&category=${encodeURIComponent(provider.category)}`}
-              className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink}`}
+              className={`${ui.rowButton} ${ui.rowButtonWhite} ${tables.panelLink} ${styles.button12}`}
             >
               {TEXT.findMore(people)}
             </Link>
@@ -459,8 +462,8 @@ function Cancelled({
                 <span className={ui.rowTitle}>{s.label}</span>
                 <span className={styles.sub}>{TEXT.refundRow(s.amountLkr, s.refunded!.at)}</span>
               </span>
-              <Chip tone="soft">{TEXT.refunded}</Chip>
-              <Link href={routes.receipt(s.refunded!.id)} className={`${ui.rowButton} ${books.plainRowButton}`}>
+              <Chip tone="soft" dot>{TEXT.refunded}</Chip>
+              <Link href={routes.receipt(s.refunded!.id)} className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.button10}`}>
                 {TEXT.receipt}
               </Link>
             </div>
@@ -594,10 +597,10 @@ function CancelDialog({
           </dl>
         </div>
         <div className={books.cancelActions}>
-          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.button14}`}>
             {DIALOG.keep}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonDanger}`}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonDanger} ${styles.button14}`}>
             {DIALOG.cancel}
           </button>
         </div>
@@ -626,10 +629,10 @@ function ReportDialog({ booking, provider, close, error }: { booking: BookingReq
         {/* files need storage (EN-03) */}
         <MaybeLink className={`${ui.rowButton} ${styles.attach}`}>{DIALOG.attach}</MaybeLink>
         <div className={tables.dialogActions}>
-          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.button14}`}>
             {DIALOG.cancelPlain}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.button14}`}>
             {DIALOG.send}
           </button>
         </div>
@@ -668,10 +671,10 @@ function CompleteDialog({
         </dl>
         <p className={books.footnote}>{DIALOG.completeNote}</p>
         <div className={tables.dialogActions}>
-          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet} ${styles.button14}`}>
             {DIALOG.notYet}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.button14}`}>
             {DIALOG.complete}
           </button>
         </div>

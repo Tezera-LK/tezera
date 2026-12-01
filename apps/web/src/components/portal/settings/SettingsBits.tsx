@@ -6,6 +6,7 @@ import { signOut } from "aws-amplify/auth";
 import { routes } from "@/lib/routes";
 import forms from "../forms.module.css";
 import shell from "../PortalShell.module.css";
+import styles from "./Settings.module.css";
 
 // The two parts of Settings (O32, O98) that need the browser.
 
@@ -31,7 +32,7 @@ export function LogOutButton({ label }: { label: string }) {
   return (
     <button
       type="button"
-      className={`${forms.bigButton} ${forms.bigButtonPrimary}`}
+      className={`${forms.bigButton} ${forms.bigButtonPrimary} ${styles.dialogButton}`}
       disabled={busy}
       onClick={async () => {
         setBusy(true);

@@ -168,14 +168,16 @@ export default async function HiringPage({ searchParams }: { searchParams: Promi
         />
       )}
       <Columns aside={aside}>
+        {/* O17: the main column's blocks sit 16px apart */}
+        <div className={styles.mainStack}>
         <header className={styles.pageHead}>
           <div className={styles.pageHeadText}>
             <h1 className={styles.pageTitle}>{TEXT.title}</h1>
-            <p className={styles.lede}>{TEXT.lede}</p>
+            <p className={`${styles.lede} ${styles.ledeTight}`}>{TEXT.lede}</p>
           </div>
           <Link
             href={withEvent(routes.newJob)}
-            className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.bigPill}`}
+            className={`${ui.rowButton} ${ui.rowButtonWhite} ${styles.headButton}`}
           >
             {TEXT.postJob}
           </Link>
@@ -202,21 +204,21 @@ export default async function HiringPage({ searchParams }: { searchParams: Promi
         {providers.length === 0 ? (
           <p className={ui.muted}>{TEXT.none}</p>
         ) : (
-          <ul className={ui.rows}>
+          <ul className={`${ui.rows} ${styles.providerList}`}>
             {providers.map((p) => (
               <li key={p.id} className={styles.providerCard}>
                 <Thumb size={56} shape="round" />
                 <div className={styles.providerText}>
                   <div className={styles.nameLine}>
                     <h2 className={styles.providerName}>{p.name}</h2>
-                    {p.verified && <Chip tone="good">{TEXT.verified}</Chip>}
+                    {p.verified && <Chip tone="good" dot>{TEXT.verified}</Chip>}
                     <BadgeChip badge={p.badge} />
                   </div>
                   <span className={styles.meta}>{TEXT.meta(p)}</span>
                   <span className={styles.stats}>{TEXT.stats(p)}</span>
                 </div>
                 <div className={styles.cardButtons}>
-                  <MaybeLink href={`${routes.messages}?to=${encodeURIComponent(p.id)}`} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
+                  <MaybeLink href={`${routes.messages}?to=${encodeURIComponent(p.id)}`} className={`${ui.rowButton} ${styles.greyButton}`}>
                     <span aria-hidden="true">{TEXT.message}</span>
                     <span className={shell.srOnly}>{TEXT.messageWho(p.name)}</span>
                   </MaybeLink>
@@ -241,6 +243,7 @@ export default async function HiringPage({ searchParams }: { searchParams: Promi
           <Link href={withEvent(routes.newJob)} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
             {TEXT.postJob}
           </Link>
+        </div>
         </div>
       </Columns>
     </>

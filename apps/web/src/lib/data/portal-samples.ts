@@ -5,6 +5,7 @@
 // Times are built from "now" on every request, so "Tonight", "Today" and "Mon" stay true whenever
 // someone runs the app. Names are the Figma file's; "(sample)" isn't added because these screens
 // never leave `next dev`.
+import { DEV_USER_ID } from "@/lib/auth/dev-role";
 import { colomboDay, formatShortDate } from "@/lib/format";
 import type { PortalRole } from "@/lib/portal-roles";
 import type {
@@ -61,7 +62,7 @@ export const sampleAccounts: Record<PortalRole, Account> = {
   vendor: { name: "Spice Route", email: "spiceroute@example.com", role: "vendor" },
   freelancer: { name: "Nethmi Perera", email: "nethmi@example.com", role: "freelancer" },
   attendee: { name: "Sanduni Fernando", email: "sanduni@example.com", role: "attendee" },
-  admin: { name: "Tezera admin", email: "admin@example.com", role: "admin" },
+  admin: { name: "Nimali Perera", email: "nimali@example.com", role: "admin" },
 };
 
 // ---------- The organiser's events (O05, O07, O08, O52) ----------
@@ -87,6 +88,9 @@ const noKnow = { dressCode: "", bring: "", parking: "", rules: "", foodPrices: "
 // One event in the store, filled in with the defaults every seed shares.
 function seed(now: Date, fields: Partial<ManagedEvent> & Pick<ManagedEvent, "id" | "title" | "status">): ManagedEvent {
   return {
+    // you, in preview mode; one seed belongs to another organiser to show the owner check
+    ownerId: DEV_USER_ID,
+    summary: "",
     category: "Music · concert",
     ageRating: "all",
     date: "",
@@ -94,6 +98,8 @@ function seed(now: Date, fields: Partial<ManagedEvent> & Pick<ManagedEvent, "id"
     endTime: "",
     venueName: "",
     address: "",
+    // every seed is in Colombo except Kandy Lake Lights, which sets its own
+    district: "Colombo",
     description: "",
     lineup: [],
     entry: { kind: "free" },
@@ -138,6 +144,7 @@ export function sampleManagedEvents(now: Date): ManagedEvent[] {
       ...when(now, 0, "18:00", "23:30"),
       venueName: "Viharamahadevi Park",
       address: "Viharamahadevi Park, Colombo 07",
+      summary: "Sri Lankan bands and DJs under the stars at Viharamahadevi Park.",
       description: "A night of Sri Lankan bands and DJs under the stars, with food and drink stalls around the park.",
       lineup: [
         { time: "18:00", act: "Opening DJ set · Dilshan Perera" },
@@ -235,6 +242,7 @@ export function sampleManagedEvents(now: Date): ManagedEvent[] {
       status: "published",
       ...when(now, -61, "18:30", "22:00"),
       venueName: "Kandy Lake Round",
+      district: "Kandy",
       going: 1150,
       interested: 2600,
       publishedAt: dayAt(now, -100, "10:00"),
@@ -249,8 +257,28 @@ export function sampleManagedEvents(now: Date): ManagedEvent[] {
       interested: 4100,
       publishedAt: dayAt(now, -130, "10:00"),
     }),
+    // Another organiser's event (SP-17): it's on the public list and has a public page, but it
+    // isn't in your My events, and /organiser/events/evt-hill-country-tea-trail is "not found"
+    // for you, as are its edit page and every action on it.
+    seed(now, {
+      id: "evt-hill-country-tea-trail",
+      ownerId: OTHER_ORGANISER_USER_ID,
+      title: "Hill Country Tea Trail (sample)",
+      summary: "A guided walk through the tea estates, ending with a tasting at the factory.",
+      category: "Community · meetup",
+      status: "published",
+      ...when(now, 9, "08:00", "13:00"),
+      venueName: "Pedro Tea Estate",
+      district: "Nuwara Eliya",
+      going: 85,
+      interested: 240,
+      publishedAt: dayAt(now, -6, "10:00"),
+    }),
   ];
 }
+
+// The other organiser in the stand-in store: Hill Country Gatherings in samples.ts.
+export const OTHER_ORGANISER_USER_ID = "dev-other-organiser";
 
 // ---------- Notifications (O06, O81) ----------
 
