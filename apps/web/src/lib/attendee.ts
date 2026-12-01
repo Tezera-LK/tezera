@@ -38,6 +38,15 @@ export const LEAVING_REASONS = ["I don't go to events much", "Too many notificat
 // An account is deleted this many days after asking, unless they log back in (C66).
 export const DELETE_AFTER_DAYS = 30;
 
+// "What are you reporting?" and "Why?" in the Report dialog (C58), in Figma's order.
+export const REPORT_KINDS = { user: "A user", event: "An event", post: "A post", message: "A message", review: "A review" } as const;
+export type ReportKind = keyof typeof REPORT_KINDS;
+export const isReportKind = (value: unknown): value is ReportKind => typeof value === "string" && value in REPORT_KINDS;
+export const REPORT_REASONS = ["Spam or a scam", "Harassment or hate", "Fake event or wrong details", "Something else"] as const;
+
+// "Mute for 8 hours" (C55).
+export const MUTE_HOURS = 8;
+
 // "Sat 13 Dec", with the year when it isn't this year: "Sat 13 Dec 2025" (C43)
 export function dayWithYear(date: string, now: Date): string {
   const thisYear = now.toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" }).slice(0, 4);

@@ -12,7 +12,15 @@
 .rowActions {
   flex: none;
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+/* ---------- Notifications (C15) ---------- */
+
+/* an event you're going to changed (late, cancelled, moved): the row is pale yellow */
+.urgentRow {
+  background: #f6ebc6;
 }
 
 /* ---------- Profile (C10, C73, C74) ---------- */
@@ -96,6 +104,103 @@
   border-color: var(--p);
 }
 
+/* ---------- Messages (C14, C55) ---------- */
+
+/* the organiser's announcement in a group chat: a yellow bar across the chat (C14) */
+.announcement {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f6ebc6;
+}
+
+.announcement > [aria-hidden] {
+  background: #7a5200;
+}
+
+/* one choice in the group chat menu (C55): a white row that is a button or a link */
+.menuRow {
+  width: 100%;
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ---------- Friends (C13, C56) and Report (C58) ---------- */
+
+/* "‹ Back" above a profile (C56): its own width, not the column's */
+.backButton {
+  justify-self: start;
+}
+
+/* "Friends ✓" over "Message" on the right of a profile's name (C56) */
+.stackButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* a person's name that opens their profile: looks like the row's title */
+.nameLink {
+  color: var(--t);
+  text-decoration: none;
+}
+
+.nameLink:hover {
+  text-decoration: underline;
+}
+
+/* pills that are radio buttons: "Only me / Friends / Everyone" (C13), "A user / An event…" (C58) */
+.choicePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choicePill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--page);
+  color: var(--t);
+  font: 700 12px/1 var(--font-instrument), var(--font);
+  cursor: pointer;
+}
+
+/* the radio itself is invisible and covers the pill, so clicking anywhere picks it */
+.choicePill input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choicePill:has(input:checked),
+.choicePillOn {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.choicePill:has(input:focus-visible) {
+  outline: 2px solid var(--p);
+  outline-offset: 2px;
+}
+
+/* inside a pink panel the pills are white (C13's Share my Going status) */
+.onPanel .choicePill:not(.choicePillOn) {
+  background: var(--card);
+}
+
 /* ---------- Settings dialogs (C66) ---------- */
 
 /* the red-tinted warning in Delete account */
@@ -136,6 +241,11 @@
 
   .profileTop h1 {
     overflow-wrap: anywhere;
+  }
+
+  /* on a phone the profile's two buttons sit side by side under the name */
+  .profileTop .stackButtons {
+    flex-direction: row;
   }
 
   /* on a phone the buttons go under the event's text instead of squeezing it */

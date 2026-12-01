@@ -161,6 +161,13 @@ export const routes = {
     blocked: "/attendee/settings/blocked",
     reports: "/attendee/settings/reports",
     help: "/attendee/help",
+    // friends, requests and people you may know (C13), and one person's profile (C56; ?tab=past
+    // or ?tab=friends; ?dialog=block is C59, ?dialog=report is C58)
+    friends: "/attendee/friends",
+    friend: (personId: string) => `/attendee/friends/${segment(personId)}`,
+    // chats with friends, event group chats and organisers (C14, C52, C53); ?c= opens one, ?to=
+    // starts one with a friend, ?dialog=invite is C54 and ?dialog=menu is C55
+    messages: "/attendee/messages",
   },
 
   // public teasers: anyone, even without logging in

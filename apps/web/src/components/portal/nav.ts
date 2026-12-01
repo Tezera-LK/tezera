@@ -49,7 +49,8 @@ function general(role: PortalRole | null): NavGroup {
     title: "General",
     items: [
       SHARED.home,
-      own(SHARED.messages, routes.messages, routes.vendorArea.messages),
+      // attendees chat with friends, event groups and organisers (Figma C14)
+      role === "attendee" ? { ...SHARED.messages, href: routes.attendeeArea.messages } : own(SHARED.messages, routes.messages, routes.vendorArea.messages),
       own(SHARED.community, routes.community, routes.vendorArea.community),
       SHARED.notifications,
       ...(providers
@@ -105,7 +106,11 @@ const TOOLS: Record<PortalRole, NavGroup | null> = {
   // Items as in the Figma attendee file (C09); attendee-only pages live under /attendee.
   attendee: {
     title: "Attendee tools",
-    items: [{ label: "My events", href: routes.attendeeArea.myEvents }, { label: "Friends" }, { label: "Interests" }],
+    items: [
+      { label: "My events", href: routes.attendeeArea.myEvents },
+      { label: "Friends", href: routes.attendeeArea.friends },
+      { label: "Interests" },
+    ],
   },
   // no wireframe yet
   admin: {
