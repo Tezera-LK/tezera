@@ -1,7 +1,7 @@
 // Small helpers the attendee pages share: which list an event belongs on, and when its review
 // window is. Plain functions, safe for server and client code. Dates and prices reuse
 // lib/provider.ts's helpers, so every role writes them the same way.
-import type { MyEvent } from "@/lib/data/attendee-types";
+import type { Audience, MyEvent, Privacy } from "@/lib/data/attendee-types";
 import { daysUntil, day } from "@/lib/provider";
 
 // Reviews open when an event ends and close this many days later (C43's Reviews panel).
@@ -24,6 +24,19 @@ export function reviewWindow(e: MyEvent, now: Date): { open: true; daysLeft: num
   const since = -daysUntil(eventDay(e), now);
   return since >= 1 && since <= REVIEW_DAYS ? { open: true, daysLeft: REVIEW_DAYS - since } : { open: false };
 }
+
+// The "Who can see" choices (C10, C11), in the order the dropdowns list them.
+export const AUDIENCES: readonly Audience[] = ["everyone", "friends", "only-me"];
+export const isAudience = (value: unknown): value is Audience => AUDIENCES.includes(value as Audience);
+
+// The five privacy settings, in C10's and C11's order.
+export const PRIVACY_KEYS: readonly (keyof Privacy)[] = ["profile", "going", "friendsList", "eventsAttended", "messages"];
+
+// Why someone deletes their account (C66). Figma shows only "Pick a reason"; these are ours.
+export const LEAVING_REASONS = ["I don't go to events much", "Too many notifications", "Privacy worries", "I made another account", "Something else"] as const;
+
+// An account is deleted this many days after asking, unless they log back in (C66).
+export const DELETE_AFTER_DAYS = 30;
 
 // "Sat 13 Dec", with the year when it isn't this year: "Sat 13 Dec 2025" (C43)
 export function dayWithYear(date: string, now: Date): string {

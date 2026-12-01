@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Session } from "@/lib/auth/session";
 import { readAttendeeState, writeAttendeeState } from "@/lib/data/attendee-store";
-import type { AttendeeState, MyEvent } from "@/lib/data/attendee-types";
+import type { AttendeeProfile, AttendeeSettings, AttendeeState, BlockedAccount, Followed, MyEvent, Privacy } from "@/lib/data/attendee-types";
 import { previewMode } from "@/lib/preview";
 
 // The only way the attendee pages read and write data, like lib/data/provider.ts for vendors and
@@ -55,5 +55,39 @@ export async function removeInterest(session: Session, eventId: string): Promise
     const index = s.events.findIndex((e) => e.id === eventId && e.status === "interested");
     if (index === -1) return null;
     return s.events.splice(index, 1)[0];
+  });
+}
+
+// ---------- Profile (C10, C63, C74) ----------
+
+// "Save changes" (C63), or removing one interest with its × (C10).
+export async function saveProfile(session: Session, patch: Partial<AttendeeProfile>): Promise<AttendeeWrite<AttendeeProfile>> {
+  return write(session, (s) => Object.assign(s.profile, patch));
+}
+
+// "Who can see what" (C10's panel and C11's Privacy).
+export async function savePrivacy(session: Session, patch: Partial<Privacy>): Promise<AttendeeWrite<Privacy>> {
+  return write(session, (s) => Object.assign(s.privacy, patch));
+}
+
+// "Following" pressed again (C74): stop following.
+export async function unfollow(session: Session, id: string): Promise<AttendeeWrite<Followed>> {
+  return write(session, (s) => {
+    const index = s.following.findIndex((f) => f.id === id);
+    return index === -1 ? null : s.following.splice(index, 1)[0];
+  });
+}
+
+// ---------- Settings (C11, C65–C68, C71, C72) ----------
+
+export async function saveAttendeeSettings(session: Session, patch: Partial<AttendeeSettings>): Promise<AttendeeWrite<AttendeeSettings>> {
+  return write(session, (s) => Object.assign(s.settings, patch));
+}
+
+// "Unblock" (C68).
+export async function unblockAccount(session: Session, id: string): Promise<AttendeeWrite<BlockedAccount>> {
+  return write(session, (s) => {
+    const index = s.blocked.findIndex((b) => b.id === id);
+    return index === -1 ? null : s.blocked.splice(index, 1)[0];
   });
 }

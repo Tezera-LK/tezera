@@ -150,6 +150,17 @@ export const routes = {
   attendeeArea: {
     // events marked Going or Interested (C09); ?tab=interested is C42, ?tab=past is C43
     myEvents: "/attendee/my-events",
+    // the attendee's own profile (C10; ?tab=past is C73), who they follow (C74) and editing it (C63)
+    profile: "/attendee/profile",
+    profilePast: "/attendee/profile?tab=past",
+    following: "/attendee/profile/following",
+    editProfile: "/attendee/profile/edit",
+    // settings (C11); ?dialog= opens contact (C71), password (C72), data (C65), delete (C66) or
+    // logout (C67). Blocked accounts (C68), my reports (C69) and help (C60) are pages.
+    settings: "/attendee/settings",
+    blocked: "/attendee/settings/blocked",
+    reports: "/attendee/settings/reports",
+    help: "/attendee/help",
   },
 
   // public teasers: anyone, even without logging in

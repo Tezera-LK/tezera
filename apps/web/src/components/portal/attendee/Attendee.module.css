@@ -15,7 +15,129 @@
   gap: 8px;
 }
 
+/* ---------- Profile (C10, C73, C74) ---------- */
+
+/* "Edit profile", pushed to the right of the name */
+.editButton {
+  align-self: center;
+  margin-left: auto;
+}
+
+/* events attended, friends and following: three tiles, not the organiser's four */
+.threeTiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tileLink {
+  color: var(--t);
+  text-decoration: none;
+}
+
+.tileLink:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 35%, transparent);
+}
+
+/* "Your interests" and its chips on one line */
+.interests {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* one interest; the whole chip is the × button that removes it */
+.interest {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--t);
+}
+
+/* a label on the left and a small dropdown on the right (C10's "Who can see what", C11's Privacy) */
+.choiceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* the label side takes the room left over, and wraps rather than being covered */
+.choiceRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* "Friends ▾": the "Who can see" dropdown (AudienceSelect). It has its own complete style instead
+   of forms.input, which is full width; it sits at its natural width on the right of its row. The
+   arrow is drawn the same way as forms.module.css's select.input. */
+.audienceSelect {
+  flex: none;
+  box-sizing: border-box;
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 32px 0 12px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background-color: var(--card);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  appearance: none;
+  color: var(--t);
+  font: 700 13px/1.22 var(--font-instrument), var(--font);
+  cursor: pointer;
+}
+
+.audienceSelect:focus {
+  outline: none;
+  border-color: var(--p);
+}
+
+/* ---------- Settings dialogs (C66) ---------- */
+
+/* the red-tinted warning in Delete account */
+.warnBox {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f3d6d2;
+  color: #5b1a14;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* ---------- Help (C60) ---------- */
+
+.faq {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--card);
+}
+
 @media (max-width: 760px) {
+  /* on a phone "Edit profile" goes under the name instead of covering it */
+  .profileTop {
+    flex-wrap: wrap;
+  }
+
+  /* the name block shrinks rather than wraps (hiring's providerText), so the button takes a row */
+  .profileTop .editButton {
+    flex-basis: 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+
+  .profileTop h1 {
+    overflow-wrap: anywhere;
+  }
+
   /* on a phone the buttons go under the event's text instead of squeezing it */
   .eventRow {
     flex-wrap: wrap;

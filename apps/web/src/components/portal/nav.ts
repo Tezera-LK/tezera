@@ -59,8 +59,9 @@ function general(role: PortalRole | null): NavGroup {
             // everyone else writes or gets reviews; admins only moderate them, from their own tools
             ...(role === "admin" ? [] : [organiser ? { ...SHARED.reviews, href: routes.reviews } : SHARED.reviews]),
           ]),
-      own(SHARED.profile, routes.myProfile, routes.vendorArea.profile),
-      own(SHARED.settings, routes.settings, routes.vendorArea.settings),
+      // attendees have their own profile and settings (Figma C10, C11); other roles as before
+      role === "attendee" ? { ...SHARED.profile, href: routes.attendeeArea.profile } : own(SHARED.profile, routes.myProfile, routes.vendorArea.profile),
+      role === "attendee" ? { ...SHARED.settings, href: routes.attendeeArea.settings } : own(SHARED.settings, routes.settings, routes.vendorArea.settings),
     ],
   };
 }
@@ -157,6 +158,17 @@ export function profileMenu(role: PortalRole | null): NavItem[] {
       { label: "Payments", href: p.payments },
       { label: "Settings", href: p.settings },
       { label: "Log out", href: `${p.settings}?dialog=logout` },
+    ];
+  }
+  // the attendee's menu (C70), in Figma's order; log out asks first (C67)
+  if (role === "attendee") {
+    const a = routes.attendeeArea;
+    return [
+      { label: "Edit profile", href: a.editProfile },
+      { label: "My events", href: a.myEvents },
+      { label: "Settings", href: a.settings },
+      { label: "Help and support", href: a.help },
+      { label: "Log out", href: `${a.settings}?dialog=logout` },
     ];
   }
   const organiser = role === "organiser";
