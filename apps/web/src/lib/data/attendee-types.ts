@@ -13,8 +13,27 @@ export type EventChange =
   | { kind: "postponed"; newDate: string }
   | { kind: "cancelled" };
 
-// The attendee's own review of an event they went to (C43).
-export type MyReview = { stars: number; at: string };
+// The four scores for the organiser and event, and three for each stall (C16). Each is 1–5;
+// facilities is optional, and 0 means not rated.
+export type EventScores = { organisation: number; value: number; overall: number; facilities: number };
+export type StallScores = { quality: number; value: number; service: number };
+
+// What the attendee filled in on C16, kept to show it again when they edit or come back to a draft.
+export type ReviewInput = { scores: EventScores; text: string; stalls: Record<string, StallScores> };
+
+// The attendee's own review of an event they went to (C43, C47). `stars` is the average of the
+// scores they gave. input is missing on reviews written before C16 existed.
+export type MyReview = {
+  stars: number;
+  at: string;
+  text?: string;
+  input?: ReviewInput;
+  // the organiser's answer (C47's "Reply from TechLK")
+  reply?: { from: string; text: string };
+};
+
+// A stall the attendee visited at an event, to rate on C16.
+export type VisitedStall = { id: string; name: string; detail: string };
 
 // Who can see something (C10's "Who can see what", C11's Privacy).
 export type Audience = "everyone" | "friends" | "only-me";
@@ -40,6 +59,10 @@ export type MyEvent = {
   // the organiser's "Know before you go" note (C09's Tonight panel)
   knowBeforeYouGo: string;
   review: MyReview | null;
+  // "Save for later" on C16: what was filled in, not posted yet
+  draft: ReviewInput | null;
+  // stalls they visited (C16's "Stall vendors you visited")
+  stalls: VisitedStall[];
   // who can see that they're going (C10's rows: "friends can see", "only me", "everyone")
   visibility: Audience;
 };
@@ -169,6 +192,81 @@ export type Conversation = {
   reported?: boolean;
 };
 
+// ---------- Forums (C12, C48, C51) ----------
+
+// How a post shows who wrote it (C48's Badges): their role, and Going if they share it.
+export type ForumAuthor = { name: string; role: "Attendee" | "Organiser" | "Vendor"; verified: boolean; going: boolean };
+
+export type ForumReply = { id: string; author: ForumAuthor; at: string; text: string; upvotes: number; voted: boolean };
+
+// A thread on an event's board (C12, C48).
+export type ForumThread = {
+  id: string;
+  eventId: string;
+  title: string;
+  body: string;
+  author: ForumAuthor;
+  at: string;
+  upvotes: number;
+  voted: boolean;
+  replies: ForumReply[];
+  // all replies, counting older ones the samples leave out
+  replyCount: number;
+  reported: boolean;
+};
+
+// An event's board (C48's heading): which event, and how many are going.
+export type Board = { eventId: string; title: string; date: string; going: number };
+
+// A question the attendee asked on an event's Q&A (C12's Event Q&A panel).
+export type MyQuestion = { id: string; eventTitle: string; text: string; answered: boolean };
+
+// ---------- Home feed (C05, C23–C26, C77, C81) ----------
+
+// An event in the feed (C05's cards). Going and Interested come from the attendee's own events.
+export type FeedEvent = {
+  id: string;
+  title: string;
+  // the chip on the picture, e.g. "Music · concert", and the category filters match `category`
+  label: string;
+  category: string;
+  organiser: string;
+  verified: boolean;
+  venue: string;
+  district: string;
+  date: string;
+  startTime: string | null;
+  priceLkr: number;
+  friendsGoing: number;
+  // the short link Share shows (C24)
+  shortLink: string;
+};
+
+export type PromoComment = { id: string; author: string; at: string; text: string; likes: number; mine: boolean };
+
+// One promo in the Promos view (C26 a video, C77 a set of photos).
+export type Promo = {
+  id: string;
+  kind: "video" | "photos";
+  // "0:24" for a video, how many photos for a set
+  duration: string;
+  photos: number;
+  organiser: string;
+  verified: boolean;
+  following: boolean;
+  at: string;
+  // the short name the comments dialog uses (C25): "Line-up reveal"
+  name: string;
+  text: string;
+  eventId: string;
+  // under the event's name: "Tonight · Running late · 6:45 PM"
+  eventLine: string;
+  likes: number;
+  liked: boolean;
+  comments: PromoComment[];
+  commentCount: number;
+};
+
 // ---------- Settings ----------
 
 // Settings (C11) other than privacy.
@@ -201,4 +299,9 @@ export type AttendeeState = {
   notifications: AttendeeNotification[];
   people: Person[];
   conversations: Conversation[];
+  boards: Board[];
+  threads: ForumThread[];
+  questions: MyQuestion[];
+  feed: FeedEvent[];
+  promos: Promo[];
 };

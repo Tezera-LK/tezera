@@ -11,10 +11,14 @@ import type {
   ChatMessage,
   Conversation,
   Followed,
+  ForumAuthor,
+  ForumThread,
   MyEvent,
   MyReport,
   Person,
   Privacy,
+  Promo,
+  ReviewInput,
 } from "@/lib/data/attendee-types";
 import { newestFirst } from "@/lib/format";
 import { previewMode } from "@/lib/preview";
@@ -213,6 +217,139 @@ export const muteGroup = (session: Session, id: string, until: string | null) =>
 
 // Reported (C58), so the chat says so and the Report button goes.
 export const markConversationReported = (session: Session, id: string) => changeConversation(session, id, (c) => void (c.reported = true));
+
+// ---------- Reviews (C16, C44, C47) ----------
+
+// "Submit review" (C16): posts it, or saves the edit while the window is open. Only for an event
+// they marked Going whose review window is open; the page checks the window, this checks Going.
+export async function postReview(session: Session, eventId: string, input: ReviewInput, stars: number, now: Date): Promise<AttendeeWrite<MyEvent>> {
+  return write(session, (s) => {
+    const e = s.events.find((x) => x.id === eventId && x.status === "going");
+    if (!e) return null;
+    e.review = { ...e.review, stars, at: now.toISOString(), text: input.text, input };
+    e.draft = null;
+    return e;
+  });
+}
+
+// "Save for later" (C16): keeps what's filled in without posting it.
+export async function saveReviewDraft(session: Session, eventId: string, input: ReviewInput): Promise<AttendeeWrite<MyEvent>> {
+  return write(session, (s) => {
+    const e = s.events.find((x) => x.id === eventId && x.status === "going");
+    if (!e) return null;
+    e.draft = input;
+    return e;
+  });
+}
+
+// ---------- Forums (C12, C48, C51) ----------
+
+// How the attendee's own posts are signed (C48's Badges): Going shows if they share it.
+function me(s: AttendeeState, eventId: string): ForumAuthor {
+  const going = s.privacy.going !== "only-me" && s.events.some((e) => e.id === eventId && e.status === "going");
+  return { name: s.profile.name, role: "Attendee", verified: false, going };
+}
+
+// ▲ on a thread or reply: upvotes it, or takes the upvote back (▼).
+export async function voteForum(session: Session, threadId: string, replyId: string | null, up: boolean): Promise<AttendeeWrite<ForumThread>> {
+  return write(session, (s) => {
+    const t = s.threads.find((x) => x.id === threadId);
+    const target = replyId ? t?.replies.find((r) => r.id === replyId) : t;
+    if (!t || !target || target.voted === up) return t ?? null;
+    target.voted = up;
+    target.upvotes += up ? 1 : -1;
+    return t;
+  });
+}
+
+// "Reply" under a thread (C48).
+export async function addForumReply(session: Session, threadId: string, text: string, now: Date): Promise<AttendeeWrite<ForumThread>> {
+  return write(session, (s) => {
+    const t = s.threads.find((x) => x.id === threadId);
+    if (!t) return null;
+    t.replies.push({ id: `r-${Date.now().toString(36)}`, author: me(s, t.eventId), at: now.toISOString(), text, upvotes: 0, voted: false });
+    t.replyCount += 1;
+    return t;
+  });
+}
+
+// "Post" in New post (C51): a thread on one of the attendee's event boards.
+export async function addForumThread(session: Session, eventId: string, title: string, body: string, now: Date): Promise<AttendeeWrite<ForumThread>> {
+  return write(session, (s) => {
+    if (!s.boards.some((b) => b.eventId === eventId)) return null;
+    const t: ForumThread = { id: `th-${Date.now().toString(36)}`, eventId, title, body, author: me(s, eventId), at: now.toISOString(), upvotes: 0, voted: false, replies: [], replyCount: 0, reported: false };
+    s.threads.unshift(t);
+    return t;
+  });
+}
+
+export async function markThreadReported(session: Session, threadId: string) {
+  return write(session, (s) => {
+    const t = s.threads.find((x) => x.id === threadId);
+    if (!t) return null;
+    t.reported = true;
+    return t;
+  });
+}
+
+// ---------- Home feed (C05, C25, C26) ----------
+
+// "Going" or "Interested" on a feed card (C05), or pressing it again to take it back (null). An
+// event the attendee hadn't marked yet joins My events.
+export async function setFeedStatus(session: Session, eventId: string, status: "going" | "interested" | null): Promise<AttendeeWrite<MyEvent | null>> {
+  return write(session, (s) => {
+    const card = s.feed.find((f) => f.id === eventId);
+    const index = s.events.findIndex((e) => e.id === eventId);
+    if (!card && index === -1) return null;
+    if (status === null) return index === -1 ? null : s.events.splice(index, 1)[0];
+    if (index !== -1) {
+      s.events[index].status = status;
+      return s.events[index];
+    }
+    const added: MyEvent = {
+      id: eventId,
+      title: card!.title,
+      organiser: card!.organiser,
+      venue: card!.venue,
+      date: card!.date,
+      startTime: card!.startTime,
+      priceLkr: card!.priceLkr,
+      status,
+      change: null,
+      friendsGoing: card!.friendsGoing,
+      friendName: null,
+      knowBeforeYouGo: "",
+      review: null,
+      draft: null,
+      stalls: [],
+      visibility: s.privacy.going,
+    };
+    s.events.push(added);
+    return added;
+  });
+}
+
+// ♡ on a promo (C26): likes it, or takes the like back.
+export async function likePromo(session: Session, promoId: string): Promise<AttendeeWrite<Promo>> {
+  return write(session, (s) => {
+    const p = s.promos.find((x) => x.id === promoId);
+    if (!p) return null;
+    p.liked = !p.liked;
+    p.likes += p.liked ? 1 : -1;
+    return p;
+  });
+}
+
+// "Post" in a promo's comments (C25).
+export async function commentOnPromo(session: Session, promoId: string, text: string, now: Date): Promise<AttendeeWrite<Promo>> {
+  return write(session, (s) => {
+    const p = s.promos.find((x) => x.id === promoId);
+    if (!p) return null;
+    p.comments.push({ id: `c-${Date.now().toString(36)}`, author: s.profile.name, at: now.toISOString(), text, likes: 0, mine: true });
+    p.commentCount += 1;
+    return p;
+  });
+}
 
 // "Leave group chat" (C55): it leaves the list. They stay marked Going.
 export async function leaveGroup(session: Session, id: string): Promise<AttendeeWrite<Conversation>> {

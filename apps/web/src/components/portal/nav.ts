@@ -51,14 +51,17 @@ function general(role: PortalRole | null): NavGroup {
       SHARED.home,
       // attendees chat with friends, event groups and organisers (Figma C14)
       role === "attendee" ? { ...SHARED.messages, href: routes.attendeeArea.messages } : own(SHARED.messages, routes.messages, routes.vendorArea.messages),
-      own(SHARED.community, routes.community, routes.vendorArea.community),
+      // attendees call it Forums (Figma C12)
+      role === "attendee" ? { label: "Forums", href: routes.attendeeArea.community } : own(SHARED.community, routes.community, routes.vendorArea.community),
       SHARED.notifications,
       ...(providers
         ? [{ ...SHARED.reviewsAndRank, href: routes.vendorArea.reviews }]
         : [
             organiser ? { ...SHARED.leaderboards, href: routes.leaderboards } : SHARED.leaderboards,
             // everyone else writes or gets reviews; admins only moderate them, from their own tools
-            ...(role === "admin" ? [] : [organiser ? { ...SHARED.reviews, href: routes.reviews } : SHARED.reviews]),
+            ...(role === "admin"
+              ? []
+              : [organiser ? { ...SHARED.reviews, href: routes.reviews } : role === "attendee" ? { ...SHARED.reviews, href: routes.attendeeArea.reviews } : SHARED.reviews]),
           ]),
       // attendees have their own profile and settings (Figma C10, C11); other roles as before
       role === "attendee" ? { ...SHARED.profile, href: routes.attendeeArea.profile } : own(SHARED.profile, routes.myProfile, routes.vendorArea.profile),
@@ -198,6 +201,9 @@ export function searchHint(role: PortalRole | null): string {
       return "Search events, organisers, job posts…";
     case "admin":
       return "Search people and events…";
+    // Figma C05's wording
+    case "attendee":
+      return "Search events, organisers…";
     default:
       return "Search events and organisers…";
   }

@@ -23,7 +23,7 @@ const TEXT = {
 
 type ReportDialogProps = {
   // what My reports (C69) will call it, and who or which chat it's about
-  subject: { what: string; personId?: string; conversationId?: string };
+  subject: { what: string; personId?: string; conversationId?: string; threadId?: string };
   // the page with this dialog open, and the same page closed
   here: string;
   closeHref: string;

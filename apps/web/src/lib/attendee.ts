@@ -1,7 +1,7 @@
 // Small helpers the attendee pages share: which list an event belongs on, and when its review
 // window is. Plain functions, safe for server and client code. Dates and prices reuse
 // lib/provider.ts's helpers, so every role writes them the same way.
-import type { Audience, MyEvent, Privacy } from "@/lib/data/attendee-types";
+import type { Audience, EventScores, FeedEvent, MyEvent, Privacy, StallScores } from "@/lib/data/attendee-types";
 import { daysUntil, day } from "@/lib/provider";
 
 // Reviews open when an event ends and close this many days later (C43's Reviews panel).
@@ -46,6 +46,80 @@ export const REPORT_REASONS = ["Spam or a scam", "Harassment or hate", "Fake eve
 
 // "Mute for 8 hours" (C55).
 export const MUTE_HOURS = 8;
+
+// ---------- Reviews (C16, C44, C47) ----------
+
+// C16's scores, in Figma's order. Facilities is the optional one.
+export const EVENT_PARTS: readonly { key: keyof EventScores; label: string; optional?: boolean }[] = [
+  { key: "organisation", label: "Organisation" },
+  { key: "value", label: "Value for money" },
+  { key: "overall", label: "Overall experience" },
+  { key: "facilities", label: "Facilities: toilets, queues, food", optional: true },
+];
+export const STALL_PARTS: readonly { key: keyof StallScores; label: string }[] = [
+  { key: "quality", label: "Quality" },
+  { key: "value", label: "Value for money" },
+  { key: "service", label: "Service" },
+];
+
+// The stars a review shows: the average of the event's scores, leaving out an unrated facilities
+// score, to one decimal (C44's "★ 4.3").
+export function reviewStars(scores: EventScores): number {
+  const given = [scores.organisation, scores.value, scores.overall, scores.facilities].filter((n) => n > 0);
+  return Math.round((given.reduce((a, b) => a + b, 0) / given.length) * 10) / 10;
+}
+
+// The last day a review can be written or edited (C16's "closes … on Fri 18 Dec").
+export const reviewClosesOn = (e: MyEvent) => new Date(Date.parse(`${eventDay(e)}T12:00:00+05:30`) + REVIEW_DAYS * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
+
+// ---------- Home feed (C05, C23) ----------
+
+// C23's choices, in Figma's order. "Pick dates" needs a date picker, so it isn't offered yet.
+export const FEED_DATES = { any: "Any time", today: "Today", weekend: "This weekend", week: "Next 7 days", month: "This month" } as const;
+export const FEED_DISTRICTS = ["Colombo", "Gampaha", "Kalutara", "Kandy", "Galle"] as const;
+export const FEED_PRICES = { free: "Free", under2000: "Under LKR 2,000", mid: "LKR 2,000 – 5,000", over5000: "Over LKR 5,000" } as const;
+export const FEED_CATEGORIES = ["Music", "Food", "Comedy", "Tech", "Sports", "Theatre", "Culture", "Family"] as const;
+
+export type FeedFilters = { date: keyof typeof FEED_DATES; district: string | null; price: keyof typeof FEED_PRICES | null; categories: string[] };
+
+// Reads C23's filters from the address (?date=&district=&price=&category=…), ignoring anything else.
+export function readFeedFilters(q: Record<string, string | string[] | undefined>): FeedFilters {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const many = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
+  const date = one(q.date);
+  const price = one(q.price);
+  const district = one(q.district);
+  return {
+    date: date && date in FEED_DATES ? (date as FeedFilters["date"]) : "any",
+    district: district && (FEED_DISTRICTS as readonly string[]).includes(district) ? district : null,
+    price: price && price in FEED_PRICES ? (price as FeedFilters["price"]) : null,
+    categories: many(q.category).filter((c) => (FEED_CATEGORIES as readonly string[]).includes(c)),
+  };
+}
+
+// Whether a feed event passes C23's filters.
+export function feedMatches(e: FeedEvent, f: FeedFilters, now: Date): boolean {
+  const days = daysUntil(e.date, now);
+  if (days < 0) return false;
+  // Saturday or Sunday of this week (today counts if it's one)
+  const weekday = new Date(`${e.date}T12:00:00+05:30`).getUTCDay();
+  const dateOk =
+    f.date === "any" ||
+    (f.date === "today" && days === 0) ||
+    (f.date === "weekend" && days <= 6 && (weekday === 0 || weekday === 6)) ||
+    (f.date === "week" && days <= 7) ||
+    (f.date === "month" && e.date.slice(0, 7) === now.toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" }).slice(0, 7));
+  const priceOk =
+    !f.price ||
+    (f.price === "free" && e.priceLkr === 0) ||
+    (f.price === "under2000" && e.priceLkr < 2_000) ||
+    (f.price === "mid" && e.priceLkr >= 2_000 && e.priceLkr <= 5_000) ||
+    (f.price === "over5000" && e.priceLkr > 5_000);
+  return dateOk && priceOk && (!f.district || e.district === f.district) && (f.categories.length === 0 || f.categories.includes(e.category));
+}
+
+// "1.2k", "410" (C26's likes)
+export const compactCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
 
 // "Sat 13 Dec", with the year when it isn't this year: "Sat 13 Dec 2025" (C43)
 export function dayWithYear(date: string, now: Date): string {

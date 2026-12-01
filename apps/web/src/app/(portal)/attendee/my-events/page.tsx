@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Chip, { type ChipTone } from "@/components/portal/Chip";
 import Columns from "@/components/portal/Columns";
 import MaybeLink from "@/components/portal/MaybeLink";
@@ -108,10 +109,12 @@ export default async function MyEventsPage({ searchParams }: Props) {
     tab === "past" ? (
       <Panel title={TEXT.reviews}>
         <p className={styles.foot}>{TEXT.reviewsText}</p>
-        <MaybeLink className={ui.wideButton}>{TEXT.myReviews}</MaybeLink>
+        <Link href={routes.attendeeArea.reviews} className={ui.wideButton}>
+          {TEXT.myReviews}
+        </Link>
       </Panel>
     ) : (
-      <TonightPanel event={tonight} />
+      <TonightPanel event={tonight} chatId={tonight ? state.conversations.find((c) => c.kind === "group" && c.withId === tonight.id)?.id : undefined} />
     );
 
   return (
@@ -248,7 +251,7 @@ function PastRow({ event: e, now }: { event: MyEvent; now: Date }) {
   let review: React.ReactNode;
   let button: React.ReactNode = null;
   // an event from an earlier year shows just its stars, without "review closed" or a button (C43's
-  // Colombo Music Fest 2025); the row itself will open the review once C47 exists
+  // Colombo Music Fest 2025)
   const earlierYear = dayWithYear(e.date, now) !== day(e.date);
   if (e.review) {
     review = (
@@ -259,10 +262,19 @@ function PastRow({ event: e, now }: { event: MyEvent; now: Date }) {
         {reviewing.open || earlierYear ? null : ` · ${TEXT.reviewClosedLower}`}
       </>
     );
-    if (!earlierYear) button = <MaybeLink className={ui.rowButton}>{TEXT.seeReview}</MaybeLink>;
+    if (!earlierYear)
+      button = (
+        <Link href={routes.attendeeArea.reviews} className={ui.rowButton}>
+          {TEXT.seeReview}
+        </Link>
+      );
   } else if (reviewing.open) {
     review = <strong>{TEXT.reviewOpen(reviewing.daysLeft)}</strong>;
-    button = <MaybeLink className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>{TEXT.reviewThis}</MaybeLink>;
+    button = (
+      <Link href={routes.attendeeArea.writeReview(e.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+        {TEXT.reviewThis}
+      </Link>
+    );
   } else {
     review = TEXT.reviewClosed;
   }
@@ -280,8 +292,9 @@ function PastRow({ event: e, now }: { event: MyEvent; now: Date }) {
   );
 }
 
-// Tonight's event with its live status, quick links and the organiser's note (C09, C42).
-function TonightPanel({ event: e }: { event: MyEvent | undefined }) {
+// Tonight's event with its live status, quick links and the organiser's note (C09, C42). chatId is
+// the event's group chat (C14), when the attendee is in it.
+function TonightPanel({ event: e, chatId }: { event: MyEvent | undefined; chatId?: string }) {
   if (!e) return <Panel title={TEXT.tonight} empty={TEXT.nothingTonight} />;
   const late = e.change?.kind === "late" ? e.change.newTime : null;
   const status = late ? TEXT.chip.late(clock(late)) : e.startTime ? TEXT.startsAt(clock(e.startTime)) : TEXT.chip.onTime;
@@ -296,7 +309,9 @@ function TonightPanel({ event: e }: { event: MyEvent | undefined }) {
       </div>
       <div className={attendee.threeButtons}>
         <MaybeLink className={ui.wideButton}>{TEXT.button.map}</MaybeLink>
-        <MaybeLink className={ui.wideButton}>{TEXT.button.groupChat}</MaybeLink>
+        <MaybeLink href={chatId ? `${routes.attendeeArea.messages}?c=${encodeURIComponent(chatId)}` : undefined} className={ui.wideButton}>
+          {TEXT.button.groupChat}
+        </MaybeLink>
         <MaybeLink className={ui.wideButton}>{TEXT.button.qa}</MaybeLink>
       </div>
       {e.knowBeforeYouGo && (

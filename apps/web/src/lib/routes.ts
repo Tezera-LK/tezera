@@ -168,6 +168,13 @@ export const routes = {
     // chats with friends, event group chats and organisers (C14, C52, C53); ?c= opens one, ?to=
     // starts one with a friend, ?dialog=invite is C54 and ?dialog=menu is C55
     messages: "/attendee/messages",
+    // reviews written and waiting (C47; ?tab=waiting), writing one (C16) and the thank-you (C44)
+    reviews: "/attendee/reviews",
+    writeReview: (eventId: string) => `/attendee/reviews/write/${segment(eventId)}`,
+    reviewPosted: (eventId: string) => `/attendee/reviews/write/${segment(eventId)}/done`,
+    // Forums: event boards (C12; ?dialog=new is C51) and one thread (C48)
+    community: "/attendee/community",
+    thread: (threadId: string) => `/attendee/community/threads/${segment(threadId)}`,
   },
 
   // public teasers: anyone, even without logging in

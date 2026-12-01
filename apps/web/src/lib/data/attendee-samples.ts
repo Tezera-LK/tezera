@@ -1,5 +1,16 @@
 import "server-only";
-import type { AttendeeNotification, AttendeeState, ChatMessage, MyEvent, Person } from "@/lib/data/attendee-types";
+import type {
+  AttendeeNotification,
+  AttendeeState,
+  ChatMessage,
+  FeedEvent,
+  ForumAuthor,
+  ForumReply,
+  MyEvent,
+  Person,
+  Promo,
+  PromoComment,
+} from "@/lib/data/attendee-types";
 import { day } from "@/lib/provider";
 import { routes } from "@/lib/routes";
 
@@ -11,7 +22,7 @@ import { routes } from "@/lib/routes";
 // must stay "tonight" or "recently ended" to look right follow the clock instead.
 
 // Bump when the samples change shape, so a running next dev drops the old copy (attendee-store.ts).
-export const SAMPLE_VERSION = 4;
+export const SAMPLE_VERSION = 5;
 
 // "YYYY-MM-DD", some days after today in Sri Lanka (negative = before)
 function dayAfter(now: Date, days: number): string {
@@ -148,7 +159,7 @@ function sampleNotifications(now: Date): AttendeeNotification[] {
       detail: `The review window is open until ${day(dayAfter(now, 6))}`,
       kind: "Reminder",
       at: daysAgo(now, 5),
-      action: { label: "Review" },
+      action: { label: "Review", href: routes.attendeeArea.writeReview("ev-laugh-out-loud") },
     }),
   ];
 }
@@ -208,6 +219,157 @@ function samplePeople(now: Date): Person[] {
       reason: "Going to Kandy Food Carnival",
     },
     { ...person, id: "att-ishara", name: "Ishara Gunawardena", handle: "ishara.g", relation: "suggested", mutualFriends: 5 },
+  ];
+}
+
+// C12's and C48's event boards: one for each event the attendee is going to that has posts.
+function sampleForums(now: Date): Pick<AttendeeState, "boards" | "threads" | "questions"> {
+  const who = (name: string, role: ForumAuthor["role"] = "Attendee", going = false, verified = false): ForumAuthor => ({ name, role, verified, going });
+  const reply = (id: string, author: ForumAuthor, text: string, upvotes: number, at: string): ForumReply => ({ id, author, text, upvotes, at, voted: false });
+  return {
+    boards: [
+      { eventId: "ev-colombo-music-fest", title: "Colombo Music Fest", date: dayAfter(now, 0), going: 1_284 },
+      { eventId: "ev-galle-literary", title: "Galle Literary Festival", date: "2027-01-23", going: 342 },
+    ],
+    threads: [
+      {
+        id: "th-meet-gate-2",
+        eventId: "ev-colombo-music-fest",
+        title: "Who’s going? Meet at Gate 2 at 5:30",
+        body: "First time going solo. Anyone want to meet up before the first act? I’ll be by the PickMe drop-off.",
+        author: who("Sanduni Fernando", "Attendee", true),
+        at: daysAgo(now, 1),
+        upvotes: 52,
+        voted: false,
+        replyCount: 34,
+        reported: false,
+        replies: [
+          reply("r1", who("Ravindu Jayasuriya", "Attendee", true), "I’m in! Red cap, can’t miss me.", 14, daysAgo(now, 0, 20)),
+          reply("r2", who("Agastra Events", "Organiser", false, true), "Gates now open at 5:30 PM since we’re running late. See you there!", 22, minutesAgo(now, 30)),
+          reply("r3", who("Ayesha Rahman"), "Coming from Fort by train, will be there by 5:45.", 6, minutesAgo(now, 15)),
+        ],
+      },
+      {
+        id: "th-carpool-nugegoda",
+        eventId: "ev-colombo-music-fest",
+        title: "Carpool from Nugegoda, 2 seats left",
+        body: "Leaving Nugegoda at 4:30. Two seats free, happy to split fuel.",
+        author: who("Ravindu Jayasuriya", "Attendee", true),
+        at: daysAgo(now, 2),
+        upvotes: 17,
+        voted: false,
+        replyCount: 8,
+        reported: false,
+        replies: [reply("r1", who("Malith Jayawardena"), "One seat for me please!", 3, daysAgo(now, 1, 5))],
+      },
+      {
+        id: "th-stalls-worth-it",
+        eventId: "ev-colombo-music-fest",
+        title: "Which stalls are worth it?",
+        body: "We’re at C-04 with kottu and lamprais. What else is everyone looking forward to?",
+        author: who("Spice Route Catering", "Vendor"),
+        at: daysAgo(now, 3),
+        upvotes: 30,
+        voted: false,
+        replyCount: 21,
+        reported: false,
+        replies: [reply("r1", who("Nethmi Silva"), "The cold brew place from last year, if they’re back.", 7, daysAgo(now, 2))],
+      },
+      {
+        id: "th-glf-talks",
+        eventId: "ev-galle-literary",
+        title: "Which talks are you going to?",
+        body: "Making a list for Saturday. The poetry session at the Fort looks great.",
+        author: who("Ayesha Rahman", "Attendee", true),
+        at: daysAgo(now, 5),
+        upvotes: 9,
+        voted: false,
+        replyCount: 3,
+        reported: false,
+        replies: [],
+      },
+    ],
+    questions: [{ id: "q1", eventTitle: "Colombo Music Fest", text: "What time do gates open?", answered: false }],
+  };
+}
+
+// C05's cards. Their ids match My events, so Going and Interested show on the cards.
+function sampleFeed(now: Date): FeedEvent[] {
+  const card = (e: Omit<FeedEvent, "verified" | "startTime"> & Partial<FeedEvent>): FeedEvent => ({ verified: true, startTime: null, ...e });
+  return [
+    card({ id: "ev-colombo-music-fest", title: "Colombo Music Fest", label: "Music · concert", category: "Music", organiser: "Agastra Events", venue: "Viharamahadevi Park", district: "Colombo", date: dayAfter(now, 0), startTime: "18:00", priceLkr: 3_500, friendsGoing: 4, shortLink: "tzra.lk/cmf26" }),
+    card({ id: "ev-kandy-food-carnival", title: "Kandy Food Carnival", label: "Food", category: "Food", organiser: "Hill Events", venue: "Kandy City Centre", district: "Kandy", date: "2026-12-20", startTime: "10:00", priceLkr: 0, friendsGoing: 2, shortLink: "tzra.lk/kfc26" }),
+    card({ id: "ev-tech-expo-2027", title: "Tech Expo 2027", label: "Tech", category: "Tech", organiser: "TechLK", venue: "BMICH, Colombo", district: "Colombo", date: "2027-01-15", priceLkr: 1_000, friendsGoing: 1, shortLink: "tzra.lk/tx27" }),
+    card({ id: "ev-jazz-green", title: "Jazz on the Green", label: "Music", category: "Music", organiser: "Agastra Events", venue: "Race Course Grounds", district: "Colombo", date: "2026-12-13", startTime: "16:00", priceLkr: 0, friendsGoing: 1, shortLink: "tzra.lk/jotg" }),
+    card({ id: "ev-galle-literary", title: "Galle Literary Festival", label: "Culture", category: "Culture", organiser: "GLF", venue: "Galle Fort", district: "Galle", date: "2027-01-23", priceLkr: 1_500, friendsGoing: 3, shortLink: "tzra.lk/glf27" }),
+    card({ id: "ev-art-market", title: "Art Market Colombo", label: "Art", category: "Culture", organiser: "Colombo Art Collective", venue: "Park Street Mews", district: "Colombo", date: "2027-01-09", priceLkr: 0, friendsGoing: 2, shortLink: "tzra.lk/amc" }),
+    card({ id: "ev-sunset-run", title: "Sunset Run 5K", label: "Sports", category: "Sports", organiser: "Run Colombo", venue: "Galle Face", district: "Colombo", date: "2027-01-17", priceLkr: 2_000, friendsGoing: 0, shortLink: "tzra.lk/run5k" }),
+    card({ id: "ev-tempest", title: "The Tempest", label: "Theatre", category: "Theatre", organiser: "Stage Lanka", venue: "Lionel Wendt", district: "Colombo", date: "2026-12-27", startTime: "19:30", priceLkr: 2_500, friendsGoing: 0, verified: false, shortLink: "tzra.lk/tempest" }),
+  ];
+}
+
+// C26's video, C77's photos and one more, newest first.
+function samplePromos(now: Date): Promo[] {
+  const comment = (id: string, author: string, text: string, likes: number, at: string): PromoComment => ({ id, author, text, likes, at, mine: false });
+  return [
+    {
+      id: "pr-lineup",
+      kind: "video",
+      duration: "0:24",
+      photos: 0,
+      organiser: "Agastra Events",
+      verified: true,
+      following: true,
+      at: minutesAgo(now, 120),
+      name: "Line-up reveal",
+      text: "Line-up reveal! Who are you most excited to see? Full line-up on the event page.",
+      eventId: "ev-colombo-music-fest",
+      eventLine: "Tonight · Running late · 6:45 PM",
+      likes: 1_200,
+      liked: false,
+      commentCount: 86,
+      comments: [
+        comment("c1", "Ravindu Jayasuriya", "Can’t wait! Is there parking near Gate 2?", 12, minutesAgo(now, 100)),
+        comment("c2", "Ayesha Rahman", "Coming with the whole office", 4, minutesAgo(now, 80)),
+        comment("c3", "Kasun Wijesinghe", "Will there be vegan food stalls?", 0, minutesAgo(now, 60)),
+      ],
+    },
+    {
+      id: "pr-jazz-photos",
+      kind: "photos",
+      duration: "",
+      photos: 5,
+      organiser: "Agastra Events",
+      verified: true,
+      following: true,
+      at: daysAgo(now, 4),
+      name: "Last year on the lawn",
+      text: "Last year on the lawn. Jazz on the Green is back this Sunday, free entry. Swipe for more.",
+      eventId: "ev-jazz-green",
+      eventLine: `${day("2026-12-13")} · 4:00 PM · Free`,
+      likes: 410,
+      liked: false,
+      commentCount: 22,
+      comments: [comment("c1", "Sanduni Fernando", "Best Sunday of last December.", 3, daysAgo(now, 3))],
+    },
+    {
+      id: "pr-kandy-food",
+      kind: "video",
+      duration: "0:15",
+      photos: 0,
+      organiser: "Hill Events",
+      verified: true,
+      following: true,
+      at: daysAgo(now, 5),
+      name: "Fifty stalls",
+      text: "Fifty stalls, one weekend. Here’s a taste of what’s coming to Kandy.",
+      eventId: "ev-kandy-food-carnival",
+      eventLine: `${day("2026-12-20")} · 10:00 AM · Free`,
+      likes: 230,
+      liked: false,
+      commentCount: 9,
+      comments: [],
+    },
   ];
 }
 
@@ -288,6 +450,8 @@ const base = {
   friendName: null,
   knowBeforeYouGo: "",
   review: null,
+  draft: null,
+  stalls: [],
   visibility: "friends",
 } satisfies Omit<MyEvent, "id" | "title" | "organiser" | "venue" | "date">;
 
@@ -387,7 +551,15 @@ export function sampleAttendeeState(now: Date): AttendeeState {
 
       // ---------- Going, already happened (C43, C73) ----------
       // ended 8 days ago, so its review has 6 of its 14 days left
-      { ...base, id: "ev-laugh-out-loud", title: "Laugh Out Loud Comedy", organiser: "Punchline LK", venue: "Lionel Wendt", date: dayAfter(now, -8) },
+      {
+        ...base,
+        id: "ev-laugh-out-loud",
+        title: "Laugh Out Loud Comedy",
+        organiser: "Punchline LK",
+        venue: "Lionel Wendt",
+        date: dayAfter(now, -8),
+        stalls: [{ id: "st-wendt-cafe", name: "Wendt Café", detail: "Food and drink · in the foyer" }],
+      },
       {
         ...base,
         id: "ev-tech-talks",
@@ -396,7 +568,12 @@ export function sampleAttendeeState(now: Date): AttendeeState {
         venue: "BMICH",
         // ended 16 days ago: just past the 14-day window, so its review is closed
         date: dayAfter(now, -16),
-        review: { stars: 4, at: `${dayAfter(now, -14)}T20:10:00+05:30` },
+        review: {
+          stars: 4,
+          at: `${dayAfter(now, -14)}T20:10:00+05:30`,
+          text: "Good speakers. The hall got very warm.",
+          reply: { from: "TechLK", text: "Thanks! We’ve booked a bigger hall for next time." },
+        },
       },
       { ...base, id: "ev-rooftop-1", title: "Rooftop Sessions Vol. 1", organiser: "Agastra Events", venue: "Cinnamon Life rooftop", date: "2026-10-24" },
       {
@@ -406,7 +583,7 @@ export function sampleAttendeeState(now: Date): AttendeeState {
         organiser: "Agastra Events",
         venue: "Viharamahadevi Park",
         date: "2025-12-13",
-        review: { stars: 5, at: "2025-12-15T09:30:00+05:30" },
+        review: { stars: 5, at: "2025-12-15T09:30:00+05:30", text: "Best night of the year. The map made finding food easy." },
       },
     ],
 
@@ -461,5 +638,10 @@ export function sampleAttendeeState(now: Date): AttendeeState {
     notifications: sampleNotifications(now),
     people: samplePeople(now),
     conversations: sampleConversations(now),
+
+    // ---------- Forums and the home feed (C05, C12, C26, C48, C77) ----------
+    ...sampleForums(now),
+    feed: sampleFeed(now),
+    promos: samplePromos(now),
   };
 }

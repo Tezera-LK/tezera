@@ -173,6 +173,7 @@
   background: var(--page);
   color: var(--t);
   font: 700 12px/1 var(--font-instrument), var(--font);
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -199,6 +200,340 @@
 /* inside a pink panel the pills are white (C13's Share my Going status) */
 .onPanel .choicePill:not(.choicePillOn) {
   background: var(--card);
+}
+
+/* ---------- Reviews (C16, C44, C47) ---------- */
+
+/* one score on C16: a pale card with the name, "4 / 5" and the bar */
+.score {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--page);
+}
+
+.scoreValue {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* the browser fills the bar up to the thumb in the role colour */
+.slider {
+  width: 100%;
+  margin: 4px 0 0;
+  accent-color: var(--p);
+  cursor: pointer;
+}
+
+/* C16's numbered sections ("The organiser and event", "Stall vendors you visited"): white cards */
+.reviewCard {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.reviewCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* the pink "Review window closes in 6 days" strip (C16) */
+.windowNote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--p) 18%, var(--page));
+}
+
+/* C47's green "Your review of … is up" */
+.goodNote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #d4ebda;
+}
+
+.goodNote > [aria-hidden] {
+  background: #2b6b38;
+}
+
+/* the green round tick in Review rules (C16) and the big one on C44 */
+.tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d4ebda;
+  color: #2b6b38;
+  font-weight: 700;
+}
+
+.bigTick {
+  width: 72px;
+  height: 72px;
+  font-size: 32px;
+}
+
+/* C44: the tick, thanks and two buttons in the middle of a white card */
+.done {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 24px;
+  border-radius: 20px;
+  background: var(--card);
+  text-align: center;
+}
+
+/* Save for later and Submit review side by side (C16), and C44's two buttons */
+.pairButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* ---------- Forums (C12, C48) ---------- */
+
+/* after launch: Figma draws community parts faded */
+.faded {
+  opacity: 0.45;
+}
+
+/* a thread: votes on the left, then the title, then Reply */
+.threadRow {
+  align-items: flex-start;
+}
+
+/* the "?" beside a question in Event Q&A (C12) */
+.questionMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--p) 18%, var(--page));
+  color: var(--p);
+  font-weight: 700;
+}
+
+/* "Sanduni Fernando · Attendee · Going · Tue" with its Going chip (C48) */
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Home feed (C05, C23–C26, C77, C81) ---------- */
+
+/* the filter chips under "Your interests" are white on the page (C05) */
+.whitePill:not(.choicePillOn) {
+  background: var(--card);
+}
+
+/* two event cards a row (C05) */
+.feedGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feedCard {
+  display: grid;
+  gap: 6px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--p) 16%, var(--page));
+}
+
+.feedCard p {
+  margin: 0;
+}
+
+/* the picture: a pale placeholder with the event's kind on it */
+.feedPicture {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.pictureChip {
+  background: var(--card);
+  color: var(--t);
+}
+
+.feedPicture .pictureChip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+.feedTitle {
+  margin: 4px 0 0;
+  font: 700 17px/1.22 var(--title-font);
+}
+
+/* Going, Interested and Share: the first two share the room */
+.cardButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cardButtons form {
+  display: grid;
+}
+
+.fill {
+  justify-content: center;
+  width: 100%;
+}
+
+/* Share's four ways to send (C24) */
+.shareButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* ---- the Promos view (C26, C77) ---- */
+
+.promoTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.promoTop > :last-child {
+  margin-left: auto;
+}
+
+/* the promo, its buttons, and a note about the event */
+.promoLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) auto minmax(0, 200px);
+  justify-content: center;
+  align-items: end;
+  gap: 16px;
+}
+
+.promoStage {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 560px;
+  padding: 12px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--t) 8%, var(--page));
+}
+
+.promoLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.playButton {
+  place-self: center;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #d4ebda;
+  color: #2b6b38;
+  font-size: 28px;
+}
+
+.photoArrows {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.promoInfo {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--card);
+}
+
+/* ▲ ▼ ♡ … ↗ ⚑: round white buttons with a count or word under each */
+.promoActions {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.promoAction {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.roundButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--t);
+  font: 700 16px/1 var(--font-instrument), var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.roundButtonOn {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+.promoNote {
+  display: grid;
+  gap: 6px;
+  align-self: center;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--p) 18%, var(--page));
+}
+
+/* the top of the next promo, under this one */
+.promoPeek {
+  justify-self: center;
+  box-sizing: border-box;
+  width: min(420px, 100%);
+  padding: 12px;
+  border-radius: 24px 24px 0 0;
+  background: color-mix(in srgb, var(--t) 8%, var(--page));
+  text-decoration: none;
+}
+
+.commentForm {
+  margin-top: 4px;
 }
 
 /* ---------- Settings dialogs (C66) ---------- */
@@ -246,6 +581,26 @@
   /* on a phone the profile's two buttons sit side by side under the name */
   .profileTop .stackButtons {
     flex-direction: row;
+  }
+
+  /* one card a row, and C16's / C44's buttons one under the other */
+  .feedGrid,
+  .pairButtons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* the promo full width, its buttons in a row under it, and the note after them */
+  .promoLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .promoActions {
+    grid-auto-flow: column;
+    justify-content: space-between;
+  }
+
+  .promoStage {
+    min-height: 420px;
   }
 
   /* on a phone the buttons go under the event's text instead of squeezing it */
