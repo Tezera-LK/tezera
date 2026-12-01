@@ -84,6 +84,10 @@ function toPublicEvent(json: unknown): PublicEvent | null {
   };
   if (!row?.id || !row.title || !row.startsAt) return null;
   if (!row.status || !PUBLIC_STATUSES.includes(row.status)) return null;
+  // every public event links to its organiser; without an id that link would be /organisers/
+  // (a 404), and /events would put all such events under one nameless organiser
+  const organiserId = row.organiser?.id ?? row.organiserId;
+  if (!organiserId) return null;
   return {
     id: row.id,
     title: row.title,
@@ -94,7 +98,7 @@ function toPublicEvent(json: unknown): PublicEvent | null {
     district: row.district ?? "",
     status: row.status,
     organiser: {
-      id: row.organiser?.id ?? row.organiserId ?? "",
+      id: organiserId,
       name: row.organiser?.name ?? row.organiserName ?? "",
       // only shown when the API says so; never assumed
       verified: row.organiser?.verified === true,

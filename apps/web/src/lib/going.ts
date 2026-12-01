@@ -10,8 +10,11 @@
 // STAND-IN until then: kept in this browser's localStorage, per user, so the button can be built
 // and tried, and it survives a reload. Nothing leaves the browser.
 import { apiFetch } from "@/lib/api";
+import { previewMode } from "@/lib/preview";
 
-const useApi = process.env.EVENTS_API === "1";
+// Preview mode has no real login: everyone there is the dev user, with no access token, so the API
+// would answer 401. Preview mode always uses the stand-in, even with EVENTS_API=1.
+const useApi = process.env.EVENTS_API === "1" && !previewMode;
 
 const path = (eventId: string) => `/events/${encodeURIComponent(eventId)}/going`;
 

@@ -90,6 +90,16 @@ export function insertStoredEvent(draft: EventDraft, publish: boolean, ownerId: 
   return structuredClone(event);
 }
 
+// Keeps a copy of an event that was saved somewhere else (the API), so the organiser's pages,
+// which still read this store, can show it. Replaces any event with the same id.
+export function keepStoredEvent(event: ManagedEvent): ManagedEvent {
+  const list = events();
+  const index = list.findIndex((e) => e.id === event.id);
+  if (index !== -1) list.splice(index, 1);
+  list.unshift(structuredClone(event));
+  return structuredClone(event);
+}
+
 // Changes some fields of one event and returns the result; null if there's no such event.
 // startsAt and endsAt follow date and times whenever those change.
 export function updateStoredEvent(id: string, patch: Partial<ManagedEvent>): ManagedEvent | null {

@@ -226,6 +226,10 @@ export default function VerifyForm({ role, destination, via, mode }: VerifyFormP
               <button type="button" className={formStyles.linkButton} onClick={handleResend}>
                 {TEXT.resend}
               </button>
+              {/* still there after the timer ends, for someone who typed the wrong number or email */}
+              <Link href={`/${role}/${mode === "login" ? "login" : "signup"}`}>
+                {isPhone ? TEXT.changeNumber : TEXT.changeEmail}
+              </Link>
             </>
           )}
         </p>

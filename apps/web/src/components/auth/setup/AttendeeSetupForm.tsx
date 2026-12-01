@@ -41,6 +41,9 @@ function joinWithAnd(items: string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
+// Continue on step 1 stays off until this many interests are picked (C04's subtitle).
+const MIN_INTERESTS = 3;
+
 // Wording from Figma C04, C18 and C19.
 const TEXT = {
   steps: ["Interests", "District", "Organisers"], // three bars, no names shown
@@ -215,7 +218,8 @@ export default function AttendeeSetupForm() {
             </Button>
           )}
           {step < 2 ? (
-            <Button onClick={() => setStep(step + 1)} disabled={busy}>
+            // step 1 asks for at least 3 interests; "Skip for now" is still there for anyone who doesn't want to pick
+            <Button onClick={() => setStep(step + 1)} disabled={busy || (step === 0 && interests.length < MIN_INTERESTS)}>
               {TEXT.next}
             </Button>
           ) : (

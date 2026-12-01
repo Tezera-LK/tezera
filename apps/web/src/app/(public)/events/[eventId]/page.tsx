@@ -73,13 +73,26 @@ const TEXT = {
   stallsEmpty: "Stalls show up here once the organiser places them.",
   similar: "Similar events",
   similarEmpty: "No other upcoming events right now.",
+  failed: "This event couldn't load. Please try again in a minute.",
 } as const;
 
 // Title and description for search results and WhatsApp or Instagram link previews.
 // The preview image belongs to US-C15-T4.
 export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
-  const event = await getPublicEvent((await params).eventId);
-  return event ? { title: event.title, description: event.summary } : {};
+  const event = await loadEvent((await params).eventId);
+  return event && event !== "failed" ? { title: event.title, description: event.summary } : {};
+}
+
+// The event, null when there's no such event, or "failed" when the API is down or answers with an
+// error. As on /events, a failed read shows a message instead of the error page; the page is built
+// again within a minute (revalidate) and picks the event up then.
+async function loadEvent(eventId: string): Promise<PublicEvent | null | "failed"> {
+  try {
+    return await getPublicEvent(eventId);
+  } catch (error) {
+    console.error(error);
+    return "failed";
+  }
 }
 
 // One event's public page (SP-14), drawn from the attendee high-fid: C75 for an event that's on,
@@ -93,8 +106,22 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
 // C38 ("You're going to …", the dialog that opens after Going) isn't built: its choices (who sees it,
 // the group chat, reminders) have nothing to save to yet.
 export default async function EventPage({ params }: EventPageProps) {
-  const event = await getPublicEvent((await params).eventId);
+  const event = await loadEvent((await params).eventId);
   if (!event) notFound();
+  if (event === "failed") {
+    return (
+      <div className={`${shell.columns} ${styles.page}`}>
+        <div className={styles.main}>
+          <Link href={routes.events} className={styles.back} aria-label={TEXT.backLabel}>
+            {TEXT.back}
+          </Link>
+          <p className={styles.hint} role="alert">
+            {TEXT.failed}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const tag = EVENT_STATUS_TAG[event.status];
   const postponed = event.status === "postponed";
