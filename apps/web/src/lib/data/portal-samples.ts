@@ -61,7 +61,7 @@ export const sampleAccounts: Record<PortalRole, Account> = {
   vendor: { name: "Spice Route", email: "spiceroute@example.com", role: "vendor" },
   freelancer: { name: "Nethmi Perera", email: "nethmi@example.com", role: "freelancer" },
   attendee: { name: "Sanduni Fernando", email: "sanduni@example.com", role: "attendee" },
-  admin: { name: "Tezera admin", email: "admin@example.com", role: "admin" },
+  admin: { name: "Nimali Perera", email: "nimali@example.com", role: "admin" },
 };
 
 // ---------- The organiser's events (O05, O07, O08, O52) ----------

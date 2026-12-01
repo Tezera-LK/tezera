@@ -115,6 +115,32 @@
   --tile-pale: #e9e7e2;         /* vendor background */
 }
 
+/* ── ADMIN: Graphite, from the admin wireframe (tezera-admin-flow2) ──
+   Only the admin log in uses it (app/(auth)/admin). Light only, like the admin panel. */
+.admin {
+  --auth-bg: #e4e7eb;
+  --auth-text: #1c2128;
+  --auth-muted: #5a6470;
+  --auth-surface: #ffffff;
+  --auth-line: #c3cad2;
+  --auth-primary: #2b323b;
+  --auth-on-primary: #ffffff;
+  --auth-selected: #d5dbe2;
+  --auth-link: #2b323b;
+  --auth-accent: #d5dbe2;
+  --auth-error: #b3261e;
+  --auth-panel: #2b323b;
+  --auth-panel-text: #ffffff;
+  --auth-logo-1: #8a96a3;
+  --auth-logo-2: #d5dbe2;
+  --auth-logo-text: #ffffff;
+  --tile-accent: #8a96a3;
+  --tile-secondary: #5b6673;
+  --tile-light: #c3cad2;
+  --tile-dark: #1c2128;
+  --tile-pale: #e4e7eb;
+}
+
 /* ── DARK MODE versions ──────────────────────────────────────
    prefers-color-scheme: dark = the computer is set to dark mode.
    Same variable names, darker values, so nothing else changes.

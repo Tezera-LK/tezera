@@ -5,7 +5,7 @@ import { previewMode } from "@/lib/preview";
 import DevRoleSwitcher from "./DevRoleSwitcher";
 import PortalNav from "./PortalNav";
 import TopBar, { type TopBarProps } from "./TopBar";
-import { NAV_TEXT, navFor } from "./nav";
+import { NAV_TEXT, navFor, type AdminCounts } from "./nav";
 import styles from "./PortalShell.module.css";
 
 // The Figma files set body text in Instrument Sans and headings in Bricolage Grotesque (the site font).
@@ -24,6 +24,8 @@ type PortalShellProps = {
   // what the top bar's bell and profile menu show (TopBar.tsx)
   notifications: TopBarProps["notifications"];
   account: TopBarProps["account"];
+  // admins only: how many items wait in each queue, for the sidebar's numbers
+  adminCounts?: AdminCounts;
   // the page, from the (portal) layout
   children: React.ReactNode;
 };
@@ -31,7 +33,7 @@ type PortalShellProps = {
 // The frame around every signed-in page, laid out like the team's wireframes: a top bar, the sidebar
 // card in the role's colour, and the page. It only draws. The security checks are requireSession()
 // and requireRole() in lib/auth/session.ts.
-export default function PortalShell({ role, notifications, account, children }: PortalShellProps) {
+export default function PortalShell({ role, notifications, account, adminCounts, children }: PortalShellProps) {
   return (
     <div
       className={`${palette.root} ${instrumentSans.variable} ${styles.shell}`}
@@ -44,7 +46,7 @@ export default function PortalShell({ role, notifications, account, children }: 
       {/* its own grid, so the sticky top bar above isn't held inside a grid cell */}
       <div className={styles.body}>
         <aside className={styles.sidebar}>
-          <PortalNav groups={navFor(role)} />
+          <PortalNav groups={navFor(role, adminCounts)} />
         </aside>
         <main id="portal-main" className={styles.main} tabIndex={-1}>
           {children}

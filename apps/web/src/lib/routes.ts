@@ -81,7 +81,23 @@ export const routes = {
   eventDialog: (eventId: string, dialog: "postpone" | "cancel" | "announce") =>
     `/organiser/events/${segment(eventId)}?dialog=${dialog}`,
   vendorTools: "/vendor",
+  // the admin panel (Reshan's admin wireframe, A01–A31). Its log in is separate from the four
+  // public roles' (no sign-up: admins are added by hand in Cognito).
   adminTools: "/admin",
+  adminLogIn: "/admin/login",
+  adminLogOut: "/admin/logout",
+  adminNumbers: "/admin/numbers",
+  // the verification queue (A10, A14); ?tab= waiting, approved or rejected; ?role= one role
+  adminVerification: "/admin/verification",
+  // one request (A11, A15); ?dialog= approve (A13) or reject (A12)
+  adminVerificationRequest: (requestId: string) => `/admin/verification/${segment(requestId)}`,
+  // the reports queue (A20, A26); ?tab= open, mine or closed; ?type= one kind
+  adminReports: "/admin/reports",
+  // one report (A21, A22); ?dialog= ban (A25) or unpublish (A23)
+  adminReport: (reportId: string) => `/admin/reports/${segment(reportId)}`,
+  // the support inbox (A30, A31); ?c= opens a chat, ?tab= open, waiting or solved
+  adminSupport: "/admin/support",
+  adminSupportChat: (chatId: string) => `/admin/support?c=${encodeURIComponent(chatId)}`,
 
   // public: anyone, even without logging in
   event: (eventId: string) => `/events/${segment(eventId)}`,

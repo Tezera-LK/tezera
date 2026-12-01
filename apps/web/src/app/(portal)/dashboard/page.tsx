@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import ButtonLink from "@/components/portal/ButtonLink";
 import Columns from "@/components/portal/Columns";
 import PageHeader from "@/components/portal/PageHeader";
@@ -92,6 +93,9 @@ export default async function DashboardPage() {
       </>
     );
   }
+
+  // Admins have their own overview (admin wireframe A01), so their "home" is /admin.
+  if (role === "admin") redirect(routes.adminTools);
 
   // Organisers get Figma's dashboard (O05) once there's data for it; the other roles' dashboards
   // come with their own slices, so they keep the placeholder below.

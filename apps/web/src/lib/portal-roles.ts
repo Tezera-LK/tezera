@@ -23,13 +23,13 @@ export const ROLE_LABEL: Record<PortalRole, string> = {
 };
 
 // Which brand palette (Palette.module.css) each role uses: att = attendee, org = organiser,
-// ven = vendor + freelancer. Admins use the organiser palette (proposed).
-export type Palette = "att" | "org" | "ven";
+// ven = vendor + freelancer, adm = admin (Graphite, from the admin wireframe).
+export type Palette = "att" | "org" | "ven" | "adm";
 
 export const ROLE_PALETTE: Record<PortalRole, Palette> = {
   attendee: "att",
   organiser: "org",
   vendor: "ven",
   freelancer: "ven",
-  admin: "org",
+  admin: "adm",
 };
