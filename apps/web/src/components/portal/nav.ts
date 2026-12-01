@@ -101,8 +101,11 @@ const TOOLS: Record<PortalRole, NavGroup | null> = {
   },
   vendor: { title: "Vendor tools", items: vendorTools(true) },
   freelancer: { title: "Freelancer tools", items: vendorTools(false) },
-  // everything attendees do is a shared page; an attendee-only page would get its own gated folder
-  attendee: null,
+  // Items as in the Figma attendee file (C09); attendee-only pages live under /attendee.
+  attendee: {
+    title: "Attendee tools",
+    items: [{ label: "My events", href: routes.attendeeArea.myEvents }, { label: "Friends" }, { label: "Interests" }],
+  },
   // no wireframe yet
   admin: {
     title: "Admin tools",

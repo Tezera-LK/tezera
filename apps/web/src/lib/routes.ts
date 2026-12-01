@@ -144,6 +144,14 @@ export const routes = {
     blocked: "/vendor/settings/blocked",
   },
 
+  // Attendees' own pages, at /attendee (Figma attendee C… file). Like vendorArea, don't add
+  // /attendee/login, /signup, /setup, /verify, /verification, /reset-password or /home: the auth
+  // screens use those (app/(auth)/[role]). /attendee itself is the auth redirect, so there's no page.tsx.
+  attendeeArea: {
+    // events marked Going or Interested (C09); ?tab=interested is C42, ?tab=past is C43
+    myEvents: "/attendee/my-events",
+  },
+
   // public teasers: anyone, even without logging in
   event: (eventId: string) => `/events/${segment(eventId)}`,
   organiser: (organiserId: string) => `/organisers/${segment(organiserId)}`,

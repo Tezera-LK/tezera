@@ -1,0 +1,28 @@
+/* Layout bits only the attendee pages use. Colours, buttons and rows come from ui.module.css and
+   provider/Provider.module.css, so attendees look like every other role. */
+
+/* Map, Group chat and Q&A side by side on the Tonight panel (C09) */
+.threeButtons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* the row's buttons: one or two, kept together on the right (C09, C42, C43) */
+.rowActions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  /* on a phone the buttons go under the event's text instead of squeezing it */
+  .eventRow {
+    flex-wrap: wrap;
+  }
+
+  .rowActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
