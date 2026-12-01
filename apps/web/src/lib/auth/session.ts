@@ -31,13 +31,17 @@ export const getSession = cache(async (): Promise<Session | null> => {
 
   const token = await readVerifiedToken();
   if (!token) return null;
-  return { userId: token.sub, role: token.groups.find(isPortalRole) ?? null };
+  // admin wins when an account is in more than one role group: the admin log in only checks for
+  // the admin group, so taking the first group could make an admin an organiser and lock them out
+  const role = token.groups.includes("admin") ? "admin" : (token.groups.find(isPortalRole) ?? null);
+  return { userId: token.sub, role };
 });
 
 // Signed in, any role: the portal shell, /dashboard and pages every role shares.
-export async function requireSession(): Promise<Session> {
+// logIn = where a visitor goes to log in; the admin panel passes its own page (/admin/login).
+export async function requireSession(logIn: string = routes.logIn): Promise<Session> {
   const session = await getSession();
-  if (!session) redirect(routes.logIn);
+  if (!session) redirect(logIn);
   return session;
 }
 
@@ -45,7 +49,9 @@ export async function requireSession(): Promise<Session> {
 // Call it in the folder's layout.tsx AND in every page inside it. Layouts don't re-run when you move
 // between the pages below them, so a layout check alone is not a security boundary.
 export async function requireRole(...allowed: PortalRole[]): Promise<Session & { role: PortalRole }> {
-  const session = await requireSession();
+  // admin-only pages send visitors to the admin log in, not the attendee one
+  const adminOnly = allowed.length === 1 && allowed[0] === "admin";
+  const session = await requireSession(adminOnly ? routes.adminLogIn : routes.logIn);
   const { role } = session;
   if (!role || !allowed.includes(role)) redirect(routes.dashboard);
   return { ...session, role };

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import ButtonLink from "@/components/portal/ButtonLink";
 import Columns from "@/components/portal/Columns";
 import PageHeader from "@/components/portal/PageHeader";
@@ -23,8 +24,9 @@ type Dashboard = {
 
 const RECENT_MESSAGES = { title: "Recent messages", empty: "Your latest conversations will show up here." };
 
-// What each role's dashboard says until the feature tickets fill it in.
-const DASHBOARD: Record<PortalRole, Dashboard> = {
+// What each role's dashboard says until the feature tickets fill it in. Admins aren't here: they're
+// sent to their own overview (/admin) before this is read.
+const DASHBOARD: Record<Exclude<PortalRole, "admin">, Dashboard> = {
   organiser: {
     description: "Your events, bookings and stalls at a glance.",
     empty: {
@@ -63,16 +65,6 @@ const DASHBOARD: Record<PortalRole, Dashboard> = {
     },
     panels: [{ title: "Coming up", empty: "Events you're going to will show up here." }, RECENT_MESSAGES],
   },
-  // no wireframe yet, so no right-hand column
-  admin: {
-    description: "What's waiting for review.",
-    empty: {
-      title: "Nothing to review",
-      description: "Verification requests and reports will show up here.",
-    },
-    tools: { label: "Admin tools", href: routes.adminTools },
-    panels: [],
-  },
 };
 
 // The one "after you sign in, go here" page. Every role shares the URL and sees its own dashboard.
@@ -92,6 +84,9 @@ export default async function DashboardPage() {
       </>
     );
   }
+
+  // Admins have their own overview (admin wireframe A01), so their "home" is /admin.
+  if (role === "admin") redirect(routes.adminTools);
 
   // Organisers get Figma's dashboard (O05) once there's data for it; the other roles' dashboards
   // come with their own slices, so they keep the placeholder below.

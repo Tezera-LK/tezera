@@ -3,13 +3,14 @@ import { routes } from "@/lib/routes";
 
 // What the portal's sidebar and top bar link to, for each role. Since 19 Nov both follow the team's
 // Figma high-fid files (organiser, vendor, freelancer), which replaced the two HTML wireframes that
-// Decision 7 in docs/learning/web-portal-shell.md compared. Consumers and admins have no Figma file
-// yet, so they get the organiser's General list.
+// Decision 7 in docs/learning/web-portal-shell.md compared. Consumers have no Figma file
+// yet, so they get the organiser's General list. Admins follow Reshan's admin wireframe (adminNav).
 // An item without `href` is a page another ticket hasn't built yet: it is shown, but not as a link.
 // Labels live here so EN-07-T4 can move them into translation files.
 
 // One sidebar pill or top-bar button: the text people see, and where it goes once that page exists.
-export type NavItem = { label: string; href?: string };
+// count is the number shown on the right of the pill (the admin queues: "Verification 6").
+export type NavItem = { label: string; href?: string; count?: number };
 // One heading in the sidebar card ("General", "Organiser tools") with the pills under it.
 export type NavGroup = { title: string; items: NavItem[] };
 
@@ -96,21 +97,55 @@ const TOOLS: Record<PortalRole, NavGroup | null> = {
   freelancer: { title: "Freelancer tools", items: vendorTools(false) },
   // everything attendees do is a shared page; an attendee-only page would get its own gated folder
   attendee: null,
-  // no wireframe yet
-  admin: {
-    title: "Admin tools",
-    items: [{ label: "Verification requests" }, { label: "Reports" }, { label: "Moderation" }, { label: "Users" }],
-  },
+  // admins have their own sidebar instead (adminNav below)
+  admin: null,
 };
 
-// The sidebar for one role: General first, then that role's tools if it has any.
-// role is null for an account that finished sign-up without a group; it gets General only.
-export function navFor(role: PortalRole | null): NavGroup[] {
+// How many items wait in each admin queue, for the numbers on the admin sidebar's pills.
+export type AdminCounts = { verification: number; reports: number; support: number; appeals: number; disputes: number };
+
+// The admin sidebar from Reshan's admin wireframe (A01): the daily queues, then the platform pages.
+// The wireframe's first pass designs Overview, Verification, Reports, Support inbox and Platform
+// numbers; the rest come in its next pass, so they show without a link ("coming soon").
+function adminNav(counts?: AdminCounts): NavGroup[] {
+  return [
+    {
+      title: "Daily work",
+      items: [
+        { label: "Overview", href: routes.adminTools },
+        { label: "Verification", href: routes.adminVerification, count: counts?.verification },
+        { label: "Reports", href: routes.adminReports, count: counts?.reports },
+        { label: "Support inbox", href: routes.adminSupport, count: counts?.support },
+      ],
+    },
+    {
+      title: "Platform",
+      items: [
+        { label: "Appeals", count: counts?.appeals },
+        { label: "Disputes", count: counts?.disputes },
+        { label: "Events" },
+        { label: "Users" },
+        { label: "Communities" },
+        { label: "Platform numbers", href: routes.adminNumbers },
+        { label: "Audit log" },
+      ],
+    },
+  ];
+}
+
+// The sidebar for one role: General first, then that role's tools if it has any. Admins get
+// their own two groups. role is null for an account that finished sign-up without a group; it
+// gets General only.
+export function navFor(role: PortalRole | null, adminCounts?: AdminCounts): NavGroup[] {
+  if (role === "admin") return adminNav(adminCounts);
   const tools = role ? TOOLS[role] : null;
   return tools ? [general(role), tools] : [general(role)];
 }
 
 // ---------- Top bar ----------
+
+// The admin's speech-bubble button opens the support inbox (A01), not Messages.
+export const ADMIN_SUPPORT_SHORTCUT: NavItem = { label: "Support inbox", href: routes.adminSupport };
 
 // Screen-reader names for the two top-bar links that have no visible text: the logo and the avatar.
 export const TOP_BAR_TEXT = {
@@ -140,6 +175,8 @@ export const NOTIFICATIONS_TEXT = {
 // link to O98's confirmation when the Account slice is built.
 // The organiser's go to their pages; other roles get theirs in their own slices.
 export function profileMenu(role: PortalRole | null): NavItem[] {
+  // admins have no profile pages yet (the wireframe's profile menu is just "log out")
+  if (role === "admin") return [{ label: "Log out", href: routes.adminLogOut }];
   const organiser = role === "organiser";
   return [
     { label: "My profile", href: organiser ? routes.myProfile : undefined },
@@ -161,7 +198,7 @@ export function searchHint(role: PortalRole | null): string {
     case "freelancer":
       return "Search events, organisers, job posts…";
     case "admin":
-      return "Search people and events…";
+      return "Search users, events and reports…";
     default:
       return "Search events and organisers…";
   }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
+import { routes } from "@/lib/routes";
 import { NAV_TEXT, type NavGroup } from "./nav";
 import styles from "./PortalShell.module.css";
 
@@ -45,11 +46,13 @@ export default function PortalNav({ groups }: { groups: NavGroup[] }) {
                       onClick={() => setOpen(false)}
                     >
                       {item.label}
+                      <Count value={item.count} />
                     </Link>
                   ) : (
                     // looks like the other pills (as in Figma) but isn't a link; screen readers hear "coming soon"
                     <span className={`${styles.item} ${styles.soon}`} title={`${item.label}: ${NAV_TEXT.soon}`}>
                       {item.label}
+                      <Count value={item.count} />
                       <span className={styles.srOnly}>{`, ${NAV_TEXT.soon}`}</span>
                     </span>
                   )}
@@ -63,7 +66,21 @@ export default function PortalNav({ groups }: { groups: NavGroup[] }) {
   );
 }
 
-// "/organiser" stays highlighted on "/organiser/anything"
+// "/organiser" stays highlighted on "/organiser/anything". The admin overview (/admin) is the parent
+// of every admin page, so it only matches itself.
 function isCurrent(pathname: string, href: string) {
+  if (href === routes.adminTools) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+// the number on the right of an admin queue's pill ("Verification 6"); nothing at zero
+function Count({ value }: { value?: number }) {
+  if (!value) return null;
+  return (
+    <span className={styles.count}>
+      <span className={styles.srOnly}> (</span>
+      {value}
+      <span className={styles.srOnly}> waiting)</span>
+    </span>
+  );
 }
