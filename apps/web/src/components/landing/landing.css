@@ -209,6 +209,16 @@ html.tz-opening:has(.tz.tz-touch) { overflow: visible; touch-action: none; }
 .tz .tabs button[aria-selected="true"] .led { opacity: 1; }
 .tz .tabs button .bar { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; border-radius: 2px; background: rgba(var(--c), 0.9); transform-origin: 0 50%; transform: scaleX(0); }
 .tz .role .go { margin-top: 16px; align-self: flex-start; }
+/* desktop: the column stops above the folded music deck (bottom left), and on short screens the screenshot gives up
+   height (cropped from the bottom) so the tabs and the sign-up button stay on screen */
+@media not all and (max-width: 900px) {
+  .tz .role .info { bottom: max(3vh, 76px); }
+  .tz .role .info > * { flex: none; }
+  .tz .role .info > .shot, .tz .shot > .face { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+  .tz .shot .imgs { flex: 0 1 auto; min-height: 96px; }
+  .tz .shot .cap { flex: none; }
+  .tz .shot img { object-position: 50% 0; }
+}
 @media (max-width: 900px) {
   .tz .pwrap { grid-template-columns: 1fr; align-content: end; inset: calc(var(--nav-h) + 2vh) var(--gutter) 92px; gap: 0; }
   .tz .pstage { position: absolute; left: 0; right: 0; top: 0; height: 42vh; }
@@ -237,6 +247,30 @@ html.tz-opening:has(.tz.tz-touch) { overflow: visible; touch-action: none; }
   .tz .tabs button { flex: none; min-height: 36px; font-size: 12.5px; white-space: nowrap; }
   .tz .role .go { margin-top: 10px; }
 }
+/* phones: the four roles are one stop, a row of cards swiped sideways (show.js ROLE moves each role section across).
+   Each card leaves room at the right for a peek of the next; the features cycle in the screenshot's caption (no tabs);
+   a tap on the screenshot moves on to the next feature. Same breakpoint as show.js's CARDS (innerWidth < 900) */
+.tz .rdots { display: none; }
+@media (max-width: 899.98px) {
+  .tz .role .tabs { display: none; }
+  .tz.tz-touch .stop.role { will-change: transform, opacity; }
+  .tz .role .info { right: calc(var(--gutter) + 26px); bottom: 108px; }
+  .tz .shot { cursor: pointer; }
+  .tz .shot .imgs { height: min(19vh, 175px); }
+  .tz .shot .cap { padding: 8px 12px 10px; min-height: 0; font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .tz .shot .cap b { font-size: 13.5px; }
+  /* the role dots: one per role; the one in view widens into a pill with its name */
+  .tz .rdots { position: fixed; left: 50%; bottom: 74px; z-index: 16; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(14, 12, 13, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); opacity: 0; transform: translate(-50%, 6px); pointer-events: none; transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); }
+  .tz .rdots.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .tz .rdots button { display: flex; align-items: center; gap: 6px; min-width: 28px; height: 28px; padding: 0 10px; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: rgb(var(--c)); font: 700 11px var(--body); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: background-color 0.3s; }
+  .tz .rdots button i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); transition: background-color 0.3s, box-shadow 0.3s; }
+  .tz .rdots button span { display: none; }
+  .tz .rdots button[aria-current="true"] { background: rgba(var(--c), 0.14); box-shadow: inset 0 0 0 1px rgba(var(--c), 0.45); }
+  .tz .rdots button[aria-current="true"] i { background: rgb(var(--c)); box-shadow: 0 0 6px rgb(var(--c)); }
+  .tz .rdots button[aria-current="true"] span { display: inline; }
+}
+.tz.tz-touch .rdots { will-change: opacity, transform; }
+html.tz-opening .tz .rdots { visibility: hidden; }
 /* ---------- after the set ---------- */
 .tz .after { position: relative; z-index: 2; padding: 12vh var(--gutter) 140px; display: grid; gap: 16vh; }
 .tz .after h2 { font: 800 clamp(2.2rem, 1.5rem + 3vw, 4rem)/1 var(--font); }
@@ -298,6 +332,55 @@ html.tz-opening .tz .prog { opacity: 0; }
 @media (max-width: 700px) {
   .tz .rail { display: none; }
 }
+/* ---------- scroll feedback (show.js tickFeedback) ---------- */
+/* the rail: the line down to the next dot fills through the flight (--f); the current dot's ring through its hold (--hp) */
+.tz .rail { --ring: 4px; --line-top: 6px; --line-h: 4px; gap: 14px; }
+.tz .rail button { position: relative; }
+.tz .rail button:not(:last-child)::after { content: ""; position: absolute; left: 50%; top: calc(100% + var(--line-top)); width: 2px; height: var(--line-h); margin-left: -1px; border-radius: 1px; background: linear-gradient(rgb(var(--sec)) calc(var(--f, 0) * 100%), rgba(255, 255, 255, 0.14) 0); pointer-events: none; }
+.tz .rail button[aria-current="true"]::before { content: ""; position: absolute; inset: calc(-1 * var(--ring)); border-radius: 50%; background: conic-gradient(rgb(var(--sec)) calc(var(--hp, 0) * 1turn), rgba(255, 255, 255, 0.1) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); pointer-events: none; }
+@media (max-width: 900px) {
+  .tz .rail { --ring: 3px; --line-top: 3.5px; --line-h: 2.5px; gap: 10px; }
+}
+/* the cue: a pill at the bottom with an LED mouse (or, on touch screens, LED chevrons) and a word */
+.tz .cue { position: fixed; left: 50%; bottom: 22px; z-index: 16; display: inline-flex; align-items: center; gap: 10px; padding: 7px 16px 7px 10px; border: 0; border-radius: 999px; background: rgba(14, 12, 13, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); backdrop-filter: blur(6px); color: var(--ink-soft); font: 600 13px var(--body); letter-spacing: 0.02em; white-space: nowrap; cursor: pointer; opacity: 0; transform: translate(-50%, 8px); pointer-events: none; transition: opacity 0.45s var(--ease), transform 0.45s var(--ease), color 0.2s; }
+.tz .cue.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.tz .cue:hover { color: var(--ink); }
+/* the icon's motion is a transform/opacity animation of whole elements (the compositor runs it, not the page), and it
+   only runs while the cue shows: an always-running SVG animation re-rendered the page on every frame */
+.tz .cue .ico { position: relative; display: grid; width: 20px; height: 30px; }
+.tz .cue svg { grid-area: 1 / 1; width: 100%; height: 100%; fill: none; stroke: rgb(var(--sec)); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgb(var(--sec))); }
+.tz .cue .mouse rect { stroke-dasharray: 0 4.9; } /* round caps on zero-length dashes: a ring of LED dots */
+.tz .cue .wheel { position: absolute; left: 50%; top: 6.7px; width: 4.6px; height: 4.6px; margin-left: -2.3px; border-radius: 50%; background: rgb(var(--sec)); box-shadow: 0 0 4px rgb(var(--sec)); }
+.tz .cue.on .wheel { animation: tz-wheel 1.6s var(--ease) infinite; }
+@keyframes tz-wheel { 0% { transform: translateY(0); opacity: 1; } 65% { transform: translateY(7px); opacity: 0; } 100% { transform: translateY(0); opacity: 0; } }
+.tz .cue .chev { display: none; stroke-dasharray: 0 4.2; }
+.tz .cue.on .chev { animation: tz-chev 1.6s var(--ease) infinite; }
+@keyframes tz-chev { 0% { transform: translateY(5px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-3px); opacity: 0; } }
+@media (pointer: coarse) {
+  .tz .cue .mouse, .tz .cue .wheel { display: none; }
+  .tz .cue .chev { display: block; }
+}
+/* phones: bottom right, clear of the music deck (bottom left) and the stop info (from 84px up) */
+@media (max-width: 900px) {
+  .tz .cue { left: auto; right: 16px; bottom: 20px; transform: translateY(8px); }
+  .tz .cue.on { transform: none; }
+}
+/* phones: the stop's name under the nav, for a moment on arrival */
+.tz .here { position: fixed; left: 50%; top: calc(var(--nav-h) + 4px); z-index: 21; display: none; align-items: baseline; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(14, 12, 13, 0.72); box-shadow: inset 0 0 0 1px rgba(var(--sec), 0.4); font: 700 11.5px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--sec)); white-space: nowrap; opacity: 0; transform: translate(-50%, -6px); transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); pointer-events: none; }
+.tz .here span { color: var(--ink-faint); letter-spacing: 0.06em; }
+.tz .here.on { opacity: 1; transform: translate(-50%, 0); }
+/* phones: the progress bar's stop ticks, lit once passed */
+.tz .prog b { position: absolute; top: 0; width: 2px; height: 7px; margin-left: -1px; border-radius: 0 0 1px 1px; background: rgba(255, 255, 255, 0.3); }
+.tz .prog b.on { background: rgb(var(--sec)); box-shadow: 0 0 6px rgb(var(--sec)); }
+@media (max-width: 900px) {
+  .tz .here { display: inline-flex; }
+}
+.tz.tz-touch .cue, .tz.tz-touch .here { will-change: opacity, transform; }
+html.tz-opening .tz .cue, html.tz-opening .tz .here { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .tz .cue.on .wheel, .tz .cue.on .chev { animation: none; }
+  .tz .cue .chev { opacity: 1; }
+}
 /* ---------- music deck ---------- */
 .tz .deck { position: fixed; left: 16px; bottom: 16px; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 999px; background: var(--led-dots), rgba(14, 12, 13, 0.84); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 10px 30px -12px rgba(0, 0, 0, 0.8); backdrop-filter: blur(10px); max-width: calc(100vw - 32px); font: 600 13px var(--body); }
 .tz .deck .ic { width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; cursor: pointer; color: var(--ink-soft); transition: background-color 0.2s, color 0.2s; }
@@ -327,6 +410,23 @@ html.tz-opening .tz .prog { opacity: 0; }
 @media (max-width: 560px) {
   .tz .now, .tz .vol { display: none; }
 }
+/* folded past the hero (show.js sets .mini, and .open while a mouse is over it, focus is in it or after a tap): only the
+   speaker and a small equaliser on the beat. Hidden parts keep their place in the tab order; focusing one opens it */
+.tz .deck .pause, .tz .vol, .tz .now, .tz .sw .track, .tz .sw .state, .tz .sw .eq { transition: max-width 0.35s var(--ease), opacity 0.25s, margin 0.35s var(--ease), padding 0.35s var(--ease), background-color 0.2s, color 0.2s; }
+.tz .sw { transition: background-color 0.2s, color 0.2s, gap 0.35s var(--ease), padding 0.35s var(--ease); }
+.tz .deck .pause { max-width: 38px; }
+.tz .vol { max-width: 88px; }
+.tz .now { max-width: 230px; }
+.tz .sw .track { max-width: 36px; }
+.tz .sw .state { max-width: 30px; }
+.tz .sw .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; max-width: 0; margin-left: -10px; opacity: 0; overflow: hidden; }
+.tz .sw .eq i { flex: none; width: 3px; height: 100%; border-radius: 1px; background: rgb(var(--coral-rgb)); box-shadow: 0 0 6px rgba(var(--coral-rgb), 0.6); transform-origin: 50% 100%; transform: scaleY(calc(0.3 + 0.7 * var(--pulse))); }
+.tz .sw .eq i:nth-child(2) { transform: scaleY(calc(0.2 + 0.8 * var(--pulse))); }
+.tz .sw .eq i:nth-child(3) { transform: scaleY(calc(0.45 + 0.45 * var(--pulse))); }
+.tz .sw[aria-checked="false"] .eq i { background: var(--ink-faint); box-shadow: none; }
+.tz .deck.mini:not(.open) :is(.pause, .vol, .now, .track, .state) { max-width: 0; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
+.tz .deck.mini:not(.open) .sw { gap: 0; padding: 0 12px; }
+.tz .deck.mini:not(.open) .sw .eq { max-width: 13px; margin-left: 8px; opacity: 1; }
 /* ---------- cursor: an LED dot with a ring that hugs what it's over (mouse and trackpad only) ---------- */
 .tz .cur { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; display: none; }
 html.tz-cursor .tz .cur { display: block; }

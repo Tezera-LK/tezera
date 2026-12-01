@@ -12,3 +12,4 @@ amplify_outputs.json
 !.env.example
 *.pem
 .DS_Store
+apps/web/AGENTS.md
