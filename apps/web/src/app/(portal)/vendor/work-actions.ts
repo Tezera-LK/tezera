@@ -301,6 +301,9 @@ export async function cancelBooking(bookingId: string, form: FormData) {
 // changes. Payments already received can't change; the rest must add up to the new price.
 export async function proposeTerms(bookingId: string, form: FormData) {
   const { session, request } = await loadBooking(bookingId);
+  // the same rule as the terms page (F65): not on a completed booking, and not while a proposal
+  // from either side is waiting, so the organiser's proposal (F67) is never written over
+  if (request.completedAt || request.proposedTerms) redirect(routes.vendorArea.booking(bookingId));
   const back = routes.vendorArea.changeTerms(bookingId);
   const states = paymentStates(request, await listMyPaymentRecords(session), new Date());
   const price = readLkr(field(form, "price"));
