@@ -104,7 +104,7 @@ export default async function VendorListingPage({ searchParams }: { searchParams
     return (
       <>
         <PageHeader title={TEXT.emptyTitle} />
-        <EmptyState title={TEXT.emptyTitle} description={TEXT.emptyText} action={{ label: TEXT.emptyAction, href: routes.vendorStalls }} />
+        <EmptyState title={TEXT.emptyTitle} description={TEXT.emptyText} action={{ label: TEXT.emptyAction, href: routes.vendorArea.stalls }} />
       </>
     );
   }
@@ -233,7 +233,7 @@ export default async function VendorListingPage({ searchParams }: { searchParams
             </label>
           </div>
           <ItemRows eventId={event.id} items={items} />
-          <Link href={routes.vendorListingFor(event.id, { dialog: "add" })} scroll={false} className={styles.addLink}>
+          <Link href={routes.vendorArea.listingFor(event.id, { dialog: "add" })} scroll={false} className={styles.addLink}>
             {TEXT.add}
           </Link>
         </section>
@@ -252,7 +252,7 @@ export default async function VendorListingPage({ searchParams }: { searchParams
               {TEXT.save}
             </button>
           </form>
-          <Link href={routes.vendorEvent(event.id)} className={forms.bigButton}>
+          <Link href={routes.vendorArea.event(event.id)} className={forms.bigButton}>
             {TEXT.viewEvent}
           </Link>
         </div>
@@ -277,7 +277,7 @@ function EventSwitcher({ rows, current }: { rows: VendorStallEvent[]; current: s
       <ul className={styles.switcherMenu} aria-label={TEXT.changeEventLabel}>
         {rows.map((r) => (
           <li key={r.event.id}>
-            <Link href={routes.vendorListingFor(r.event.id)} aria-current={r.event.id === current ? "page" : undefined}>
+            <Link href={routes.vendorArea.listingFor(r.event.id)} aria-current={r.event.id === current ? "page" : undefined}>
               {r.event.title}
               <span>{TEXT.eventLine(r.myStall?.number ?? null, r.event.startsAt ? dayLabel(r.event.startsAt.slice(0, 10)) : "")}</span>
             </Link>
@@ -328,7 +328,7 @@ function ItemRows({ eventId, items }: { eventId: string; items: ListingItem[] })
             <span className={styles.price}>{lkr(item.priceLkr)}</span>
             <span className={styles.itemButtons}>
               <Link
-                href={routes.vendorListingFor(eventId, { dialog: "edit", item: item.id })}
+                href={routes.vendorArea.listingFor(eventId, { dialog: "edit", item: item.id })}
                 scroll={false}
                 className={ui.searchChip}
                 aria-label={TEXT.editItem(item.name)}
@@ -474,7 +474,7 @@ function ItemDialog({ row, stall, query }: { row: VendorStallEvent; stall: Appro
   const item = query.dialog === "edit" ? stall.listing?.items.find((i) => i.id === query.item) : undefined;
   if (query.dialog === "edit" && !item) return null;
   const eventId = row.event.id;
-  const close = routes.vendorListingFor(eventId);
+  const close = routes.vendorArea.listingFor(eventId);
   const kind = item?.kind ?? ITEM_KINDS[0];
 
   return (

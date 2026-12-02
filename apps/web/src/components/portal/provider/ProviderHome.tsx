@@ -111,7 +111,7 @@ export default function ProviderHome({ state, now, query }: ProviderHomeProps) {
         title: s.eventTitle,
         sub: `${day(s.date)} · ${s.application?.stall ? `Stall ${s.application.stall}` : `${s.types[0]} stall`}`,
         date: s.date,
-        href: `${routes.vendorArea.listing}?stall=${s.id}`,
+        href: s.eventId ? routes.vendorArea.listingFor(s.eventId) : routes.vendorArea.listing,
         chip: (s.application?.fee.paidAt ? [TEXT.paid, "good"] : [TEXT.feeDue, "warn"]) as [string, ChipTone],
       })),
   ]
@@ -140,7 +140,7 @@ export default function ProviderHome({ state, now, query }: ProviderHomeProps) {
               </Link>
             ))}
             {invitations.slice(0, 1).map((s) => (
-              <Link key={s.id} href={`${routes.vendorArea.stalls}?dialog=invitation&stall=${s.id}`} className={hiring.whiteRow}>
+              <Link key={s.id} href={routes.vendorArea.stallInvitations} className={hiring.whiteRow}>
                 <Thumb size={36} shape="round" />
                 <span className={ui.rowText}>
                   <span className={ui.rowTitle}>{organiserName(state, s.organiserId)}</span>
@@ -349,8 +349,8 @@ function PostCard({ post: p, state, now, here, join }: { post: HomePost; state: 
         </span>
       </div>
       <div className={styles.feedButtons}>
-        {p.kind === "stalls" && p.stallId ? (
-          <Link href={routes.vendorArea.applyForStall(p.stallId)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+        {p.kind === "stalls" && p.eventId ? (
+          <Link href={routes.vendorArea.applyForStall(p.eventId)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
             {TEXT.apply}
           </Link>
         ) : p.kind === "job" && p.jobId ? (

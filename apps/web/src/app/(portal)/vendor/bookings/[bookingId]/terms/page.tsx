@@ -59,7 +59,7 @@ export default async function ProposeTermsPage({ params, searchParams }: Props) 
   const [item, records] = await Promise.all([getMyRequest(session, bookingId), listMyPaymentRecords(session)]);
   if (!item) notFound();
   const { request, event, organiser } = item;
-  if (request.status !== "accepted" || request.completedAt || request.proposedTerms) redirect(routes.providerBooking(request.id));
+  if (request.status !== "accepted" || request.completedAt || request.proposedTerms) redirect(routes.vendorArea.booking(request.id));
   const states = paymentStates(request, records, new Date());
   const price = agreedPrice(request);
   const checking = query.check === "1";
@@ -97,7 +97,7 @@ export default async function ProposeTermsPage({ params, searchParams }: Props) 
   return (
     <Columns aside={aside}>
       <form action={proposeTerms.bind(null, request.id)} className={styles.form}>
-        <WorkHead back={routes.providerBooking(request.id)} title={TEXT.title} lede={TEXT.lede(event.title, organiser.name)} />
+        <WorkHead back={routes.vendorArea.booking(request.id)} title={TEXT.title} lede={TEXT.lede(event.title, organiser.name)} />
         {query.error === "save" && (
           <p className={forms.alert} role="alert">
             {TEXT.saveError}
@@ -181,7 +181,7 @@ export default async function ProposeTermsPage({ params, searchParams }: Props) 
           <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
             {TEXT.send(organiser.name)}
           </button>
-          <Link href={routes.providerBooking(request.id)} className={forms.bigButton}>
+          <Link href={routes.vendorArea.booking(request.id)} className={forms.bigButton}>
             {TEXT.cancel}
           </Link>
         </div>

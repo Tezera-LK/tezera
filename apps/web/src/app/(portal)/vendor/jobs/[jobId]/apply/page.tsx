@@ -56,7 +56,7 @@ export default async function ApplyPage({ params, searchParams }: Props) {
   if (!item || !me) notFound();
   const { job, event, organiser } = item;
   const mine = myQuote(job, me.id);
-  if (!takesQuotes(job) || (mine && mine.status !== "open")) redirect(routes.providerJob(job.id));
+  if (!takesQuotes(job) || (mine && mine.status !== "open")) redirect(routes.vendorArea.job(job.id));
 
   const earlier: OwnQuote | null = mine ? { priceLkr: mine.priceLkr, payments: mine.payments ?? [], cancellation: mine.cancellation ?? "", message: mine.message } : null;
   const start = earlier ?? {
@@ -94,7 +94,7 @@ export default async function ApplyPage({ params, searchParams }: Props) {
   return (
     <Columns aside={aside}>
       <form action={applyToJob.bind(null, job.id)} className={styles.form}>
-        <WorkHead back={routes.providerJob(job.id)} title={TEXT.title} lede={TEXT.lede(job.title, organiser.name)} />
+        <WorkHead back={routes.vendorArea.job(job.id)} title={TEXT.title} lede={TEXT.lede(job.title, organiser.name)} />
         {query.error === "save" && (
           <p className={forms.alert} role="alert">
             {TEXT.saveError}
@@ -120,7 +120,7 @@ export default async function ApplyPage({ params, searchParams }: Props) {
           <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
             {TEXT.send}
           </button>
-          <Link href={routes.providerJob(job.id)} className={forms.bigButton}>
+          <Link href={routes.vendorArea.job(job.id)} className={forms.bigButton}>
             {TEXT.cancel}
           </Link>
         </div>

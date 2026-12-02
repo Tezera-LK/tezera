@@ -102,7 +102,7 @@ export default async function VenueMapPage({ searchParams }: { searchParams: Pro
       <StallMap zones={event.zones} mine={number} matches={selling.map((v) => v.stall)} />
       <p className={styles.foot}>{TEXT.entrances}</p>
       <div className={styles.pair}>
-        <Link href={`${routes.vendorArea.listing}?stall=${stall.id}`} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+        <Link href={stall.eventId ? routes.vendorArea.listingFor(stall.eventId) : routes.vendorArea.listing} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
           {TEXT.myListing}
         </Link>
         <Link href={routes.vendorArea.event(event.id)} className={forms.bigButton}>

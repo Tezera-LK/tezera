@@ -112,13 +112,13 @@ export default async function JobPostsPage({ searchParams }: { searchParams: Pro
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...query, dialog: undefined, ...extra })) if (v) params.set(k, v);
     const text = params.toString();
-    return text ? `${routes.providerJobs}?${text}` : routes.providerJobs;
+    return text ? `${routes.vendorArea.jobs}?${text}` : routes.vendorArea.jobs;
   };
   const applied = jobs.filter(({ job }) => applicationState(job, me.id) && applicationState(job, me.id) !== "withdrawn");
 
   const aside = (
     <>
-      <Panel title={TEXT.myApplications} link={{ label: TEXT.seeAll, href: `${routes.providerJobs}?tab=applications` }}>
+      <Panel title={TEXT.myApplications} link={{ label: TEXT.seeAll, href: `${routes.vendorArea.jobs}?tab=applications` }}>
         {applied.length === 0 && <p className={styles.panelText}>{TEXT.noApplications}</p>}
         {applied.slice(0, 3).map(({ job, organiser }) => {
           const state = applicationState(job, me.id)!;
@@ -126,7 +126,7 @@ export default async function JobPostsPage({ searchParams }: { searchParams: Pro
           return (
             <PanelRow
               key={job.id}
-              href={routes.providerJob(job.id)}
+              href={routes.vendorArea.job(job.id)}
               title={job.title}
               sub={state === "not-chosen" ? TEXT.closedLine(formatShortDate(quote?.decidedAt ?? job.closesAt)) : TEXT.quoteLine(organiser.name, quote?.priceLkr ?? 0)}
               end={<StateTag state={state} />}
@@ -194,7 +194,7 @@ function JobCard({ item, me, back }: { item: ProviderJob; me: HireProvider; back
       <div className={styles.jobTop}>
         <div>
           <h2 className={styles.jobTitle}>
-            <Link href={routes.providerJob(job.id)}>{job.title}</Link>
+            <Link href={routes.vendorArea.job(job.id)}>{job.title}</Link>
           </h2>
           <p className={styles.rowSub}>{TEXT.sub(organiser.name, event.title, day(job.date))}</p>
         </div>
@@ -218,15 +218,15 @@ function JobCard({ item, me, back }: { item: ProviderJob; me: HireProvider; back
       </p>
       <div className={styles.jobButtons}>
         {mine ? (
-          <Link href={routes.providerJob(job.id)} className={`${shell.button} ${shell.buttonPrimary}`}>
+          <Link href={routes.vendorArea.job(job.id)} className={`${shell.button} ${shell.buttonPrimary}`}>
             {TEXT.seeQuote}
           </Link>
         ) : (
-          <Link href={routes.applyToJob(job.id)} className={`${shell.button} ${shell.buttonPrimary}`} aria-label={TEXT.applyTo(job.title)}>
+          <Link href={routes.vendorArea.apply(job.id)} className={`${shell.button} ${shell.buttonPrimary}`} aria-label={TEXT.applyTo(job.title)}>
             {TEXT.apply}
           </Link>
         )}
-        <Link href={routes.providerJob(job.id)} className={`${shell.button} ${styles.saveButton}`}>
+        <Link href={routes.vendorArea.job(job.id)} className={`${shell.button} ${styles.saveButton}`}>
           {TEXT.viewPost}
         </Link>
         <form action={toggleSaveJob.bind(null, job.id)}>
@@ -254,7 +254,7 @@ function FilterBox({ query, now }: { query: Query; now: Date }) {
     </label>
   );
   return (
-    <form method="get" action={routes.providerJobs} className={styles.filterBox}>
+    <form method="get" action={routes.vendorArea.jobs} className={styles.filterBox}>
       {query.skip && <input type="hidden" name="skip" value={query.skip} />}
       <fieldset className={styles.pickChips}>
         <legend className={styles.filterLegend}>{TEXT.budget}</legend>
@@ -285,7 +285,7 @@ function FilterBox({ query, now }: { query: Query; now: Date }) {
         </span>
       </label>
       <div className={styles.panelButtons}>
-        <Link href={routes.providerJobs} className={`${forms.bigButton} ${styles.whiteButton}`}>
+        <Link href={routes.vendorArea.jobs} className={`${forms.bigButton} ${styles.whiteButton}`}>
           {TEXT.clear}
         </Link>
         <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
@@ -309,7 +309,7 @@ function MyApplications({ jobs, me, tab }: { jobs: ProviderJob[]; me: HireProvid
   const year = String(new Date().getFullYear());
   const sentThisYear = withState.filter((j) => j.state !== "withdrawn" && (myQuote(j.job, me.id)?.sentAt ?? j.job.postedAt).startsWith(year));
   const chosen = sentThisYear.filter((j) => j.state === "accepted").length;
-  const href = (t: AppTab) => `${routes.providerJobs}?tab=applications${t === "all" ? "" : `&show=${t}`}`;
+  const href = (t: AppTab) => `${routes.vendorArea.jobs}?tab=applications${t === "all" ? "" : `&show=${t}`}`;
 
   const row = ({ job, organiser, state }: ProviderJob & { state: ApplicationState | null }) => {
     const quote = myQuote(job, me.id);
@@ -324,7 +324,7 @@ function MyApplications({ jobs, me, tab }: { jobs: ProviderJob[]; me: HireProvid
             : state === "not-chosen"
               ? TEXT.closedLine(formatShortDate(quote?.decidedAt ?? job.closesAt))
               : TEXT.savedLine(organiser.name, day(colomboDay(job.closesAt)));
-    return <Row key={job.id} thumb href={routes.providerJob(job.id)} title={job.title} sub={sub} end={state ? <StateTag state={state} /> : null} />;
+    return <Row key={job.id} thumb href={routes.vendorArea.job(job.id)} title={job.title} sub={sub} end={state ? <StateTag state={state} /> : null} />;
   };
 
   const groups =
@@ -351,7 +351,7 @@ function MyApplications({ jobs, me, tab }: { jobs: ProviderJob[]; me: HireProvid
   return (
     <Columns aside={aside}>
       <div className={styles.form}>
-        <BackLink href={routes.providerJobs} className={vendor.back} />
+        <BackLink href={routes.vendorArea.jobs} className={vendor.back} />
         <PageTitle title={TEXT.appsTitle} lede={TEXT.appsLede} />
         <Tabs
           label={TEXT.appsTitle}

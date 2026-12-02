@@ -198,9 +198,9 @@ export default async function RequestPage({ params, searchParams }: Props) {
   if (!item || !me) notFound();
   const { request } = item;
   // a cancelled booking lives on My bookings (F64)
-  if (request.status === "cancelled") redirect(routes.providerBooking(request.id));
+  if (request.status === "cancelled") redirect(routes.vendorArea.booking(request.id));
 
-  const base = routes.providerRequest(request.id);
+  const base = routes.vendorArea.request(request.id);
   const states = paymentStates(request, records, new Date());
   let page: React.ReactNode;
   if (request.status === "waiting") page = me.verified ? <NewRequest item={item} all={all} error={query.error} /> : <Unverified item={item} />;
@@ -226,7 +226,7 @@ function NewRequest({ item, all, error }: { item: ProviderRequest; all: Provider
   const counts = { new: 0, quoted: 0, accepted: 0, declined: 0 };
   for (const r of all) if (!r.request.fromJob) counts[requestGroup(r.request)] += 1;
   const others = all.filter((r) => r.request.id !== request.id && (r.request.status === "waiting" || r.request.status === "quoted")).slice(0, 3);
-  const base = routes.providerRequest(request.id);
+  const base = routes.vendorArea.request(request.id);
   const total = request.budgetLkr;
 
   const aside = (
@@ -235,7 +235,7 @@ function NewRequest({ item, all, error }: { item: ProviderRequest; all: Provider
       {others.length > 0 && (
         <Panel title={TEXT.otherRequests}>
           {others.map((r) => (
-            <Link key={r.request.id} href={routes.providerRequest(r.request.id)} className={styles.panelRow}>
+            <Link key={r.request.id} href={routes.vendorArea.request(r.request.id)} className={styles.panelRow}>
               <Thumb size={40} shape="round" />
               <span className={styles.rowText}>
                 <span className={styles.rowTitle}>{r.organiser.name}</span>
@@ -264,7 +264,7 @@ function NewRequest({ item, all, error }: { item: ProviderRequest; all: Provider
         tabs={(["new", "quoted", "accepted", "declined"] as const).map((t) => ({
           key: t,
           label: TEXT.count(TEXT.tabs[t], t === "new" || t === "quoted" ? counts[t] : 0),
-          href: `${routes.providerRequests}?tab=${t}`,
+          href: `${routes.vendorArea.requests}?tab=${t}`,
         }))}
       />
       {error === "save" && (
@@ -286,7 +286,7 @@ function NewRequest({ item, all, error }: { item: ProviderRequest; all: Provider
         <hr className={styles.rule} />
         <Facts
           rows={[
-            [TEXT.event, <Link key="event" href={routes.vendorEvent(event.id)} className={styles.factLink}>{event.title}</Link>],
+            [TEXT.event, <Link key="event" href={routes.vendorArea.event(event.id)} className={styles.factLink}>{event.title}</Link>],
             [TEXT.dateTimes, dateAndTimes(request)],
             [TEXT.budget, lkr(request.budgetLkr)],
           ]}
@@ -331,7 +331,7 @@ function NewRequest({ item, all, error }: { item: ProviderRequest; all: Provider
         <Link href={`${base}?dialog=accept`} scroll={false} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
           {TEXT.accept}
         </Link>
-        <Link href={routes.sendQuote(request.id)} className={forms.bigButton}>
+        <Link href={routes.vendorArea.quote(request.id)} className={forms.bigButton}>
           {TEXT.quote}
         </Link>
         <Link href={`${base}?dialog=decline`} scroll={false} className={`${forms.bigButton} ${styles.danger}`}>
@@ -347,7 +347,7 @@ function NewRequest({ item, all, error }: { item: ProviderRequest; all: Provider
 
 function Unverified({ item }: { item: ProviderRequest }) {
   const { request, event, organiser } = item;
-  const base = routes.providerRequest(request.id);
+  const base = routes.vendorArea.request(request.id);
   const aside = (
     <Panel title={TEXT.verification}>
       <PanelRow title={TEXT.notVerified} sub={TEXT.uploadNic} end={<Tag tone="warn">{TEXT.toDo}</Tag>} />
@@ -356,7 +356,7 @@ function Unverified({ item }: { item: ProviderRequest }) {
   return (
     <Columns aside={aside}>
       <div className={styles.form}>
-        <WorkHead back={routes.providerRequests} title={TEXT.requestTitle} lede={`${organiser.name} · ${event.title}`} />
+        <WorkHead back={routes.vendorArea.requests} title={TEXT.requestTitle} lede={`${organiser.name} · ${event.title}`} />
         <Banner tone="warn" title={TEXT.verifyTitle} detail={TEXT.verifyText} action={<MaybeLink className={styles.bannerLink}>{TEXT.getVerified}</MaybeLink>} />
         <section className={styles.card} aria-labelledby="request-title">
           <div className={styles.who}>
@@ -371,7 +371,7 @@ function Unverified({ item }: { item: ProviderRequest }) {
           </div>
           <Facts
             rows={[
-              [TEXT.event, <Link key="event" href={routes.vendorEvent(event.id)} className={styles.factLink}>{event.title}</Link>],
+              [TEXT.event, <Link key="event" href={routes.vendorArea.event(event.id)} className={styles.factLink}>{event.title}</Link>],
               [TEXT.dateTimes, dateAndTimes(request)],
               [TEXT.budget, lkr(request.budgetLkr)],
               [TEXT.service, request.brief.service],
@@ -382,7 +382,7 @@ function Unverified({ item }: { item: ProviderRequest }) {
           <button type="button" disabled className={`${forms.bigButton} ${styles.locked}`}>
             {TEXT.locked}
           </button>
-          <Link href={routes.sendQuote(request.id)} className={forms.bigButton}>
+          <Link href={routes.vendorArea.quote(request.id)} className={forms.bigButton}>
             {TEXT.quote}
           </Link>
           <Link href={`${base}?dialog=decline`} scroll={false} className={`${forms.bigButton} ${styles.danger}`}>
@@ -422,7 +422,7 @@ function Booked({ item, states }: { item: ProviderRequest; states: PartState[] }
   return (
     <Columns aside={aside}>
       <div className={styles.form}>
-        <BackLink href={routes.providerRequests} className={vendor.back} />
+        <BackLink href={routes.vendorArea.requests} className={vendor.back} />
         <section className={styles.done} aria-labelledby="done-title">
           <span className={styles.doneMark} aria-hidden="true" />
           <h1 id="done-title" className={styles.doneTitle}>
@@ -435,7 +435,7 @@ function Booked({ item, states }: { item: ProviderRequest; states: PartState[] }
           </div>
           <p className={styles.doneText}>{TEXT.told(organiser.name, deposit ? lkr(deposit.amountLkr) : "", deposit?.state === "paid")}</p>
           <div className={styles.doneButtons}>
-            <Link href={routes.providerBooking(request.id)} className={`${shell.button} ${shell.buttonPrimary}`}>
+            <Link href={routes.vendorArea.booking(request.id)} className={`${shell.button} ${shell.buttonPrimary}`}>
               {TEXT.openBooking}
             </Link>
             <MaybeLink className={`${shell.button} ${styles.greyButton}`}>{message(organiser)}</MaybeLink>
@@ -480,7 +480,7 @@ function QuoteSent({ item }: { item: ProviderRequest }) {
     <Columns aside={aside}>
       <div className={styles.form}>
         <WorkHead
-          back={routes.providerRequests}
+          back={routes.vendorArea.requests}
           title={TEXT.quoteSentTo(organiser.name)}
           lede={TEXT.sentLine(event.title, day(request.date), whenSaid(sentAt, new Date()))}
           tag={<Tag tone="plain">{TEXT.waiting}</Tag>}
@@ -495,7 +495,7 @@ function QuoteSent({ item }: { item: ProviderRequest }) {
           </Card>
         )}
         <div className={`${styles.actions} ${styles.actions40}`}>
-          <Link href={routes.sendQuote(request.id)} className={shell.button}>
+          <Link href={routes.vendorArea.quote(request.id)} className={shell.button}>
             {TEXT.editQuote}
           </Link>
           <MaybeLink className={shell.button}>{TEXT.messageOrganiser}</MaybeLink>
@@ -543,7 +543,7 @@ function QuoteAccepted({ item, states }: { item: ProviderRequest; states: PartSt
     <Columns aside={aside}>
       <div className={styles.form}>
         <WorkHead
-          back={routes.providerRequests}
+          back={routes.vendorArea.requests}
           title={TEXT.acceptedYourQuote(organiser.name)}
           lede={[event.title, lower(request.brief.service), day(request.date)].filter(Boolean).join(" · ")}
           tag={<Tag tone="good">{TEXT.bookedTag}</Tag>}
@@ -553,7 +553,7 @@ function QuoteAccepted({ item, states }: { item: ProviderRequest; states: PartSt
           <Facts rows={agreedFacts(request, states)} />
         </Card>
         <div className={styles.actions}>
-          <Link href={routes.providerBooking(request.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <Link href={routes.vendorArea.booking(request.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
             {TEXT.openBooking}
           </Link>
           <MaybeLink className={forms.bigButton}>{message(organiser)}</MaybeLink>
@@ -572,7 +572,7 @@ function QuoteDeclined({ item }: { item: ProviderRequest }) {
     <Columns aside={<NotePanel title={TEXT.notRank} text={TEXT.notRankText} />}>
       <div className={styles.form}>
         <WorkHead
-          back={routes.providerRequests}
+          back={routes.vendorArea.requests}
           title={TEXT.declinedYourQuote(organiser.name)}
           lede={[event.title, lower(request.brief.service), day(request.date)].filter(Boolean).join(" · ")}
           tag={<Tag tone="danger">{TEXT.declined}</Tag>}
@@ -586,7 +586,7 @@ function QuoteDeclined({ item }: { item: ProviderRequest }) {
           <Facts rows={quoteFacts(request, quote)} />
         </Card>
         <div className={styles.actions}>
-          <Link href={routes.providerJobs} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          <Link href={routes.vendorArea.jobs} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
             {TEXT.findSimilar}
           </Link>
           <MaybeLink className={forms.bigButton}>{message(organiser)}</MaybeLink>
@@ -602,7 +602,7 @@ function YouDeclined({ item }: { item: ProviderRequest }) {
     <Columns aside={<NotePanel title={TEXT.notRank} text={TEXT.notRankText} />}>
       <div className={styles.form}>
         <WorkHead
-          back={routes.providerRequests}
+          back={routes.vendorArea.requests}
           title={TEXT.youDeclined}
           lede={[organiser.name, event.title, day(request.date)].filter(Boolean).join(" · ")}
           tag={<Tag tone="danger">{TEXT.declined}</Tag>}
@@ -618,7 +618,7 @@ function YouDeclined({ item }: { item: ProviderRequest }) {
         <Card title={TEXT.requestTitle}>
           <Facts
             rows={[
-              [TEXT.event, <Link key="event" href={routes.vendorEvent(event.id)} className={styles.factLink}>{event.title}</Link>],
+              [TEXT.event, <Link key="event" href={routes.vendorArea.event(event.id)} className={styles.factLink}>{event.title}</Link>],
               [TEXT.dateTimes, dateAndTimes(request)],
               [TEXT.budget, lkr(request.budgetLkr)],
               [TEXT.service, request.brief.service],
@@ -626,7 +626,7 @@ function YouDeclined({ item }: { item: ProviderRequest }) {
           />
         </Card>
         <div className={styles.actions}>
-          <Link href={routes.providerRequests} className={forms.bigButton}>
+          <Link href={routes.vendorArea.requests} className={forms.bigButton}>
             {TEXT.backToRequests}
           </Link>
         </div>

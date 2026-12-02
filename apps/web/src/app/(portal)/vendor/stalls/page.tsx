@@ -107,7 +107,7 @@ type Query = {
   reported?: string;
 };
 
-const page = (query: Record<string, string>) => `${routes.vendorStalls}?${new URLSearchParams(query)}`;
+const page = (query: Record<string, string>) => `${routes.vendorArea.stalls}?${new URLSearchParams(query)}`;
 
 // The vendor's Stalls page (Figma V14): events taking stall applications with the vendor's own
 // state on each, an invitation banner, and the fees panel. ?tab=applications is My applications
@@ -123,7 +123,9 @@ export default async function VendorStallsPage({ searchParams }: { searchParams:
   const upcoming = rows.filter((r) => !ended(r) && (r.event.status === "published" || r.event.status === "postponed") && r.slots.length > 0);
   const invitations = rows.filter((r) => r.myInvitation);
   const applications = rows.filter((r) => r.myApplication || r.myStall || r.myRejection);
-  const tab: Tab = query.tab === "applications" || query.tab === "invitations" ? query.tab : "open";
+  // ?dialog=invitation is the old link to an invitation (before V76 became a tab): open the tab
+  const tab: Tab =
+    query.tab === "applications" || query.tab === "invitations" ? query.tab : query.dialog === "invitation" ? "invitations" : "open";
 
   // V76 replaces the list with the invitation it opens
   if (tab === "invitations") {
@@ -139,7 +141,7 @@ export default async function VendorStallsPage({ searchParams }: { searchParams:
       label={TEXT.tabsLabel}
       current={tab}
       tabs={[
-        { key: "open", label: TEXT.open(upcoming.length), href: routes.vendorStalls },
+        { key: "open", label: TEXT.open(upcoming.length), href: routes.vendorArea.stalls },
         { key: "applications", label: TEXT.applications(applications.length), href: page({ tab: "applications" }) },
         { key: "invitations", label: TEXT.invitations(invitations.length), href: page({ tab: "invitations" }) },
       ]}
@@ -188,7 +190,7 @@ export default async function VendorStallsPage({ searchParams }: { searchParams:
                 return (
                   <Link
                     key={type}
-                    href={next.length ? page({ types: next.join(",") }) : routes.vendorStalls}
+                    href={next.length ? page({ types: next.join(",") }) : routes.vendorArea.stalls}
                     scroll={false}
                     aria-pressed={on}
                     className={`${ui.searchChip} ${on ? styles.pillGreen : ""}`}
@@ -307,7 +309,7 @@ function SlotCard({ row, now }: { row: VendorStallEvent; now: Date }) {
   const open = applicationsOpen(event, row.slots, now);
   const free = open && !row.myStall && !row.myApplication && !row.myInvitation;
   const viewEvent = (
-    <Link href={routes.vendorEvent(event.id)} className={ui.rowButton} aria-label={TEXT.viewEventOf(event.title)}>
+    <Link href={routes.vendorArea.event(event.id)} className={ui.rowButton} aria-label={TEXT.viewEventOf(event.title)}>
       {TEXT.viewEvent}
     </Link>
   );
@@ -320,7 +322,7 @@ function SlotCard({ row, now }: { row: VendorStallEvent; now: Date }) {
       </span>
       <div className={styles.slotText}>
         <h2 className={styles.slotTitle}>
-          <Link href={routes.vendorEvent(event.id)}>{event.title}</Link>
+          <Link href={routes.vendorArea.event(event.id)}>{event.title}</Link>
         </h2>
         <p className={styles.slotSub}>{[row.organiser.name, eventDay(row)].filter(Boolean).join(" · ")}</p>
         <ul className={styles.slotChips}>
@@ -345,7 +347,7 @@ function SlotCard({ row, now }: { row: VendorStallEvent; now: Date }) {
       <span className={styles.slotTag}>{hasTag ? <StateTag row={row} /> : !open ? <Chip tone="neutral">{TEXT.closed}</Chip> : null}</span>
       <div className={styles.slotButtons}>
         {row.myStall ? (
-          <Link href={routes.vendorListingFor(event.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+          <Link href={routes.vendorArea.listingFor(event.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
             {TEXT.myListing}
           </Link>
         ) : row.myInvitation ? (
@@ -396,7 +398,7 @@ function ApplicationCard({ row, now }: { row: VendorStallEvent; now: Date }) {
       </span>
       <div className={styles.slotText}>
         <h2 className={styles.slotTitle}>
-          <Link href={routes.vendorEvent(event.id)}>{event.title}</Link>
+          <Link href={routes.vendorArea.event(event.id)}>{event.title}</Link>
         </h2>
         <p className={styles.slotSub}>{[row.organiser.name, eventDay(row), ...detail].filter(Boolean).join(" · ")}</p>
       </div>
@@ -415,14 +417,14 @@ function ApplicationCard({ row, now }: { row: VendorStallEvent; now: Date }) {
             </form>
           ) : row.myStall?.number ? (
             <>
-              <Link href={routes.vendorListingFor(event.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+              <Link href={routes.vendorArea.listingFor(event.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
                 {TEXT.myListing}
               </Link>
               {/* the venue map is its own slice (V81, O11) */}
               <MaybeLink className={ui.rowButton}>{TEXT.venueMap}</MaybeLink>
             </>
           ) : (
-            <Link href={routes.vendorEvent(event.id)} className={ui.rowButton} aria-label={TEXT.viewEventOf(event.title)}>
+            <Link href={routes.vendorArea.event(event.id)} className={ui.rowButton} aria-label={TEXT.viewEventOf(event.title)}>
               {TEXT.viewEvent}
             </Link>
           )}
@@ -548,7 +550,7 @@ function InvitationView({ row, rows, error }: { row: VendorStallEvent; rows: Ven
   return (
     <Columns aside={aside}>
       <div className={styles.stack}>
-        <BackLink href={routes.vendorStalls} className={styles.back} />
+        <BackLink href={routes.vendorArea.stalls} className={styles.back} />
         <div className={styles.inviteHead}>
           <h1 className={shell.pageTitle}>{INVITE_TEXT.title(organiser.name)}</h1>
           <p className={shell.lede}>{[event.title, eventDay(row), event.venueName].filter(Boolean).join(" · ")}</p>
@@ -593,7 +595,7 @@ function InvitationView({ row, rows, error }: { row: VendorStallEvent; rows: Ven
               {INVITE_TEXT.decline}
             </button>
           </form>
-          <Link href={`${routes.vendorEvent(event.id)}?tab=qa`} className={forms.bigButton}>
+          <Link href={`${routes.vendorArea.event(event.id)}?tab=qa`} className={forms.bigButton}>
             {INVITE_TEXT.ask}
           </Link>
         </div>
@@ -652,7 +654,7 @@ function ApplyDialog({ rows, eventId, type, error }: { rows: VendorStallEvent[];
   const fee = fees.length <= 1 ? lkr(fees[0] ?? 0) : open.map((s) => `${lkr(s.feeLkr)} ${s.type.toLowerCase()}`).join(" · ");
   const closes = open.map((s) => s.closesOn).sort()[0] ?? "";
   const rules = [...new Set(open.map((s) => s.rules).filter(Boolean))].join(" · ");
-  const close = routes.vendorStalls;
+  const close = routes.vendorArea.stalls;
 
   return (
     <Dialog
@@ -726,7 +728,7 @@ function ApplyDialog({ rows, eventId, type, error }: { rows: VendorStallEvent[];
 // what happened, and the receipt. Attaching files arrives with uploads (EN-03 storage).
 function ReportDialog({ rows, error }: { rows: VendorStallEvent[]; error?: string }) {
   const candidates = rows.filter((r) => r.myRejection?.feePaid && !r.myStall);
-  const close = routes.vendorStalls;
+  const close = routes.vendorArea.stalls;
   const one = candidates.length === 1;
 
   return (

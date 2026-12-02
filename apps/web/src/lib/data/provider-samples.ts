@@ -19,7 +19,7 @@ import { routes } from "@/lib/routes";
 // else is shared. Dates are the files' own (December 2026); "today" ones follow the clock.
 
 // Bump when the samples change shape, so a running next dev drops the old copy (provider-store.ts).
-export const SAMPLE_VERSION = 5;
+export const SAMPLE_VERSION = 6;
 
 // "2026-11-23T09:12:00+05:30": today in Sri Lanka at a set time
 // "YYYY-MM-DD", some days after today in Sri Lanka
@@ -547,7 +547,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
             tab: "stalls" as const,
             at: todayAt(now, "15:20", 6),
             unread: false,
-            action: { label: "Open", href: `${routes.vendorArea.listing}?stall=stall-cmf` },
+            action: { label: "Open", href: routes.vendorArea.listingFor("evt-colombo-music-fest") },
           },
         ]
       : [
@@ -951,7 +951,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
             id: "stall-cmf",
             organiserId: "org-agastra",
             eventTitle: "Colombo Music Fest",
-            eventId: "evt-cmf",
+            eventId: "evt-colombo-music-fest",
             date: "2026-12-12",
             venue: "Viharamahadevi Park, Colombo",
             types: ["Food", "Drinks"],
@@ -974,7 +974,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
             id: "stall-negombo",
             organiserId: "org-wave",
             eventTitle: "Negombo Beach Night",
-            eventId: "evt-negombo",
+            eventId: "evt-negombo-beach-night",
             date: "2027-01-09",
             venue: "Negombo Beach",
             types: ["Food", "Drinks", "Merchandise"],
@@ -988,7 +988,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
             id: "stall-techexpo",
             organiserId: "org-techlk",
             eventTitle: "Tech Expo 2027",
-            eventId: "evt-techexpo",
+            eventId: "evt-tech-expo-2027",
             date: "2027-01-15",
             venue: "BMICH, Colombo",
             types: ["Food"],
@@ -1011,7 +1011,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
             id: "stall-kandy",
             organiserId: "org-hill",
             eventTitle: "Kandy Food Carnival",
-            eventId: "evt-kandy",
+            eventId: "evt-kandy-food-carnival",
             date: "2026-12-20",
             venue: "Kandy City Centre",
             types: ["Food"],
@@ -1158,7 +1158,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
         liked: false,
         stallId: null,
         jobId: null,
-        eventId: "evt-kandy",
+        eventId: "evt-kandy-food-carnival",
         comments: [
           { id: "c-1", by: "Brew Bros · Vendor", text: "Any drinks slots left?", at: todayAt(now, "07:30") },
           { id: "c-2", by: "Hill Events · Organiser", text: "Two left! Apply by 13 Dec.", at: todayAt(now, "08:30") },
@@ -1178,7 +1178,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
         liked: false,
         stallId: vendor ? "stall-cmf" : null,
         jobId: vendor ? null : "job-techlk",
-        eventId: "evt-cmf",
+        eventId: "evt-colombo-music-fest",
         comments: [],
       },
       {
@@ -1188,7 +1188,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
         kind: "promo",
         tag: "Promo",
         title: "Line-up reveal · Music Fest",
-        eventId: "evt-cmf",
+        eventId: "evt-colombo-music-fest",
         detail: "Agastra Events · 1.2k likes · 86 comments",
         side: "",
         at: todayAt(now, "18:00", 1),
@@ -1206,7 +1206,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
         tag: "Tech",
         title: "Tech Expo 2027",
         detail: "Thu 15 Jan · BMICH, Colombo",
-        eventId: "evt-techexpo",
+        eventId: "evt-tech-expo-2027",
         side: "Job post open",
         at: todayAt(now, "12:00", 2),
         liked: false,
@@ -1304,7 +1304,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
       },
       {
         id: "th-setup",
-        eventId: "evt-cmf",
+        eventId: "evt-colombo-music-fest",
         communityId: null,
         title: vendor ? "Vendor setup starts at 1 PM on the day" : "Media passes at the desk by Gate B",
         body: vendor ? "Gate C is the vendor entrance. Bring your stall number on your phone." : "Booked photographers and crew collect passes from 2 PM. Bring your booking ref on your phone.",
@@ -1321,7 +1321,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
       },
       {
         id: "th-meet",
-        eventId: "evt-cmf",
+        eventId: "evt-colombo-music-fest",
         communityId: null,
         title: "Who's going? Meet at Gate 2 at 6",
         body: "First time at Music Fest. Anyone want to meet up before the main stage?",
@@ -1338,7 +1338,7 @@ export function sampleProviderState(kind: ProviderKind, now: Date): ProviderStat
       },
       {
         id: "th-kottu",
-        eventId: "evt-cmf",
+        eventId: "evt-colombo-music-fest",
         communityId: null,
         title: vendor ? "Kottu at B-14 all night" : "Photo pit open from the first set",
         body: vendor ? "Come say hi at the food court." : "I'll be shooting all three stages. Wave if you see me!",
@@ -1395,7 +1395,7 @@ function sampleEvents(vendor: boolean, name: string, now: Date): ProviderState["
   });
   return [
     {
-      id: "evt-cmf",
+      id: "evt-colombo-music-fest",
       title: "Colombo Music Fest",
       organiserId: "org-agastra",
       date: "2026-12-12",
@@ -1446,9 +1446,9 @@ function sampleEvents(vendor: boolean, name: string, now: Date): ProviderState["
       boardPosts: 86,
       link: "tzra.lk/cmf26",
     },
-    brief("evt-kandy", "Kandy Food Carnival", "org-hill", "2026-12-20", "Kandy City Centre", "Food festival", "A day of street food from across the hill country, with a kids' corner and live music."),
-    brief("evt-negombo", "Negombo Beach Night", "org-wave", "2027-01-09", "Negombo Beach", "Beach party", "Music, food and drinks on the beach from sunset to 1 AM."),
-    brief("evt-techexpo", "Tech Expo 2027", "org-techlk", "2027-01-15", "BMICH, Colombo", "Conference", "Two days of talks and demos from Sri Lanka's tech companies, with a launch night."),
+    brief("evt-kandy-food-carnival", "Kandy Food Carnival", "org-hill", "2026-12-20", "Kandy City Centre", "Food festival", "A day of street food from across the hill country, with a kids' corner and live music."),
+    brief("evt-negombo-beach-night", "Negombo Beach Night", "org-wave", "2027-01-09", "Negombo Beach", "Beach party", "Music, food and drinks on the beach from sunset to 1 AM."),
+    brief("evt-tech-expo-2027", "Tech Expo 2027", "org-techlk", "2027-01-15", "BMICH, Colombo", "Conference", "Two days of talks and demos from Sri Lanka's tech companies, with a launch night."),
     brief("evt-galle", "Galle Fort Fiesta", "org-fort", "2026-11-28", "Galle Fort", "Street festival", "Music and food inside the fort walls."),
   ];
 }

@@ -80,7 +80,7 @@ export default async function BookingRequestsPage({ searchParams }: { searchPara
         </div>
         <p className={styles.panelText}>{rate === null ? TEXT.rateNone : TEXT.rateText}</p>
       </Panel>
-      <Panel title={TEXT.freeDates} link={{ label: TEXT.calendar, href: routes.availability }}>
+      <Panel title={TEXT.freeDates} link={{ label: TEXT.calendar, href: routes.vendorArea.availability }}>
         <FreeDays busy={me?.bookedDates ?? []} now={now} />
       </Panel>
     </>
@@ -95,7 +95,7 @@ export default async function BookingRequestsPage({ searchParams }: { searchPara
         tabs={TABS.map((t) => ({
           key: t,
           label: TEXT.count(TEXT.tabs[t], t === "all" ? counts.all : counts[t]),
-          href: t === "all" ? routes.providerRequests : `${routes.providerRequests}?tab=${t}`,
+          href: t === "all" ? routes.vendorArea.requests : `${routes.vendorArea.requests}?tab=${t}`,
         }))}
       />
       {requests.length === 0 || (tab !== "all" && counts[tab] === 0) ? (
@@ -159,7 +159,7 @@ function RequestCard({ item, now }: { item: ProviderRequest; now: Date }) {
       tag = <Tag tone="danger">{TEXT.tag.declined}</Tag>;
   }
   return (
-    <Link href={routes.providerRequest(request.id)} className={styles.listCard}>
+    <Link href={routes.vendorArea.request(request.id)} className={styles.listCard}>
       <Thumb size={48} shape="round" />
       <span>
         <span className={styles.listTitle}>{title}</span>
@@ -187,7 +187,7 @@ function FreeDays({ busy, now }: { busy: string[]; now: Date }) {
   return (
     <div className={styles.dayChips}>
       {free.map((date) => (
-        <Link key={date} href={`${routes.availability}?month=${date.slice(0, 7)}`} className={ui.searchChip} aria-label={`${day(date)}, free`}>
+        <Link key={date} href={`${routes.vendorArea.availability}?month=${date.slice(0, 7)}`} className={ui.searchChip} aria-label={`${day(date)}, free`}>
           {day(date)}
         </Link>
       ))}

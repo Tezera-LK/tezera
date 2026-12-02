@@ -118,7 +118,7 @@ export default async function MyBookingsPage({ searchParams }: { searchParams: P
         title={TEXT.title}
         lede={TEXT.lede}
         end={
-          <Link href={routes.availability} className={shell.button}>
+          <Link href={routes.vendorArea.availability} className={shell.button}>
             {TEXT.calendarView}
           </Link>
         }
@@ -126,7 +126,7 @@ export default async function MyBookingsPage({ searchParams }: { searchParams: P
       <Tabs
         label={TEXT.tabsLabel}
         current={tab}
-        tabs={TABS.map((t) => ({ key: t, label: `${TEXT.tabs[t]} · ${of(t).length}`, href: t === "upcoming" ? routes.providerBookings : `${routes.providerBookings}?tab=${t}` }))}
+        tabs={TABS.map((t) => ({ key: t, label: `${TEXT.tabs[t]} · ${of(t).length}`, href: t === "upcoming" ? routes.vendorArea.bookings : `${routes.vendorArea.bookings}?tab=${t}` }))}
       />
       {groups.every((g) => g.items.length === 0) ? (
         <p className={ui.muted}>{TEXT.empty[tab]}</p>
@@ -163,7 +163,7 @@ function BookingRow({ item, records, now, review }: { item: ProviderRequest; rec
   return (
     <Row
       thumb
-      href={routes.providerBooking(request.id)}
+      href={routes.vendorArea.booking(request.id)}
       title={title}
       sub={[organiser.name, day(request.date), extra].filter(Boolean).join(" · ")}
       end={
