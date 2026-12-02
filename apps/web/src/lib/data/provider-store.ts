@@ -1,6 +1,6 @@
 import "server-only";
 import { SAMPLE_VERSION, sampleProviderState } from "@/lib/data/provider-samples";
-import type { ProviderKind, ProviderState } from "@/lib/data/provider-types";
+import type { ProviderKind, StoredProviderState } from "@/lib/data/provider-types";
 
 // STAND-IN for the vendor and freelancer records (EN-03) while there's no backend, kept in the dev
 // server's memory like event-store.ts. One copy per provider kind, so "View as" Vendor and Freelancer
@@ -8,11 +8,11 @@ import type { ProviderKind, ProviderState } from "@/lib/data/provider-types";
 // Resets when the dev server restarts. Phase B deletes this file.
 
 const globalStore = globalThis as typeof globalThis & {
-  __tezeraDevProviders?: Partial<Record<ProviderKind, ProviderState>>;
+  __tezeraDevProviders?: Partial<Record<ProviderKind, StoredProviderState>>;
   __tezeraDevProvidersVersion?: number;
 };
 
-function state(kind: ProviderKind): ProviderState {
+function state(kind: ProviderKind): StoredProviderState {
   // samples changed since the store was filled (an edit during next dev): start again from them
   if (globalStore.__tezeraDevProvidersVersion !== SAMPLE_VERSION) {
     globalStore.__tezeraDevProviders = {};
@@ -24,12 +24,12 @@ function state(kind: ProviderKind): ProviderState {
 }
 
 // A copy of everything, so a caller can't change the store by accident.
-export function readProviderState(kind: ProviderKind): ProviderState {
+export function readProviderState(kind: ProviderKind): StoredProviderState {
   return structuredClone(state(kind));
 }
 
 // Changes the store in place and returns what `change` returns, as a copy.
-export function writeProviderState<T>(kind: ProviderKind, change: (draft: ProviderState) => T): T {
+export function writeProviderState<T>(kind: ProviderKind, change: (draft: StoredProviderState) => T): T {
   return structuredClone(change(state(kind)));
 }
 

@@ -54,8 +54,8 @@ export const PLATFORM_NUMBERS: PlatformNumbers = {
     { label: "30 Nov", value: 14 },
   ],
   busiest: [
-    { name: "Colombo Music Fest", detail: "Agastra Events · 1,284 going" },
-    { name: "Jazz on the Green", detail: "Agastra Events · 642 going" },
+    { name: "Colombo Music Fest", detail: "Islander Events Lanka · 1,284 going" },
+    { name: "Jazz on the Green", detail: "Islander Events Lanka · 642 going" },
     { name: "Galle Fort Food Fair", detail: "Lotus Live Events · 410 going" },
   ],
 };
@@ -361,7 +361,7 @@ export function sampleAdminData(now: Date): AdminData {
         account: "promo.deals.lk",
         voices: [
           { who: "Nadeesha F.", reason: "Spam or scam", quote: "Sends every attendee the same link to 'cheap tickets'." },
-          { who: "Agastra Events", reason: "Spam or scam", quote: "Posting fake ticket offers under our events." },
+          { who: "Islander Events Lanka", reason: "Spam or scam", quote: "Posting fake ticket offers under our events." },
         ],
         content: {
           author: "promo.deals.lk",
@@ -441,7 +441,7 @@ export function sampleAdminData(now: Date): AdminData {
         pickedBy: null,
         outcome: null,
         account: "Lanka Lime Juice",
-        voices: [{ who: "Agastra Events", reason: "Wrong details", quote: "The stall listing says C-07 but they were moved to C-09." }],
+        voices: [{ who: "Islander Events Lanka", reason: "Wrong details", quote: "The stall listing says C-07 but they were moved to C-09." }],
         content: {
           author: "Lanka Lime Juice",
           meta: "Vendor · stall listing",
@@ -458,7 +458,7 @@ export function sampleAdminData(now: Date): AdminData {
       {
         id: "rep-night-owl",
         kind: "comment",
-        title: "Comment on an Agastra Events post",
+        title: "Comment on an Islander Events Lanka post",
         byline: "by night_owl_lk",
         mainReason: "Harassment or hate",
         count: 2,
@@ -472,7 +472,7 @@ export function sampleAdminData(now: Date): AdminData {
           author: "night_owl_lk",
           meta: "Attendee · comment",
           text: "Nobody wants people like you at this festival. Stay home.",
-          where: "Agastra Events · feed post",
+          where: "Islander Events Lanka · feed post",
         },
         event: null,
         about: [
@@ -511,13 +511,13 @@ export function sampleAdminData(now: Date): AdminData {
         ],
       },
       {
-        id: "chat-agastra",
-        name: "Agastra Events",
+        id: "chat-islander",
+        name: "Islander Events Lanka",
         meta: "Organiser · verified",
         headline: "Organiser · company · Colombo",
         status: "open",
         assignee: null,
-        messages: [{ from: "them", author: "Agastra Events", text: "Could you add a Galle community? Lots of our fans are from the south.", at: ago(5 * HOUR) }],
+        messages: [{ from: "them", author: "Islander Events Lanka", text: "Could you add a Galle community? Lots of our fans are from the south.", at: ago(5 * HOUR) }],
         about: [
           ["Role", "Organiser"],
           ["Verification", "Verified"],

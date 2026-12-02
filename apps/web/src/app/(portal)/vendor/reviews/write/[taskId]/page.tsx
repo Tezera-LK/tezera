@@ -35,7 +35,7 @@ const TEXT = {
   bothText: (who: string) => `${who} rates your quality, punctuality, communication and value for money.`,
 } as const;
 
-// "Review Agastra Events" (Figma V20, F20): three scores out of 5 and a review.
+// "Review Islander Events Lanka" (Figma V20, F20): three scores out of 5 and a review.
 export default async function ReviewOrganiserPage({ params, searchParams }: { params: Promise<{ taskId: string }>; searchParams: Promise<{ error?: string; text?: string }> }) {
   const session = await requireRole("vendor", "freelancer");
   const { taskId } = await params;

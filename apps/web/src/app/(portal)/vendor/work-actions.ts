@@ -35,12 +35,12 @@ const withQuery = (path: string, query: Record<string, string>) => `${path}?${ne
 
 // Clears every page, on both sides, that shows this request or booking.
 function refreshRequest(request: Pick<BookingRequest, "id" | "eventId" | "fromJob">) {
-  revalidatePath(routes.providerRequests);
-  revalidatePath(routes.providerRequest(request.id));
-  revalidatePath(routes.providerBookings);
-  revalidatePath(routes.providerBooking(request.id));
-  revalidatePath(routes.availability);
-  revalidatePath(routes.vendorEvent(request.eventId));
+  revalidatePath(routes.vendorArea.requests);
+  revalidatePath(routes.vendorArea.request(request.id));
+  revalidatePath(routes.vendorArea.bookings);
+  revalidatePath(routes.vendorArea.booking(request.id));
+  revalidatePath(routes.vendorArea.availability);
+  revalidatePath(routes.vendorArea.event(request.eventId));
   // the organiser's request (O78), booking (O22), Hiring tab (O14), payments (O60) and dashboard
   revalidatePath(routes.bookingRequest(request.id));
   revalidatePath(routes.booking(request.id));
@@ -52,8 +52,8 @@ function refreshRequest(request: Pick<BookingRequest, "id" | "eventId" | "fromJo
 }
 
 function refreshJob(jobId: string, eventId: string) {
-  revalidatePath(routes.providerJobs);
-  revalidatePath(routes.providerJob(jobId));
+  revalidatePath(routes.vendorArea.jobs);
+  revalidatePath(routes.vendorArea.job(jobId));
   // the organiser's compare page (O21) and Hiring tab (O14)
   revalidatePath(routes.job(jobId));
   revalidatePath(routes.eventHiring(eventId));
@@ -63,7 +63,7 @@ function refreshJob(jobId: string, eventId: string) {
 async function loadRequest(id: string) {
   const session = await requireRole("vendor", "freelancer");
   const found = await getMyRequest(session, id);
-  if (!found) redirect(routes.providerRequests);
+  if (!found) redirect(routes.vendorArea.requests);
   return { session, ...found };
 }
 
@@ -79,7 +79,7 @@ async function save(session: Session, request: BookingRequest, patch: Partial<Bo
 // until you're verified (F46). The day shows as booked on your calendar (F17) and to organisers.
 export async function acceptRequest(requestId: string, form: FormData) {
   const { session, request } = await loadRequest(requestId);
-  const page = routes.providerRequest(requestId);
+  const page = routes.vendorArea.request(requestId);
   if (request.status !== "waiting") redirect(page);
   const me = await getMyHireProvider(session);
   if (!me?.verified) redirect(withQuery(page, { error: "verify" }));
@@ -98,14 +98,14 @@ const DECLINE_REASONS: Record<string, string> = {
 // "Decline request" (F50): the organiser is told; they see the reason only with a note.
 export async function declineRequest(requestId: string, form: FormData) {
   const { session, request } = await loadRequest(requestId);
-  const page = routes.providerRequest(requestId);
+  const page = routes.vendorArea.request(requestId);
   if (request.status !== "waiting") redirect(page);
   const reason = DECLINE_REASONS[field(form, "reason")];
   const note = field(form, "note");
   if (!reason) redirect(withQuery(page, { dialog: "decline", error: "reason" }));
   if (note.length > 500) redirect(withQuery(page, { dialog: "decline", error: "note" }));
   await save(session, request, { status: "declined", answeredAt: new Date().toISOString(), declineReason: reason, declineNote: note }, page);
-  redirect(withQuery(routes.providerRequests, { tab: "declined" }));
+  redirect(withQuery(routes.vendorArea.requests, { tab: "declined" }));
 }
 
 // The payments a quote form sends: the deposit (as a share of the price, or an amount) and up to
@@ -136,8 +136,8 @@ const QUOTE_FIELDS = ["price", "includes", "deposit", "depositDue", "pay1", "due
 // It waits on the organiser's request page (O78) until they accept or decline.
 export async function sendQuote(requestId: string, form: FormData) {
   const { session, request } = await loadRequest(requestId);
-  const back = routes.sendQuote(requestId);
-  if (request.status !== "waiting" && request.status !== "quoted") redirect(routes.providerRequest(requestId));
+  const back = routes.vendorArea.quote(requestId);
+  if (request.status !== "waiting" && request.status !== "quoted") redirect(routes.vendorArea.request(requestId));
   const price = readLkr(field(form, "price"));
   const payments = readPayments(form, price);
   const message = field(form, "message");
@@ -163,15 +163,15 @@ export async function sendQuote(requestId: string, form: FormData) {
     },
     back,
   );
-  redirect(routes.providerRequest(requestId));
+  redirect(routes.vendorArea.request(requestId));
 }
 
 // "Withdraw quote" (F51): the request goes back to New, as if you hadn't answered yet.
 export async function withdrawQuote(requestId: string) {
   const { session, request } = await loadRequest(requestId);
-  if (request.status !== "quoted") redirect(routes.providerRequest(requestId));
-  await save(session, request, { status: "waiting", answeredAt: null, quote: null }, routes.providerRequest(requestId));
-  redirect(routes.providerRequest(requestId));
+  if (request.status !== "quoted") redirect(routes.vendorArea.request(requestId));
+  await save(session, request, { status: "waiting", answeredAt: null, quote: null }, routes.vendorArea.request(requestId));
+  redirect(routes.vendorArea.request(requestId));
 }
 
 // ---------- Job posts (F11, F58, F59, F10) ----------
@@ -179,7 +179,7 @@ export async function withdrawQuote(requestId: string) {
 async function loadJob(id: string) {
   const session = await requireRole("vendor", "freelancer");
   const [found, me] = await Promise.all([getMyJob(session, id), getMyHireProvider(session)]);
-  if (!found || !me) redirect(routes.providerJobs);
+  if (!found || !me) redirect(routes.vendorArea.jobs);
   return { session, me, ...found };
 }
 
@@ -189,10 +189,10 @@ const APPLY_FIELDS = ["price", "deposit", "pay1", "due1", "pay2", "due2", "pay3"
 // Sending again before they decide replaces it ("Edit your quote", F58).
 export async function applyToJob(jobId: string, form: FormData) {
   const { session, me, job } = await loadJob(jobId);
-  const back = routes.applyToJob(jobId);
-  if (!takesQuotes(job)) redirect(withQuery(routes.providerJob(jobId), { error: "closed" }));
+  const back = routes.vendorArea.apply(jobId);
+  if (!takesQuotes(job)) redirect(withQuery(routes.vendorArea.job(jobId), { error: "closed" }));
   const mine = job.quotes.find((q) => q.providerId === me.id);
-  if (mine && mine.status !== "open") redirect(routes.providerJob(jobId));
+  if (mine && mine.status !== "open") redirect(routes.vendorArea.job(jobId));
 
   const price = readLkr(field(form, "price"));
   const payments = readPayments(form, price);
@@ -218,20 +218,20 @@ export async function applyToJob(jobId: string, form: FormData) {
   });
   if (!result.ok) redirect(withQuery(back, { error: "save" }));
   refreshJob(jobId, job.eventId);
-  redirect(withQuery(routes.providerJob(jobId), { sent: "1" }));
+  redirect(withQuery(routes.vendorArea.job(jobId), { sent: "1" }));
 }
 
 // "Withdraw" (F58, F59): your quote leaves the organiser's compare page, and shows as Withdrawn.
 export async function withdrawApplication(jobId: string) {
   const { session, me, job } = await loadJob(jobId);
   const mine = job.quotes.find((q) => q.providerId === me.id && q.status === "open");
-  if (!mine) redirect(routes.providerJob(jobId));
+  if (!mine) redirect(routes.vendorArea.job(jobId));
   await updateMyJob(session, jobId, {
     quotes: job.quotes.filter((q) => q.id !== mine.id),
     withdrawn: [...(job.withdrawn ?? []), { providerId: me.id, priceLkr: mine.priceLkr, at: new Date().toISOString() }],
   });
   refreshJob(jobId, job.eventId);
-  redirect(withQuery(routes.providerJobs, { tab: "applications" }));
+  redirect(withQuery(routes.vendorArea.jobs, { tab: "applications" }));
 }
 
 // "Save" (F10, F57): keeps the post on My applications' Saved tab; again to unsave.
@@ -241,14 +241,14 @@ export async function toggleSaveJob(jobId: string, form: FormData) {
   await updateMyJob(session, jobId, { savedBy: saved.includes(me.id) ? saved.filter((id) => id !== me.id) : [...saved, me.id] });
   refreshJob(jobId, job.eventId);
   const back = field(form, "back");
-  redirect(back.startsWith("/vendor/") ? back : routes.providerJob(jobId));
+  redirect(back.startsWith("/vendor/") ? back : routes.vendorArea.job(jobId));
 }
 
 // ---------- Bookings (F63, F65, F67, F68, F72, F73) ----------
 
 async function loadBooking(id: string) {
   const found = await loadRequest(id);
-  if (found.request.status !== "accepted") redirect(routes.providerBooking(id));
+  if (found.request.status !== "accepted") redirect(routes.vendorArea.booking(id));
   return found;
 }
 
@@ -264,7 +264,7 @@ const CANCEL_REASONS: Record<string, string> = {
 // organiser sees it as cancelled by the provider (O85).
 export async function cancelBooking(bookingId: string, form: FormData) {
   const { session, request } = await loadBooking(bookingId);
-  const page = routes.providerBooking(bookingId);
+  const page = routes.vendorArea.booking(bookingId);
   if (request.completedAt) redirect(page);
   const reason = CANCEL_REASONS[field(form, "reason")];
   const note = field(form, "note");
@@ -297,11 +297,11 @@ export async function cancelBooking(bookingId: string, form: FormData) {
 }
 
 
-// "Send to Agastra Events" (F65): new terms the organiser has to accept (on O22) before anything
+// "Send to Islander Events Lanka" (F65): new terms the organiser has to accept (on O22) before anything
 // changes. Payments already received can't change; the rest must add up to the new price.
 export async function proposeTerms(bookingId: string, form: FormData) {
   const { session, request } = await loadBooking(bookingId);
-  const back = routes.providerTerms(bookingId);
+  const back = routes.vendorArea.changeTerms(bookingId);
   const states = paymentStates(request, await listMyPaymentRecords(session), new Date());
   const price = readLkr(field(form, "price"));
   const payments = request.payments.map((part, i) =>
@@ -336,15 +336,15 @@ export async function proposeTerms(bookingId: string, form: FormData) {
     },
     back,
   );
-  redirect(routes.providerBooking(bookingId));
+  redirect(routes.vendorArea.booking(bookingId));
 }
 
 // "Withdraw" (F66): your proposal goes; the booking stays as it was.
 export async function withdrawTerms(bookingId: string) {
   const { session, request } = await loadBooking(bookingId);
-  if (request.proposedTerms?.by !== "provider") redirect(routes.providerBooking(bookingId));
-  await save(session, request, { proposedTerms: null }, routes.providerBooking(bookingId));
-  redirect(routes.providerBooking(bookingId));
+  if (request.proposedTerms?.by !== "provider") redirect(routes.vendorArea.booking(bookingId));
+  await save(session, request, { proposedTerms: null }, routes.vendorArea.booking(bookingId));
+  redirect(routes.vendorArea.booking(bookingId));
 }
 
 // "Accept new terms" and "Decline" (F67): the organiser's proposal (O83). Accepting moves the
@@ -352,7 +352,7 @@ export async function withdrawTerms(bookingId: string) {
 export async function answerTerms(bookingId: string, accept: boolean) {
   const { session, request } = await loadBooking(bookingId);
   const terms = request.proposedTerms;
-  if (!terms || terms.by === "provider") redirect(routes.providerBooking(bookingId));
+  if (!terms || terms.by === "provider") redirect(routes.vendorArea.booking(bookingId));
   const changes: Partial<BookingRequest> = accept
     ? {
         date: terms.date || request.date,
@@ -363,8 +363,8 @@ export async function answerTerms(bookingId: string, accept: boolean) {
         ...(request.quote ? { quote: { ...request.quote, priceLkr: terms.priceLkr, payments: terms.payments } } : {}),
       }
     : {};
-  await save(session, request, { ...changes, proposedTerms: null }, routes.providerBooking(bookingId));
-  redirect(routes.providerBooking(bookingId));
+  await save(session, request, { ...changes, proposedTerms: null }, routes.vendorArea.booking(bookingId));
+  redirect(routes.vendorArea.booking(bookingId));
 }
 
 const HOW: Record<string, string> = { bank: "Bank transfer", cash: "Cash", card: "Card" };
@@ -373,7 +373,7 @@ const HOW: Record<string, string> = { bank: "Bank transfer", cash: "Cash", card:
 // it shows as paid on the organiser's booking (O22) and payments (O60).
 export async function markReceived(bookingId: string, form: FormData) {
   const { session, request } = await loadBooking(bookingId);
-  const page = routes.providerBooking(bookingId);
+  const page = routes.vendorArea.booking(bookingId);
   const index = Number(field(form, "part"));
   const states = paymentStates(request, await listMyPaymentRecords(session), new Date());
   const part = states[index];
@@ -414,7 +414,7 @@ const PROBLEMS: Record<string, string> = {
 // booking history (O22) shows that a problem was reported.
 export async function reportProblem(bookingId: string, form: FormData) {
   const { session, request } = await loadRequest(bookingId);
-  const page = routes.providerBooking(bookingId);
+  const page = routes.vendorArea.booking(bookingId);
   const reason = PROBLEMS[field(form, "reason")];
   const text = field(form, "text");
   if (!reason) redirect(withQuery(page, { dialog: "report", error: "reason" }));
@@ -426,7 +426,7 @@ export async function reportProblem(bookingId: string, form: FormData) {
 // "Send a reminder" (F73): the organiser is reminded of an overdue instalment (EN-09 sends it).
 export async function sendReminder(bookingId: string) {
   const { session, request } = await loadBooking(bookingId);
-  const page = routes.providerBooking(bookingId);
+  const page = routes.vendorArea.booking(bookingId);
   await save(session, request, { remindedAt: [...(request.remindedAt ?? []), new Date().toISOString()] }, page);
   redirect(withQuery(page, { sent: "reminder" }));
 }
@@ -444,7 +444,7 @@ export async function markDays(form: FormData) {
   const kind = KINDS[field(form, "kind") as keyof typeof KINDS];
   const note = field(form, "note");
   const month = from.slice(0, 7);
-  const back = (error: string) => redirect(withQuery(routes.availability, { month, dialog: "mark", from, to, error }));
+  const back = (error: string) => redirect(withQuery(routes.vendorArea.availability, { month, dialog: "mark", from, to, error }));
   const date = /^\d{4}-\d{2}-\d{2}$/;
   if (!date.test(from) || !date.test(to) || to < from) back("dates");
   if (from < colomboDay(new Date())) back("past");
@@ -454,7 +454,7 @@ export async function markDays(form: FormData) {
   const result = await saveMyMarkedDays(session, [...days, { id: `md-${Date.now().toString(36)}`, from, to, kind, note }]);
   if (!result.ok) back("save");
   refreshCalendar();
-  redirect(withQuery(routes.availability, { month }));
+  redirect(withQuery(routes.vendorArea.availability, { month }));
 }
 
 // "Clear" (F17): the marked days are free again.
@@ -463,12 +463,12 @@ export async function clearDays(id: string, month: string) {
   const days = await listMyMarkedDays(session);
   await saveMyMarkedDays(session, days.filter((d) => d.id !== id));
   refreshCalendar();
-  redirect(/^\d{4}-\d{2}$/.test(month) ? withQuery(routes.availability, { month }) : routes.availability);
+  redirect(/^\d{4}-\d{2}$/.test(month) ? withQuery(routes.vendorArea.availability, { month }) : routes.vendorArea.availability);
 }
 
 function refreshCalendar() {
-  revalidatePath(routes.availability);
-  revalidatePath(routes.providerRequests);
+  revalidatePath(routes.vendorArea.availability);
+  revalidatePath(routes.vendorArea.requests);
   // the organiser's search (O17) and provider profiles (O18)
   revalidatePath(routes.hiring);
 }

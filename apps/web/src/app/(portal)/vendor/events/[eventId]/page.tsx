@@ -118,7 +118,7 @@ export default async function ProviderEventPage({ params, searchParams }: Props)
   // the role's "home" tab has the tall photo, the chips and the organiser row (V07, F07)
   const home = vendor ? tab === "vendors" : tab === "lineup";
   const { event, organiser } = data;
-  const base = routes.vendorEvent(event.id);
+  const base = routes.vendorArea.event(event.id);
   const tabHref = (t: Tab) => `${base}?tab=${t}`;
   const questions = shownQuestions(event.questions, myId);
   const state = eventState(event);
@@ -148,7 +148,7 @@ export default async function ProviderEventPage({ params, searchParams }: Props)
   return (
     <Columns aside={aside}>
       <div className={styles.stack}>
-        <BackLink href={vendor ? routes.vendorStalls : routes.vendorTools} className={styles.back} />
+        <BackLink href={vendor ? routes.vendorArea.stalls : routes.vendorTools} className={styles.back} />
 
         <div className={styles.photo}>
           <Thumb size={744} height={home ? 260 : 200} shape="image" />
@@ -248,35 +248,35 @@ function MainButton({ data, vendor }: { data: ProviderEvent; vendor: boolean }) 
   const primary = `${shell.button} ${shell.buttonPrimary}`;
   if (!vendor) {
     return data.myBooking ? (
-      <Link href={routes.providerBooking(data.myBooking.id)} className={primary}>
+      <Link href={routes.vendorArea.booking(data.myBooking.id)} className={primary}>
         {TEXT.myBooking(data.myBooking.brief.service)}
       </Link>
     ) : null;
   }
   if (data.myStall) {
     return (
-      <Link href={routes.vendorListingFor(data.event.id)} className={primary}>
+      <Link href={routes.vendorArea.listingFor(data.event.id)} className={primary}>
         {TEXT.myStall(data.myStall.number)}
       </Link>
     );
   }
   if (data.myInvitation) {
     return (
-      <Link href={`${routes.vendorStalls}?tab=invitations&invitation=${data.myInvitation.id}`} className={primary}>
+      <Link href={`${routes.vendorArea.stalls}?tab=invitations&invitation=${data.myInvitation.id}`} className={primary}>
         {TEXT.seeInvitation}
       </Link>
     );
   }
   if (data.myApplication) {
     return (
-      <Link href={`${routes.vendorStalls}?tab=applications`} className={primary}>
+      <Link href={`${routes.vendorArea.stalls}?tab=applications`} className={primary}>
         {TEXT.applicationSent}
       </Link>
     );
   }
   if (applicationsOpen(data.event, data.slots)) {
     return (
-      <Link href={`${routes.vendorStalls}?dialog=apply&event=${encodeURIComponent(data.event.id)}`} className={primary}>
+      <Link href={`${routes.vendorArea.stalls}?dialog=apply&event=${encodeURIComponent(data.event.id)}`} className={primary}>
         {TEXT.applyForStall}
       </Link>
     );
@@ -363,7 +363,7 @@ function QuestionsPreview({
   );
 }
 
-// One question: answered ("Answered by Agastra Events: …"), or yours and waiting, tinted with a
+// One question: answered ("Answered by Islander Events Lanka: …"), or yours and waiting, tinted with a
 // "Waiting" tag (V89). `full` adds when, as the Q&A tab does ("· 3 days ago").
 function QuestionRow({ question, organiserName, myId, full = false }: { question: Question; organiserName: string; myId: string | null; full?: boolean }) {
   const mine = myId !== null && question.askedById === myId;
@@ -395,7 +395,7 @@ function ShotList({ data }: { data: ProviderEvent }) {
           {data.myBooking ? TEXT.shotList : TEXT.lineupTitle}
         </h2>
         {data.myBooking && (
-          <Link href={`${routes.providerBooking(data.myBooking.id)}?dialog=brief`} className={ui.textLink}>
+          <Link href={`${routes.vendorArea.booking(data.myBooking.id)}?dialog=brief`} className={ui.textLink}>
             {TEXT.openBrief}
           </Link>
         )}
@@ -556,7 +556,7 @@ function SlotsPanel({ data }: { data: ProviderEvent }) {
             </span>
             {free && open ? (
               <Link
-                href={`${routes.vendorStalls}?dialog=apply&event=${encodeURIComponent(data.event.id)}&type=${slot.type}`}
+                href={`${routes.vendorArea.stalls}?dialog=apply&event=${encodeURIComponent(data.event.id)}&type=${slot.type}`}
                 className={`${ui.rowButton} ${ui.rowButtonPrimary}`}
                 aria-label={TEXT.applyFor(slot.type)}
               >
@@ -573,7 +573,7 @@ function SlotsPanel({ data }: { data: ProviderEvent }) {
 }
 
 // "Your booking" (F07): what you're booked for, its price and state, the next instalment, and
-// "Message Agastra Events". Messages and the booking page are later slices.
+// "Message Islander Events Lanka". Messages and the booking page are later slices.
 function BookingPanel({ data }: { data: ProviderEvent }) {
   const booking = data.myBooking!;
   const next = nextToPay(paymentStates(booking, data.bookingRecords, new Date()));
@@ -637,7 +637,7 @@ function StatusPanel({ data }: { data: ProviderEvent }) {
   );
 }
 
-// "Private question?" (V89, F89): #d3dce4, a 14px title and "Message Agastra Events".
+// "Private question?" (V89, F89): #d3dce4, a 14px title and "Message Islander Events Lanka".
 function PrivatePanel({ organiserName }: { organiserName: string }) {
   return (
     <section className={`${shell.panel} ${styles.panelBlue}`} aria-labelledby="private-title">

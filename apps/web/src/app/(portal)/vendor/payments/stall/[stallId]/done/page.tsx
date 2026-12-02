@@ -54,7 +54,7 @@ export default async function StallPaidPage({ params }: { params: Promise<{ stal
               </span>
             </div>
           )}
-          <Link href={`${routes.vendorArea.listing}?stall=${stall.id}`} className={styles.tintRow}>
+          <Link href={stall.eventId ? routes.vendorArea.listingFor(stall.eventId) : routes.vendorArea.listing} className={styles.tintRow}>
             <span className={ui.rowText}>
               <span className={ui.rowTitle}>{TEXT.listing}</span>
               <span className={hiring.sub}>{TEXT.listingSub}</span>

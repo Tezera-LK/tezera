@@ -114,13 +114,13 @@ export default async function JobPage({ params, searchParams }: Props) {
   const quote = myQuote(job, me.id);
   const open = takesQuotes(job, now);
   const closes = formatDayMonth(job.closesAt);
-  const apps = `${routes.providerJobs}?tab=applications`;
+  const apps = `${routes.vendorArea.jobs}?tab=applications`;
 
   // ---------- F58: Application sent ----------
   if (state === "waiting" && quote) {
     const aside = (
       <Panel title={TEXT.youCanStill}>
-        {open && <PanelRow title={TEXT.editQuote} sub={TEXT.until(closes)} href={routes.applyToJob(job.id)} />}
+        {open && <PanelRow title={TEXT.editQuote} sub={TEXT.until(closes)} href={routes.vendorArea.apply(job.id)} />}
         <div className={styles.panelRow}>
           <span className={styles.rowText}>
             <span className={styles.rowTitle}>{TEXT.withdraw}</span>
@@ -137,7 +137,7 @@ export default async function JobPage({ params, searchParams }: Props) {
     return (
       <Columns aside={aside}>
         <div className={styles.form}>
-          <BackLink href={routes.providerJobs} className={vendor.back} />
+          <BackLink href={routes.vendorArea.jobs} className={vendor.back} />
           <section className={styles.done} aria-labelledby="sent-title">
             <span className={styles.doneMark} aria-hidden="true" />
             <h1 id="sent-title" className={styles.doneTitle}>
@@ -153,7 +153,7 @@ export default async function JobPage({ params, searchParams }: Props) {
               <Link href={apps} className={`${shell.button} ${shell.buttonPrimary}`}>
                 {TEXT.myApplications}
               </Link>
-              <Link href={routes.providerJobs} className={`${shell.button} ${styles.greyButton}`}>
+              <Link href={routes.vendorArea.jobs} className={`${shell.button} ${styles.greyButton}`}>
                 {TEXT.browse}
               </Link>
             </div>
@@ -197,7 +197,7 @@ export default async function JobPage({ params, searchParams }: Props) {
           </Card>
           <div className={styles.actions}>
             {booking ? (
-              <Link href={routes.providerBooking(booking.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+              <Link href={routes.vendorArea.booking(booking.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
                 {TEXT.openBooking}
               </Link>
             ) : (
@@ -226,7 +226,7 @@ export default async function JobPage({ params, searchParams }: Props) {
             <p className={styles.textMuted}>{TEXT.private}</p>
           </Card>
           <div className={styles.actions}>
-            <Link href={routes.providerJobs} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+            <Link href={routes.vendorArea.jobs} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
               {TEXT.findSimilar}
             </Link>
             <Link href={apps} className={forms.bigButton}>
@@ -256,7 +256,7 @@ export default async function JobPage({ params, searchParams }: Props) {
     <Columns aside={aside}>
       <div className={styles.form}>
         <WorkHead
-          back={routes.providerJobs}
+          back={routes.vendorArea.jobs}
           title={job.title}
           lede={TEXT.posted(organiser.name, event.title, formatDayMonth(job.postedAt))}
           tag={open ? <Tag tone="good">{TEXT.open}</Tag> : <Tag tone="plain">{TEXT.closed}</Tag>}
@@ -277,7 +277,7 @@ export default async function JobPage({ params, searchParams }: Props) {
         <Card title={TEXT.theJob}>
           <Facts
             rows={[
-              [TEXT.event, <Link key="event" href={routes.vendorEvent(event.id)} className={styles.factLink}>{[event.title, day(job.date), [clock(job.startTime), clock(job.endTime)].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")}</Link>],
+              [TEXT.event, <Link key="event" href={routes.vendorArea.event(event.id)} className={styles.factLink}>{[event.title, day(job.date), [clock(job.startTime), clock(job.endTime)].filter(Boolean).join(" – ")].filter(Boolean).join(" · ")}</Link>],
               [TEXT.venue, [event.venueName, job.district].filter(Boolean).join(", ")],
               [TEXT.budgetRange, `${lkr(job.budgetMinLkr)} – ${job.budgetMaxLkr.toLocaleString("en-GB")}`],
               [TEXT.quotesBy, `${day(colomboDay(job.closesAt))} · ${formatTime(job.closesAt)}`],
@@ -290,7 +290,7 @@ export default async function JobPage({ params, searchParams }: Props) {
         </Card>
         <div className={`${styles.actions} ${styles.actionsJob}`}>
           {open ? (
-            <Link href={routes.applyToJob(job.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+            <Link href={routes.vendorArea.apply(job.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
               {withdrawn ? TEXT.applyAgain : TEXT.apply}
             </Link>
           ) : (
@@ -299,12 +299,12 @@ export default async function JobPage({ params, searchParams }: Props) {
             </button>
           )}
           <form action={toggleSaveJob.bind(null, job.id)}>
-            <input type="hidden" name="back" value={routes.providerJob(job.id)} />
+            <input type="hidden" name="back" value={routes.vendorArea.job(job.id)} />
             <button type="submit" aria-pressed={saved} className={forms.bigButton}>
               {saved ? TEXT.saved : TEXT.save}
             </button>
           </form>
-          <Link href={`${routes.vendorEvent(event.id)}?tab=qa`} className={forms.bigButton}>
+          <Link href={`${routes.vendorArea.event(event.id)}?tab=qa`} className={forms.bigButton}>
             {TEXT.ask}
           </Link>
         </div>

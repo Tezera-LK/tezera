@@ -59,7 +59,7 @@ function minutesAgo(now: Date, minutes: number): string {
 // ---------- Profile menu (O82) ----------
 
 export const sampleAccounts: Record<PortalRole, Account> = {
-  organiser: { name: "Agastra Events", email: "agastra@example.com", role: "organiser" },
+  organiser: { name: "Islander Events Lanka", email: "islander@example.com", role: "organiser" },
   // the vendor and freelancer records that are "you" in preview mode (DEV_VENDOR_ID, DEV_PROVIDER_ID)
   vendor: { name: "Spice Route Catering", email: "spiceroute@example.com", role: "vendor" },
   freelancer: { name: "Tharindu Jayawardena", email: "tharindu@example.com", role: "freelancer" },
@@ -71,7 +71,7 @@ export const sampleAccounts: Record<PortalRole, Account> = {
 
 // The parts of the dashboard that aren't events: who the organiser is, what's waiting, their rank.
 export const sampleOrganiserExtras: Omit<OrganiserDashboard, "featured" | "events"> = {
-  organiserName: "Agastra Events",
+  organiserName: "Islander Events Lanka",
   attention: [
     { id: "att-qa", title: "3 questions to answer", detail: "Colombo Music Fest · Q&A", href: "/organiser/events/evt-colombo-music-fest/qa" },
     { id: "att-stalls", title: "4 stall applications", detail: "Colombo Music Fest · Stalls" },
@@ -83,7 +83,7 @@ export const sampleOrganiserExtras: Omit<OrganiserDashboard, "featured" | "event
 
 // The organiser's followers, for "your 1.2k followers see it in their feed" (O51) and the
 // organiser card on the event page (O52)
-export const sampleOrganiserProfile = { name: "Agastra Events", rating: 4.6, followers: 1200, verified: true };
+export const sampleOrganiserProfile = { name: "Islander Events Lanka", rating: 4.6, followers: 1200, verified: true };
 
 const noKnow = { dressCode: "", bring: "", parking: "", rules: "", foodPrices: "", ifRains: "" };
 
@@ -522,7 +522,7 @@ export function sampleEventResults(now: Date): EventResult[] {
       title: "Colombo Music Fest",
       startsAt: dayAt(now, 0, "18:00"),
       venueName: "Viharamahadevi Park",
-      organiserName: "Agastra Events",
+      organiserName: "Islander Events Lanka",
     },
   ];
 }
@@ -546,7 +546,7 @@ export const sampleEventWork: Record<string, { requestsSent: number; quotesRecei
 export function sampleBoard(now: Date): Record<string, BoardThread[]> {
   return {
     "evt-colombo-music-fest": [
-      { id: "th-1", title: "Set times are up: see the Line-up tab", author: "Agastra Events", authorRole: "Organiser", verified: true, replies: 12, upvotes: 64, pinned: true, postedAt: dayAt(now, -2, "10:00") },
+      { id: "th-1", title: "Set times are up: see the Line-up tab", author: "Islander Events Lanka", authorRole: "Organiser", verified: true, replies: 12, upvotes: 64, pinned: true, postedAt: dayAt(now, -2, "10:00") },
       { id: "th-2", title: "Who’s going? Meet at Gate 2 at 5:30", author: "Sanduni", authorRole: "Consumer", verified: false, replies: 34, upvotes: 52, pinned: false, postedAt: dayAt(now, -1, "21:00") },
       { id: "th-3", title: "Carpool from Nugegoda, 2 seats left", author: "Ravindu", authorRole: "Consumer", verified: false, replies: 8, upvotes: 17, pinned: false, postedAt: dayAt(now, 0, "08:00") },
       { id: "th-4", title: "Which stalls are worth it?", author: "Spice Route Catering", authorRole: "Vendor", verified: false, replies: 21, upvotes: 30, pinned: false, postedAt: dayAt(now, -3, "13:00") },
@@ -1234,14 +1234,14 @@ export function sampleHiring(now: Date): { requests: BookingRequest[]; jobs: Job
 // The freelancer's (prv-1, Tharindu) and vendor's (Spice Route Catering) side of hiring, in the
 // same records as the organiser's (Figma F47–F73, V08–V17): a request of each kind, a quote,
 // bookings with a deposit received, one overdue and one completed, and a cancelled one. Requests
-// on Agastra's own events also show on the organiser's Hiring tab (O14), so either side can answer.
+// on Islander's own events also show on the organiser's Hiring tab (O14), so either side can answer.
 function sampleProviderRequests(now: Date): BookingRequest[] {
   const day = (days: number) => dayAt(now, days, "10:00").slice(0, 10);
   const at = (days: number, time: string) => dayAt(now, days, time);
   const photo = (service: string, more: Partial<typeof noBrief> = {}) => ({ ...noBrief, service, ...more });
   const base = { fromJob: null, startTime: "16:00", endTime: "23:30" };
   return [
-    // New (F08): Agastra Events, tomorrow's Jazz on the Green, with the whole brief filled in
+    // New (F08): Islander Events Lanka, tomorrow's Jazz on the Green, with the whole brief filled in
     {
       ...base,
       id: "req-f1",
@@ -1289,7 +1289,7 @@ function sampleProviderRequests(now: Date): BookingRequest[] {
       answeredAt: null,
       quote: null,
     },
-    // Quote sent (F51): Agastra's Indie Night, waiting for the organiser (their O78)
+    // Quote sent (F51): Islander's Indie Night, waiting for the organiser (their O78)
     {
       ...base,
       id: "req-f3",
@@ -1424,7 +1424,7 @@ function sampleProviderRequests(now: Date): BookingRequest[] {
         sentAt: at(-1, "18:20"),
       },
     },
-    // Completed, waiting for reviews (F69): Agastra's Rooftop Sessions Vol. 1, paid in full
+    // Completed, waiting for reviews (F69): Islander's Rooftop Sessions Vol. 1, paid in full
     {
       ...base,
       id: "req-f7",
@@ -1685,14 +1685,14 @@ export function samplePayments(now: Date): { account: PaymentAccount | null; rec
   const fest = "evt-colombo-music-fest";
   const card = "PayHere sandbox · card ending 4242";
   return {
-    account: { merchantId: "1218007", accountName: "Agastra Events (Pvt) Ltd", connectedAt: at(-40, "10:00") },
+    account: { merchantId: "1218007", accountName: "Islander Events Lanka (Pvt) Ltd", connectedAt: at(-40, "10:00") },
     records: [
       { id: "TZ-R-55290", kind: "paid", party: "Pulse Sound & Light", label: "Deposit paid · sound and lighting", amountLkr: 60000, at: at(-23, "11:30"), eventId: fest, requestId: "req-5", partIndex: 0, method: card },
       { id: "TZ-R-55291", kind: "paid", party: "Tharindu Jayawardena", label: "Deposit paid · photography", amountLkr: 10000, at: at(-2, "09:14"), eventId: fest, requestId: "req-3", partIndex: 0, method: card },
       { id: "TZ-R-55292", kind: "commission", party: "Tezera", label: "Commission 5% · shown, not charged", amountLkr: 500, at: at(-2, "09:14"), eventId: fest, requestId: "req-3", partIndex: null, method: "Not charged" },
       { id: "TZ-R-55293", kind: "refunded", party: "Ruwan Silva", label: "Deposit refunded · MC cancelled", amountLkr: 5000, at: at(-10, "10:30"), eventId: fest, requestId: "req-6", partIndex: 0, method: card },
       { id: "TZ-R-55294", kind: "received", party: "Spice Route Catering", label: "Stall fee received · B-14 · Colombo Music Fest", amountLkr: 15000, at: at(0, "08:40"), eventId: fest, requestId: null, partIndex: null, method: card },
-      // the freelancer's other bookings (F12, F13, F69): Rooftop Sessions Vol. 1 is Agastra's, so it
+      // the freelancer's other bookings (F12, F13, F69): Rooftop Sessions Vol. 1 is Islander's, so it
       // shows on O60 too; Kandy Food Carnival is Hill Events', so only the freelancer sees it
       { id: "TZ-R-55285", kind: "paid", party: "Tharindu Jayawardena", label: "Deposit paid · photography", amountLkr: 13500, at: at(-31, "10:00"), eventId: "evt-rooftop-sessions-1", requestId: "req-f7", partIndex: 0, method: card },
       { id: "TZ-R-55298", kind: "paid", party: "Tharindu Jayawardena", label: "Final instalment paid · photography", amountLkr: 31500, at: at(-4, "09:30"), eventId: "evt-rooftop-sessions-1", requestId: "req-f7", partIndex: 1, method: card },
@@ -1724,7 +1724,7 @@ export function sampleFeedPosts(now: Date): FeedPost[] {
       comments: [
         c("cm-1", "Sanduni Fernando", "Who's closing the night?", at(-3, "18:20")),
         c("cm-2", "Ravindu Jayasuriya", "Can't wait! Is there parking near Gate 2?", at(-3, "19:05")),
-        c("cm-3", "Agastra Events", "Yes, Green Path car park from 4 PM.", at(-3, "19:30"), true),
+        c("cm-3", "Islander Events Lanka", "Yes, Green Path car park from 4 PM.", at(-3, "19:30"), true),
         c("cm-4", "Brew Bros", "See you at C-02!", at(-2, "09:00")),
       ],
     },
@@ -1749,17 +1749,17 @@ export const sampleAnalytics: AnalyticsExtras = {
 
 // ---------- The organiser's profile (O27, O42–O45) ----------
 
-// Agastra Events, as Figma draws them.
+// Islander Events Lanka, as Figma draws them.
 export function sampleProfile(now: Date): OrganiserProfile {
   return {
-    name: "Agastra Events",
+    name: "Islander Events Lanka",
     eventTypes: "Concerts and festivals",
     basedIn: "Colombo",
     about: "Concerts and music festivals in Colombo. We run Colombo Music Fest and Jazz on the Green.",
     phone: "+94 71 234 5678",
-    email: "agastra@example.com",
-    website: "instagram.com/agastraevents",
-    shortLink: "agastra",
+    email: "islander@example.com",
+    website: "instagram.com/islanderevents",
+    shortLink: "islander",
     shortLinkChangedAt: null,
     showContact: true,
     showTrackRecord: true,
@@ -1845,12 +1845,12 @@ export function sampleReviewTasks(now: Date): ReviewTask[] {
   ];
 }
 
-// "Top organisers" (O31). Agastra Events is the signed-in organiser.
+// "Top organisers" (O31). Islander Events Lanka is the signed-in organiser.
 export const sampleOrganiserRanks: OrganiserRank[] = [
   { rank: 1, name: "Hill Events", rating: 4.8, reviews: 412, tier: "Top Rated", districts: ["Kandy"], you: false },
   { rank: 2, name: "Punchline LK", rating: 4.7, reviews: 268, tier: "Top Rated", districts: ["Colombo"], you: false },
   { rank: 3, name: "TechLK", rating: 4.7, reviews: 190, tier: "Top Rated", districts: ["Colombo", "Gampaha"], you: false },
-  { rank: 4, name: "Agastra Events", rating: 4.6, reviews: 214, tier: "Top Rated", districts: ["Colombo"], you: true },
+  { rank: 4, name: "Islander Events Lanka", rating: 4.6, reviews: 214, tier: "Top Rated", districts: ["Colombo"], you: true },
   { rank: 5, name: "SoundWave LK", rating: 4.5, reviews: 96, tier: "Rising", districts: ["Galle"], you: false },
   { rank: 6, name: "Lotus Live", rating: 4.4, reviews: 58, tier: "Rising", districts: ["Colombo"], you: false },
 ];
@@ -1911,7 +1911,7 @@ export function sampleThreads(now: Date): CommunityThread[] {
     id, eventId: where.eventId ?? null, communityId: where.communityId ?? null, title, body: "", author, authorRole, verified, at: when, upvotes, replies: [], replyCount, pinned, linkedEventId: null, reported: false,
   });
   return [
-    t("th-1", { eventId: fest }, "Set times are up: see the Line-up tab", "Agastra Events", "Organiser", true, at(-2, "10:00"), 64, 12, true),
+    t("th-1", { eventId: fest }, "Set times are up: see the Line-up tab", "Islander Events Lanka", "Organiser", true, at(-2, "10:00"), 64, 12, true),
     { ...t("th-2", { eventId: fest }, "Who's going? Meet at Gate 2 at 5:30", "Sanduni", "Consumer", false, at(-1, "21:00"), 52, 34), body: "A few of us are meeting at Gate 2. Come say hi!" },
     t("th-3", { eventId: fest }, "Carpool from Nugegoda, 2 seats left", "Ravindu", "Consumer", false, at(0, "08:00"), 17, 8),
     t("th-4", { eventId: fest }, "Which stalls are worth it?", "Spice Route Catering", "Vendor", false, at(-3, "13:00"), 30, 21),
@@ -1921,7 +1921,7 @@ export function sampleThreads(now: Date): CommunityThread[] {
       body: "Looking for outdoor shows in Colombo with good food stalls. What is everyone going to?",
       linkedEventId: fest,
       replies: [
-        { id: "rp-1", author: "Agastra Events", authorRole: "Organiser", verified: true, at: at(-3, "11:00"), text: "Come to ours! The line-up and the stall list are on the event page.", upvotes: 12 },
+        { id: "rp-1", author: "Islander Events Lanka", authorRole: "Organiser", verified: true, at: at(-3, "11:00"), text: "Come to ours! The line-up and the stall list are on the event page.", upvotes: 12 },
         { id: "rp-2", author: "Brew Bros", authorRole: "Vendor", verified: false, at: at(-3, "12:00"), text: "We'll be at stall C-02 with cold brew.", upvotes: 5 },
         { id: "rp-3", author: "Ravindu Jayasuriya", authorRole: "Consumer", verified: false, at: at(-2, "09:00"), text: "Jazz on the Green looks good too.", upvotes: 3 },
       ],
@@ -1935,7 +1935,7 @@ export function sampleThreads(now: Date): CommunityThread[] {
 
 export function sampleAccountSettings(now: Date): AccountSettings {
   return {
-    email: "agastra@example.com",
+    email: "islander@example.com",
     passwordChangedAt: dayAt(now, -48, "10:00"),
     pendingContact: null,
     notify: { bookings: true, messages: true, stalls: true, questions: true, likes: false },

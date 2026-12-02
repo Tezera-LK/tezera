@@ -797,7 +797,7 @@ function myProviderId(session: Session): string | null {
 }
 
 // Who runs an event (V07's "Check the organiser"). The stand-in store has two organisers: you in
-// organiser view (Agastra Events) and Hill Country Gatherings from samples.ts, as on the public pages.
+// organiser view (Islander Events Lanka) and Hill Country Gatherings from samples.ts, as on the public pages.
 function organiserOf(ownerId: string): EventOrganiser {
   const theirs = allStoredEvents().filter((e) => e.ownerId === ownerId && visibleToProviders(e) && e.startsAt);
   const now = Date.now();
@@ -815,7 +815,7 @@ function organiserOf(ownerId: string): EventOrganiser {
   }
   const profile = storedProfile();
   return {
-    id: "org-agastra",
+    id: "org-islander",
     name: profile.name,
     verified: storedVerification().status === "approved",
     rating: profile.rating,

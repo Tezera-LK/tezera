@@ -20,7 +20,7 @@ function field(form: FormData, name: string): string {
 
 // The Stalls page's address with a tab or dialog.
 function stallsPage(query?: Record<string, string>): string {
-  return query ? `${routes.vendorStalls}?${new URLSearchParams(query)}` : routes.vendorStalls;
+  return query ? `${routes.vendorArea.stalls}?${new URLSearchParams(query)}` : routes.vendorArea.stalls;
 }
 
 // Loads one event's stalls for the signed-in vendor, or goes back to the Stalls page.
@@ -35,8 +35,8 @@ async function load(eventId: string) {
 async function save(session: Session, eventId: string, stalls: EventStalls, next: string) {
   const result = await saveStallsAsVendor(session, eventId, stalls);
   if (!result.ok) redirect(stallsPage({ error: "save" }));
-  revalidatePath(routes.vendorStalls);
-  revalidatePath(routes.vendorEvent(eventId));
+  revalidatePath(routes.vendorArea.stalls);
+  revalidatePath(routes.vendorArea.event(eventId));
   revalidatePath(routes.eventStalls(eventId));
   revalidatePath(routes.manageEvent(eventId));
   revalidatePath(routes.dashboard);
@@ -130,12 +130,12 @@ export async function reportPaidNoStall(form: FormData) {
 export async function askQuestion(eventId: string, form: FormData) {
   const session = await requireRole("vendor", "freelancer");
   const text = field(form, "question");
-  const page = `${routes.vendorEvent(eventId)}?tab=qa`;
+  const page = `${routes.vendorArea.event(eventId)}?tab=qa`;
   if (text.length < 3 || text.length > 300) redirect(`${page}&error=question`);
 
   const result = await askEventQuestion(session, eventId, text);
   if (!result.ok) redirect(`${page}&error=save`);
-  revalidatePath(routes.vendorEvent(eventId));
+  revalidatePath(routes.vendorArea.event(eventId));
   revalidatePath(routes.eventQa(eventId));
   revalidatePath(routes.manageEvent(eventId));
   redirect(page);

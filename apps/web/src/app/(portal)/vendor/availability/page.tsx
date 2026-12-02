@@ -94,7 +94,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
   const lead = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
   const monthName = new Date(`${first}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const shift = (n: number) => new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
-  const page = (extra: Record<string, string>) => `${routes.availability}?${new URLSearchParams({ month, ...extra })}`;
+  const page = (extra: Record<string, string>) => `${routes.vendorArea.availability}?${new URLSearchParams({ month, ...extra })}`;
 
   // what's on each day: confirmed bookings first, then marked days, then quotes still out
   const states = new Map<string, DayState>();
@@ -157,11 +157,11 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
         <PageTitle title={TEXT.title} lede={TEXT.lede} />
         <div className={styles.monthBar}>
           <div className={styles.month}>
-            <Link href={`${routes.availability}?month=${shift(-1)}`} className={styles.monthStep} aria-label={TEXT.prev} scroll={false}>
+            <Link href={`${routes.vendorArea.availability}?month=${shift(-1)}`} className={styles.monthStep} aria-label={TEXT.prev} scroll={false}>
               ‹
             </Link>
             <h2 className={styles.monthName}>{monthName}</h2>
-            <Link href={`${routes.availability}?month=${shift(1)}`} className={styles.monthStep} aria-label={TEXT.next} scroll={false}>
+            <Link href={`${routes.vendorArea.availability}?month=${shift(1)}`} className={styles.monthStep} aria-label={TEXT.next} scroll={false}>
               ›
             </Link>
           </div>

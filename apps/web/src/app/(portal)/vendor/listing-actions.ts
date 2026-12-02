@@ -21,14 +21,14 @@ function field(form: FormData, name: string): string {
 }
 
 // The listing page of one event, with a dialog or message when given.
-const page = (eventId: string, query?: Record<string, string>) => routes.vendorListingFor(eventId, query);
+const page = (eventId: string, query?: Record<string, string>) => routes.vendorArea.listingFor(eventId, query);
 
 // Loads the event's stalls and the signed-in vendor's stall there, or goes back to the listing page.
 async function load(eventId: string) {
   const session = await requireRole("vendor");
   const found = await getStallsForVendor(session, eventId);
   const stall = found?.stalls.approved.find((s) => s.vendor.id === found.vendor.id);
-  if (!found || !stall) redirect(routes.vendorListing);
+  if (!found || !stall) redirect(routes.vendorArea.listing);
   return { session, stalls: found.stalls, stall };
 }
 
@@ -42,9 +42,9 @@ function listingOf(stall: ApprovedStall): StallListing {
 async function save(session: Session, eventId: string, stalls: EventStalls, next: string) {
   const result = await saveStallsAsVendor(session, eventId, stalls);
   if (!result.ok) redirect(page(eventId, { error: "save" }));
-  revalidatePath(routes.vendorListing);
-  revalidatePath(routes.vendorStalls);
-  revalidatePath(routes.vendorEvent(eventId));
+  revalidatePath(routes.vendorArea.listing);
+  revalidatePath(routes.vendorArea.stalls);
+  revalidatePath(routes.vendorArea.event(eventId));
   // the organiser's Stalls tab and its listing dialog (O13, O75), and the public event page
   revalidatePath(routes.eventStalls(eventId));
   revalidatePath(routes.event(eventId));

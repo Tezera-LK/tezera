@@ -58,7 +58,7 @@ export default async function SendQuotePage({ params, searchParams }: Props) {
   const [item, me] = await Promise.all([getMyRequest(session, requestId), getMyHireProvider(session)]);
   if (!item || !me) notFound();
   const { request, event, organiser } = item;
-  if (request.status !== "waiting" && request.status !== "quoted") redirect(routes.providerRequest(request.id));
+  if (request.status !== "waiting" && request.status !== "quoted") redirect(routes.vendorArea.request(request.id));
 
   const values = readQuoteQuery(query, request.quote, request.budgetLkr, request.payments);
   const checking = query.check === "1";
@@ -118,7 +118,7 @@ export default async function SendQuotePage({ params, searchParams }: Props) {
   return (
     <Columns aside={aside}>
       <form action={sendQuote.bind(null, request.id)} className={styles.form}>
-        <WorkHead back={routes.providerRequest(request.id)} title={TEXT.title} lede={TEXT.lede(organiser.name, event.title, day(request.date))} />
+        <WorkHead back={routes.vendorArea.request(request.id)} title={TEXT.title} lede={TEXT.lede(organiser.name, event.title, day(request.date))} />
         {query.error === "save" && (
           <p className={forms.alert} role="alert">
             {TEXT.saveError}
@@ -140,7 +140,7 @@ export default async function SendQuotePage({ params, searchParams }: Props) {
           <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
             {TEXT.send}
           </button>
-          <Link href={routes.providerRequest(request.id)} className={forms.bigButton}>
+          <Link href={routes.vendorArea.request(request.id)} className={forms.bigButton}>
             {TEXT.cancel}
           </Link>
         </div>

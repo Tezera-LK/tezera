@@ -212,7 +212,7 @@ export default async function BookingRecordPage({ params, searchParams }: Props)
   const { request, event, organiser } = item;
   const now = new Date();
   const states = paymentStates(request, records, now);
-  const base = routes.providerBooking(request.id);
+  const base = routes.vendorArea.booking(request.id);
   const ref = bookingRef(request.id);
   const title = [event.title, lower(request.brief.service)].filter(Boolean).join(" · ");
   const service = [request.brief.service, request.brief.deliverables && lower(request.brief.deliverables)].filter(Boolean).join(", ");
@@ -222,7 +222,7 @@ export default async function BookingRecordPage({ params, searchParams }: Props)
         rows={[
           [TEXT.service, service],
           [TEXT.dateTimes, dateAndTimes(request)],
-          [TEXT.venue, <Link key="venue" href={routes.vendorEvent(event.id)} className={styles.factLink}>{request.location || event.venueName}</Link>],
+          [TEXT.venue, <Link key="venue" href={routes.vendorArea.event(event.id)} className={styles.factLink}>{request.location || event.venueName}</Link>],
           [TEXT.price, lkr(agreedPrice(request))],
         ]}
       />
@@ -272,7 +272,7 @@ export default async function BookingRecordPage({ params, searchParams }: Props)
       <>
         <Columns aside={aside}>
           <div className={styles.form}>
-            <WorkHead back={routes.providerBookings} title={title} lede={TEXT.lede(organiser.name, formatShortDate(request.answeredAt ?? request.sentAt), ref)} tag={<Tag tone="danger">{TEXT.cancelled}</Tag>} />
+            <WorkHead back={routes.vendorArea.bookings} title={title} lede={TEXT.lede(organiser.name, formatShortDate(request.answeredAt ?? request.sentAt), ref)} tag={<Tag tone="danger">{TEXT.cancelled}</Tag>} />
             <Banner
               tone="warn"
               title={you ? TEXT.youCancelled(formatDayMonth(at)) : TEXT.theyCancelled(organiser.name, formatDayMonth(at))}
@@ -337,7 +337,7 @@ export default async function BookingRecordPage({ params, searchParams }: Props)
           }
         >
           <div className={styles.form}>
-            <WorkHead back={routes.providerBookings} title={title} lede={TEXT.lede(organiser.name, formatShortDate(request.answeredAt ?? request.sentAt), ref)} tag={<Tag tone="warn">{TEXT.changeProposed}</Tag>} />
+            <WorkHead back={routes.vendorArea.bookings} title={title} lede={TEXT.lede(organiser.name, formatShortDate(request.answeredAt ?? request.sentAt), ref)} tag={<Tag tone="warn">{TEXT.changeProposed}</Tag>} />
             {sentNote}
             <Banner
               tone="info"
@@ -390,7 +390,7 @@ export default async function BookingRecordPage({ params, searchParams }: Props)
       <>
         <Columns aside={<Panel title={TEXT.ifYouDecline}><p className={styles.panelText}>{TEXT.ifYouDeclineText(day(request.date))}</p></Panel>}>
           <div className={styles.form}>
-            <WorkHead back={routes.providerBookings} title={title} lede={`${organiser.name} · ref ${ref}`} tag={<Tag tone="warn">{TEXT.changeProposed}</Tag>} />
+            <WorkHead back={routes.vendorArea.bookings} title={title} lede={`${organiser.name} · ref ${ref}`} tag={<Tag tone="warn">{TEXT.changeProposed}</Tag>} />
             {sentNote}
             <Banner tone="warn" title={TEXT.wantsChange(organiser.name)} detail={newDate ? TEXT.movedTo(day(newDate)) : TEXT.nothingChanges} />
             <Card title={TEXT.theirProposal}>
@@ -452,7 +452,7 @@ export default async function BookingRecordPage({ params, searchParams }: Props)
       <>
         <Columns aside={aside}>
           <div className={styles.form}>
-            <WorkHead back={`${routes.providerBookings}?tab=completed`} title={title} lede={TEXT.ledeDay(organiser.name, day(request.date), ref)} tag={<Tag tone="good">{TEXT.completed}</Tag>} />
+            <WorkHead back={`${routes.vendorArea.bookings}?tab=completed`} title={title} lede={TEXT.ledeDay(organiser.name, day(request.date), ref)} tag={<Tag tone="good">{TEXT.completed}</Tag>} />
             {sentNote}
             <Banner
               tone="good"
@@ -493,7 +493,7 @@ export default async function BookingRecordPage({ params, searchParams }: Props)
       <>
         <Columns aside={aside}>
           <div className={styles.form}>
-            <WorkHead back={routes.providerBookings} title={event.title} lede={TEXT.ledeDay(organiser.name, day(request.date), ref)} tag={<Tag tone="danger">{TEXT.overdueTag(late.label)}</Tag>} />
+            <WorkHead back={routes.vendorArea.bookings} title={event.title} lede={TEXT.ledeDay(organiser.name, day(request.date), ref)} tag={<Tag tone="danger">{TEXT.overdueTag(late.label)}</Tag>} />
             {sentNote}
             <Banner tone="warn" title={TEXT.overdueTitle(late.label, days)} detail={TEXT.overdueText(late.amountLkr, day(late.due), organiser.name, remindedToday)} />
             <PaymentsCard title={TEXT.paymentTerms} states={states} total={agreedPrice(request)} base={base} />
@@ -553,7 +553,7 @@ export default async function BookingRecordPage({ params, searchParams }: Props)
     <>
       <Columns aside={aside}>
         <div className={styles.form}>
-          <WorkHead back={routes.providerBookings} title={title} lede={TEXT.lede(organiser.name, formatShortDate(request.answeredAt ?? request.sentAt), ref)} tag={<Tag tone="good">{TEXT.confirmed}</Tag>} />
+          <WorkHead back={routes.vendorArea.bookings} title={title} lede={TEXT.lede(organiser.name, formatShortDate(request.answeredAt ?? request.sentAt), ref)} tag={<Tag tone="good">{TEXT.confirmed}</Tag>} />
           {sentNote}
           {agreed}
           <PaymentsCard title={TEXT.paymentTerms} states={states} total={agreedPrice(request)} base={base} />
@@ -562,7 +562,7 @@ export default async function BookingRecordPage({ params, searchParams }: Props)
             <p className={styles.textMuted}>{TEXT.lateNote}</p>
           </Card>
           <div className={`${styles.actions} ${styles.actions40}`}>
-            <Link href={routes.providerTerms(request.id)} className={shell.button}>
+            <Link href={routes.vendorArea.changeTerms(request.id)} className={shell.button}>
               {TEXT.changeTerms}
             </Link>
             <MaybeLink className={shell.button}>{TEXT.messageOrganiser}</MaybeLink>

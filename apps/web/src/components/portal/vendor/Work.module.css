@@ -537,7 +537,7 @@ a.panelRow:hover {
   box-shadow: inset 0 0 0 2px var(--p);
 }
 
-/* "Agastra Events ✓ · Verified organiser · Colombo" with a 52px circle (F08) */
+/* "Islander Events Lanka ✓ · Verified organiser · Colombo" with a 52px circle (F08) */
 .panelWho {
   display: flex;
   align-items: center;
@@ -563,7 +563,7 @@ a.panelWho:hover .rowTitle {
   line-height: 1.22;
 }
 
-/* "Accept" and "Decline" in "What Agastra Events sees" (F09): 32px, side by side */
+/* "Accept" and "Decline" in "What Islander Events Lanka sees" (F09): 32px, side by side */
 .panelButtons {
   display: grid;
   grid-template-columns: 1fr 1fr;

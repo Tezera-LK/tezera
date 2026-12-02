@@ -81,7 +81,7 @@ export default async function ProfilePage({ searchParams }: Props) {
   }
   const now = new Date();
   const past = query.tab === "past";
-  const publicPath = routes.organiser("org-agastra");
+  const publicPath = routes.organiser("org-islander");
 
   const upcoming = mine
     .filter((e) => (e.status === "published" || e.status === "postponed") && e.startsAt && Date.parse(e.endsAt ?? e.startsAt) > now.getTime())

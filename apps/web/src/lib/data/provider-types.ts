@@ -236,7 +236,7 @@ export type ProviderMoney = {
 
 export type ProviderProfile = {
   name: string;
-  // what the home page greets them by: "Spice Route", "Nethmi"
+  // what the home page greets them by: "Spice Route", "Tharindu"
   shortName: string;
   // "F&B stall" or "Photographer"
   category: string;
@@ -382,3 +382,13 @@ export type ProviderState = {
   // replies within 48 hours over the last 90 days, 0–100 (V47)
   responseRate: number;
 };
+
+// The parts of ProviderState that come from the shared stores the organiser pages use (event,
+// stall, hiring, payment and availability stores), built by provider-shared.ts. So a request the
+// organiser sends, a stall they approve or a payment they make shows on every vendor page.
+export type SharedProviderPart = "requests" | "jobs" | "bookings" | "stalls" | "listings" | "calendar";
+
+// What the vendor and freelancer dev store keeps itself (provider-store.ts): the profile,
+// messages, reviews, feed and settings, and the stall fees paid (money). Booking money comes from
+// the shared payment records.
+export type StoredProviderState = Omit<ProviderState, SharedProviderPart>;
