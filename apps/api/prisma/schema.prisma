@@ -4,8 +4,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   // Migrations use this one. It must not go through a connection pooler.
   directUrl = env("DIRECT_URL")
 }
@@ -39,5 +39,60 @@ model User {
   createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  events Event[]
+
   @@map("users")
+}
+
+// The life of an event (SP-10). Only published and postponed events are listed in public;
+// cancelled ones stay readable by link (PRD EV-02). unpublished = an admin took it down (O55).
+enum EventStatus {
+  draft
+  published
+  postponed
+  cancelled
+  unpublished
+
+  @@map("event_status")
+}
+
+// An organiser's event (SP-10). A draft needs only a title; the CHECKs in the migration make
+// sure anything past draft has its date, venue, district and summary.
+// Shapes match EventDraft and ManagedEvent in apps/web/src/lib/data/portal-types.ts.
+model Event {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organiserId       String      @map("organiser_id") @db.Uuid
+  organiser         User        @relation(fields: [organiserId], references: [id], onDelete: Restrict)
+  title             String      @db.VarChar(100)
+  summary           String?     @db.VarChar(160)
+  // "Music · jazz"; free text for now
+  category          String?     @db.VarChar(60)
+  // "all", "18+" or "21+" (CHECK in the migration)
+  ageRating         String      @default("all") @map("age_rating") @db.VarChar(3)
+  startsAt          DateTime?   @map("starts_at") @db.Timestamptz(6)
+  endsAt            DateTime?   @map("ends_at") @db.Timestamptz(6)
+  venueName         String?     @map("venue_name") @db.VarChar(120)
+  address           String?     @db.VarChar(300)
+  // one of apps/web/src/lib/districts.ts
+  district          String?     @db.VarChar(40)
+  description       String?
+  // [{ time: "18:00", act: "Doors open" }]
+  lineup            Json        @default("[]")
+  // { kind: "free" } or { kind: "paid", priceLkr, ticketUrl }
+  entry             Json        @default("{\"kind\": \"free\"}")
+  // "Know before you go": { dressCode, bring, parking, rules, foodPrices, ifRains }
+  know              Json        @default("{}")
+  status            EventStatus @default(draft)
+  publishedAt       DateTime?   @map("published_at") @db.Timestamptz(6)
+  // the start it had before it was postponed (O10)
+  postponedFrom     DateTime?   @map("postponed_from") @db.Timestamptz(6)
+  cancelReason      String?     @map("cancel_reason") @db.VarChar(500)
+  unpublishedReason String?     @map("unpublished_reason") @db.VarChar(500)
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // "My events" for one organiser, and the public list by date
+  @@index([organiserId, startsAt])
+  @@index([status, startsAt])
+  @@map("events")
 }
