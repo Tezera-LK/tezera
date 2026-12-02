@@ -107,30 +107,36 @@ export const routes = {
   // /verification, /reset-password or /home: the auth screens use those (app/(auth)/[role]), so
   // verification lives at /vendor/verify-business.
   vendorArea: {
-    // booking requests (V47, V08), sending a quote (V09) and a request just accepted (V49)
+    // booking requests (F47; ?tab= new, quoted, accepted or declined), one request (F08, F46, F49,
+    // F51–F53; ?dialog= accept F48, decline F50 or brief F56) and its own-quote form (F09, F55)
     requests: "/vendor/requests",
     request: (id: string) => `/vendor/requests/${segment(id)}`,
     quote: (id: string) => `/vendor/requests/${segment(id)}/quote`,
-    accepted: (id: string) => `/vendor/requests/${segment(id)}/accepted`,
     // an organiser as providers see them (V54)
     organiser: (id: string) => `/vendor/organisers/${segment(id)}`,
-    // job posts (V10, V57), applying (V11, V58) and the quotes sent (V59–V61)
+    // job posts (F10; ?dialog=filters is F62), My applications (F59), one post (F57, F58, F60,
+    // F61) and applying to it (F11)
     jobs: "/vendor/jobs",
+    applications: "/vendor/jobs?tab=applications",
     job: (id: string) => `/vendor/jobs/${segment(id)}`,
     apply: (id: string) => `/vendor/jobs/${segment(id)}/apply`,
-    applied: (id: string) => `/vendor/jobs/${segment(id)}/sent`,
-    applications: "/vendor/applications",
-    application: (id: string) => `/vendor/applications/${segment(id)}`,
-    // bookings (V12, V13) and proposing new terms (V65)
+    // my bookings (F12; ?tab= upcoming, completed or cancelled), one booking (F13, F64, F66, F67,
+    // F69, F73; ?dialog= cancel F63, received F68 or report F72) and proposing new terms (F65)
     bookings: "/vendor/bookings",
     booking: (id: string) => `/vendor/bookings/${segment(id)}`,
     changeTerms: (id: string) => `/vendor/bookings/${segment(id)}/terms`,
-    // stalls (V14; applying V74 and an invitation V76 open as dialogs), the listing for one (V15,
-    // V77, V82) and the venue map (V81); vendors only
+    // stalls (V14); ?tab=applications (V75) or invitations (V76, &invitation=<id>), and
+    // ?dialog=apply (V74, &event=<id>) or report (V83). Vendors only: freelancers don't take stalls.
     stalls: "/vendor/stalls",
-    applyForStall: (id: string) => `/vendor/stalls?dialog=apply&stall=${segment(id)}`,
+    stallInvitations: "/vendor/stalls?tab=invitations",
+    applyForStall: (eventId: string) => `/vendor/stalls?${new URLSearchParams({ dialog: "apply", event: eventId })}`,
+    // the listing at one event where the vendor has a stall (V15, V82); ?event=<id> picks the
+    // event, ?dialog=add (V77) or ?dialog=edit&item=<id> opens an item. Vendors only.
     listing: "/vendor/listing",
+    listingFor: (eventId: string, query?: Record<string, string>) =>
+      `/vendor/listing?${new URLSearchParams({ event: eventId, ...query })}`,
     venueMap: "/vendor/listing/map",
+    // the availability calendar (F17; ?month=2026-12, ?dialog=mark&from=&to= is F42)
     availability: "/vendor/availability",
     // payments (V21), a receipt (V70), the payment account (V71) and paying a stall fee (V78–V80)
     payments: "/vendor/payments",
@@ -149,7 +155,8 @@ export const routes = {
     profile: "/vendor/profile",
     editProfile: "/vendor/profile/edit",
     profilePreview: "/vendor/profile/preview",
-    // an event as providers see it (V07, V88, V89)
+    // an event as a vendor or freelancer sees it (V07, F07); ?tab= about, lineup, vendors or qa
+    // (V88, F88, V89, F89). The public page stays at /events/<id>.
     event: (id: string) => `/vendor/events/${segment(id)}`,
     messages: "/vendor/messages",
     community: "/vendor/community",

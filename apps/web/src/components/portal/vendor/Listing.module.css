@@ -1,0 +1,549 @@
+/* The vendor's stall listing (Figma V15 My stall listing, V77 Add an item, V82 My stall listing ·
+   hidden). Sizes are the frames' (light desktop, 1440 x 1040); colours come from the palette
+   (data-palette="ven") except where Figma uses a literal the palette doesn't have. */
+
+/* ---------- The header (V15, V82) ---------- */
+
+/* "Change event ▾": a 28px white pill (ui.searchChip) that opens the vendor's other stalls */
+.switcher {
+  position: relative;
+}
+
+.switcher > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.switcher > summary::-webkit-details-marker {
+  display: none;
+}
+
+.switcher > summary:focus-visible {
+  outline: 2px solid var(--t);
+  outline-offset: 2px;
+}
+
+/* the list under it: white rows on a white card, the current event marked */
+.switcherMenu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  margin: 0;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgb(5 3 22 / 0.14);
+  list-style: none;
+}
+
+.switcherMenu a {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--t);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.22;
+  text-decoration: none;
+}
+
+.switcherMenu a:hover,
+.switcherMenu a[aria-current="page"] {
+  background: var(--page);
+}
+
+.switcherMenu a span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* ---------- The cards (V15, V82) ---------- */
+
+/* "Stall listing": white, 20px corners, the title 17px down and the field 13px under it */
+.card {
+  display: grid;
+  gap: 13px;
+  padding: 17px 16px 18px;
+  border-radius: 20px;
+  background: var(--card);
+}
+
+/* "Items and prices for this event": the title row is the 24px switch's height, 16px down,
+   with the rows 10px under it and "+ Add an item" 10px under them */
+.itemsCard {
+  gap: 10px;
+  padding-top: 16px;
+}
+
+/* V82's card ends 16px under the last row */
+.itemsCardHidden {
+  padding-bottom: 16px;
+}
+
+.cardTitle {
+  margin: 0;
+  font: 700 16px/1.2 var(--title-font);
+}
+
+/* the title, and "Use prices from my profile" with its switch on the right */
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 24px;
+}
+
+/* "Use prices from my profile": 12px regular, 10px before the 46 x 24 switch */
+.switchLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.22;
+  cursor: pointer;
+}
+
+/* Figma's off track is #d8d6d0 (the shared switch is the organiser's #c2cdd9) */
+.switchOff:not(:has(input:checked)) {
+  background: #d8d6d0;
+}
+
+/* "120 characters max · shown on the map and the event page": 12px, 7px under the box */
+.hint {
+  margin: -1px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+/* the 46px box of the page colour (forms.input) */
+.blurb {
+  min-height: 46px;
+}
+
+/* ---------- Item rows (V15, V82) ---------- */
+
+/* 57.7px, the page colour, 12px corners; name and type on the left, price and Edit on the right */
+.item {
+  min-height: 57.7px;
+  padding: 0 14px;
+  background: var(--page);
+}
+
+/* an item the organiser hid (V82): #c8ded4 */
+.itemHidden {
+  background: var(--pill);
+}
+
+/* "LKR 1,200": 14px bold, 7px before the Edit pill */
+.price {
+  flex: none;
+  margin-right: -5px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.22;
+  white-space: nowrap;
+}
+
+/* "Edit" and "Remove": 28px white pills (ui.searchChip), 8px apart */
+.itemButtons {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+.itemButtons form {
+  display: contents;
+}
+
+.itemButtons button {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* "+ Add an item": 13px bold green */
+.addLink {
+  justify-self: start;
+  color: var(--current-ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.22;
+  text-decoration: none;
+}
+
+.addLink:hover {
+  text-decoration: underline;
+}
+
+.empty {
+  margin: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- Notes (V15, V82) ---------- */
+
+/* "Only approved stalls are listed": #d3dce4 with a 10px #40596b dot, used with Vendor's .banner.
+   The doubled class outranks .banner's green background, which loads after this module. */
+.noteBlue.noteBlue {
+  background: #d3dce4;
+}
+
+.noteBlue .dot {
+  background: #40596b;
+}
+
+/* "Islander Events Lanka hid your listing": #f1e2b9 with a 10px #6e5200 dot */
+.noteYellow.noteYellow {
+  background: #f1e2b9;
+}
+
+.noteYellow .dot {
+  background: #6e5200;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* ---------- Buttons (V15, V82) ---------- */
+
+/* "Save listing" and "View event page": two 48px buttons sharing the width, 12px apart */
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* V82: "Save and ask to show it again" takes the rest, "Message organiser" is 179px */
+.buttonsHidden {
+  grid-template-columns: minmax(0, 1fr) 179.2px;
+}
+
+.buttons form {
+  display: grid;
+}
+
+/* ---------- The right-hand panels (V15, V82) ---------- */
+
+/* the mini map: 308 x 210 of #d8d6d0, 12px corners, crossed 8px in by #c5c3bc lines; the zones
+   20px in, the stall row 42px under them and its zone's name 14px under the row */
+.map {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  min-height: 210px;
+  padding: 20px;
+  border-radius: 12px;
+  background: #d8d6d0;
+  overflow: hidden;
+}
+
+.mapLines {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+}
+
+/* the other zones: 56px #d3dce4 boxes with 8px corners, 16px apart (160 and 92 wide in Figma) */
+.zones {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 160fr) minmax(0, 92fr);
+  gap: 16px;
+  margin: 0 0 42px;
+  padding: 0;
+  list-style: none;
+}
+
+.zones:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.zone {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #d3dce4;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.22;
+  text-align: center;
+}
+
+/* the stall row: 46 x 40 white boxes, 8px apart; yours in the vendor green */
+.stalls {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stall {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.stallMine {
+  background: var(--p);
+  color: var(--on-p);
+}
+
+/* "Zone B · Food court": 11px bold */
+.zoneName {
+  position: relative;
+  margin: 14px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+/* "What consumers see": a white card, 14px in, the 44px circle 12px from the name */
+.preview {
+  display: grid;
+  gap: 11px;
+  padding: 14px 14px 16px;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.previewHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.previewBlurb {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.previewItems {
+  display: grid;
+  gap: 13px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+.previewItems li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.previewItems b {
+  white-space: nowrap;
+}
+
+/* "kottu": a 40px white box showing the search a guest would type */
+.searchBox {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 14px;
+  line-height: 1.22;
+}
+
+/* V82's Event rules: 56px white rows, 10px apart */
+.rule {
+  min-height: 56px;
+  padding: 0 14px;
+}
+
+/* ---------- Add an item (V77) ---------- */
+
+/* the 560px dialog's fields: 17–19px apart as in the frame */
+.form {
+  display: grid;
+  gap: 17px;
+  margin-top: 3px;
+}
+
+/* "Type": Bricolage 15px, the pills 19px under it. A rendered <legend> sits outside the
+   fieldset's grid, so its own bottom padding makes the space. */
+.typeField {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.typeTitle {
+  padding: 0 0 19px;
+  font: 700 15px/1.2 var(--title-font);
+}
+
+/* "Price for this event" and "Search words": two 246px columns 12px apart, centred on each other
+   because Search words has a hint under it */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.pairHint {
+  margin: -1px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.22;
+}
+
+/* "Sold out": a 20px #d8d6d0 box with 6px corners, the line in bold and the hint 4px under it */
+.sold {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  margin-top: 1px;
+  cursor: pointer;
+}
+
+.sold input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 6px;
+  background: #d8d6d0;
+  cursor: pointer;
+}
+
+.sold input:checked {
+  background: var(--p);
+}
+
+.sold input:checked::after {
+  content: "";
+  width: 10px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid var(--on-p);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+
+.sold input:focus-visible {
+  outline: 2px solid var(--t);
+  outline-offset: 2px;
+}
+
+.soldText {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.soldText span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* "Delete item" 126.7px on the left; "Cancel" 130px and "Save item" 160px on the right, 12px apart */
+.dialogButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 1px;
+}
+
+.dialogButtons > * {
+  font-family: inherit;
+}
+
+.delete {
+  width: 126.7px;
+  padding: 0;
+}
+
+.cancel {
+  width: 130px;
+  margin-left: auto;
+}
+
+.saveItem {
+  width: 160px;
+}
+
+/* a hidden item's note in its dialog */
+.dialogNote {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f1e2b9;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* ---------- Narrow windows ---------- */
+
+@media (max-width: 640px) {
+  .buttons,
+  .buttonsHidden,
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .item {
+    flex-wrap: wrap;
+    padding-block: 10px;
+  }
+
+  .item > :first-child {
+    flex-basis: calc(100% - 0px);
+  }
+
+  .price {
+    margin-left: auto;
+    margin-right: 0;
+  }
+
+  .dialogButtons > * {
+    flex: 1 1 100%;
+    width: auto;
+    margin-left: 0;
+  }
+}

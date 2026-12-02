@@ -12,10 +12,19 @@ import type { EventDraft, ManagedEvent } from "@/lib/data/portal-types";
 //
 // Phase B deletes this file: lib/data/portal.ts then reads and writes Amplify Data instead.
 
-const globalStore = globalThis as typeof globalThis & { __tezeraDevEvents?: ManagedEvent[] };
+const globalStore = globalThis as typeof globalThis & { __tezeraDevEvents?: ManagedEvent[]; __tezeraDevEventsSeed?: number };
+
+// Raised when portal-samples.ts gains events, so a running dev server adds them (and keeps the
+// events it already has, with their changes) instead of needing a restart.
+const SEED = 2;
 
 function events(): ManagedEvent[] {
   globalStore.__tezeraDevEvents ??= sampleManagedEvents(new Date());
+  if (globalStore.__tezeraDevEventsSeed !== SEED) {
+    const have = new Set(globalStore.__tezeraDevEvents.map((e) => e.id));
+    globalStore.__tezeraDevEvents.push(...sampleManagedEvents(new Date()).filter((e) => !have.has(e.id)));
+    globalStore.__tezeraDevEventsSeed = SEED;
+  }
   return globalStore.__tezeraDevEvents;
 }
 

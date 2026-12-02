@@ -32,6 +32,7 @@ import type {
   BookingRequest,
   HireProvider,
   JobPost,
+  MarkedDays,
   EventStalls,
   StallType,
   StallVendor,
@@ -58,9 +59,10 @@ function minutesAgo(now: Date, minutes: number): string {
 // ---------- Profile menu (O82) ----------
 
 export const sampleAccounts: Record<PortalRole, Account> = {
-  organiser: { name: "Agastra Events", email: "agastra@example.com", role: "organiser" },
-  vendor: { name: "Spice Route", email: "spiceroute@example.com", role: "vendor" },
-  freelancer: { name: "Nethmi Perera", email: "nethmi@example.com", role: "freelancer" },
+  organiser: { name: "Islander Events Lanka", email: "islander@example.com", role: "organiser" },
+  // the vendor and freelancer records that are "you" in preview mode (DEV_VENDOR_ID, DEV_PROVIDER_ID)
+  vendor: { name: "Spice Route Catering", email: "spiceroute@example.com", role: "vendor" },
+  freelancer: { name: "Tharindu Jayawardena", email: "tharindu@example.com", role: "freelancer" },
   attendee: { name: "Sanduni Fernando", email: "sanduni@example.com", role: "attendee" },
   admin: { name: "Nimali Perera", email: "nimali@example.com", role: "admin" },
 };
@@ -69,7 +71,7 @@ export const sampleAccounts: Record<PortalRole, Account> = {
 
 // The parts of the dashboard that aren't events: who the organiser is, what's waiting, their rank.
 export const sampleOrganiserExtras: Omit<OrganiserDashboard, "featured" | "events"> = {
-  organiserName: "Agastra Events",
+  organiserName: "Islander Events Lanka",
   attention: [
     { id: "att-qa", title: "3 questions to answer", detail: "Colombo Music Fest · Q&A", href: "/organiser/events/evt-colombo-music-fest/qa" },
     { id: "att-stalls", title: "4 stall applications", detail: "Colombo Music Fest · Stalls" },
@@ -81,7 +83,7 @@ export const sampleOrganiserExtras: Omit<OrganiserDashboard, "featured" | "event
 
 // The organiser's followers, for "your 1.2k followers see it in their feed" (O51) and the
 // organiser card on the event page (O52)
-export const sampleOrganiserProfile = { name: "Agastra Events", rating: 4.6, followers: 1200, verified: true };
+export const sampleOrganiserProfile = { name: "Islander Events Lanka", rating: 4.6, followers: 1200, verified: true };
 
 const noKnow = { dressCode: "", bring: "", parking: "", rules: "", foodPrices: "", ifRains: "" };
 
@@ -274,8 +276,132 @@ export function sampleManagedEvents(now: Date): ManagedEvent[] {
       interested: 240,
       publishedAt: dayAt(now, -6, "10:00"),
     }),
+    // Other organisers' events, where the freelancer's and vendor's requests, job posts and
+    // bookings come from (F47, F10, F12). Names as in the Figma freelancer file.
+    seed(now, {
+      id: "evt-tech-expo-2027",
+      ownerId: SAMPLE_OWNERS.techlk,
+      title: "Tech Expo 2027",
+      summary: "Product launches, talks and an awards night at BMICH.",
+      category: "Business · conference",
+      status: "published",
+      ...when(now, 44, "18:00", "23:00"),
+      venueName: "BMICH",
+      address: "BMICH, Bauddhaloka Mawatha, Colombo 07",
+      going: 310,
+      interested: 820,
+      publishedAt: dayAt(now, -12, "10:00"),
+    }),
+    seed(now, {
+      id: "evt-colombo-night-market",
+      ownerId: SAMPLE_OWNERS.pulse,
+      title: "Colombo Night Market",
+      summary: "Street food, makers and live music after dark.",
+      category: "Food · market",
+      status: "published",
+      ...when(now, 17, "17:00", "23:00"),
+      venueName: "Race Course Grounds",
+      address: "Race Course Grounds, Colombo 07",
+      going: 540,
+      interested: 1500,
+      publishedAt: dayAt(now, -20, "10:00"),
+    }),
+    seed(now, {
+      id: "evt-negombo-beach-night",
+      ownerId: SAMPLE_OWNERS.wave,
+      title: "Negombo Beach Night",
+      summary: "DJs and fire dancers on the beach.",
+      category: "Music · beach party",
+      status: "published",
+      ...when(now, 38, "18:00", "23:59"),
+      venueName: "Negombo Beach Park",
+      address: "Negombo Beach Park, Negombo",
+      district: "Gampaha",
+      going: 260,
+      interested: 900,
+      publishedAt: dayAt(now, -15, "10:00"),
+    }),
+    seed(now, {
+      id: "evt-kandy-food-carnival",
+      ownerId: SAMPLE_OWNERS.hill,
+      title: "Kandy Food Carnival",
+      summary: "Two days of street food by the lake.",
+      category: "Food · festival",
+      status: "published",
+      ...when(now, 18, "10:00", "22:00"),
+      venueName: "Bogambara Grounds",
+      address: "Bogambara Grounds, Kandy",
+      district: "Kandy",
+      going: 700,
+      interested: 2100,
+      publishedAt: dayAt(now, -40, "10:00"),
+    }),
+    seed(now, {
+      id: "evt-nuwara-eliya-christmas-fair",
+      ownerId: SAMPLE_OWNERS.highland,
+      title: "Nuwara Eliya Christmas Fair",
+      summary: "Carols, crafts and hot tea in Victoria Park.",
+      category: "Community · fair",
+      status: "published",
+      ...when(now, 22, "09:00", "21:00"),
+      venueName: "Victoria Park",
+      address: "Victoria Park, Nuwara Eliya",
+      district: "Nuwara Eliya",
+      going: 330,
+      interested: 760,
+      publishedAt: dayAt(now, -35, "10:00"),
+    }),
+    seed(now, {
+      id: "evt-galle-literary-festival",
+      ownerId: SAMPLE_OWNERS.glf,
+      title: "Galle Literary Festival",
+      summary: "Authors, readings and daytime talks inside the fort.",
+      category: "Arts · festival",
+      status: "published",
+      ...when(now, 52, "09:30", "18:00"),
+      venueName: "Galle Fort",
+      address: "Galle Fort, Galle",
+      district: "Galle",
+      going: 410,
+      interested: 1200,
+      publishedAt: dayAt(now, -10, "10:00"),
+    }),
+    seed(now, {
+      id: "evt-jaffna-music-week",
+      ownerId: SAMPLE_OWNERS.pulse,
+      title: "Jaffna Music Week",
+      summary: "A week of concerts across Jaffna.",
+      status: "published",
+      ...when(now, -20, "17:00", "22:00"),
+      venueName: "Jaffna Fort",
+      address: "Jaffna Fort, Jaffna",
+      district: "Jaffna",
+      going: 900,
+      interested: 2400,
+      publishedAt: dayAt(now, -60, "10:00"),
+    }),
   ];
 }
+
+// The organisers of the events above, by the owner id their events carry. The public profile
+// (samples.ts, /organisers/<id>) and the providers' "Check the organiser" rating are theirs.
+export const SAMPLE_OWNERS = {
+  techlk: "dev-org-techlk",
+  pulse: "dev-org-pulse",
+  wave: "dev-org-wave",
+  hill: "dev-org-hill",
+  highland: "dev-org-highland",
+  glf: "dev-org-glf",
+} as const;
+
+export const sampleOwnerOrganisers: Record<string, { organiserId: string; rating: number | null; reviews: number | null }> = {
+  [SAMPLE_OWNERS.techlk]: { organiserId: "org-techlk", rating: 4.4, reviews: 19 },
+  [SAMPLE_OWNERS.pulse]: { organiserId: "org-pulse-events", rating: 4.3, reviews: 27 },
+  [SAMPLE_OWNERS.wave]: { organiserId: "org-wave-events", rating: 4.1, reviews: 12 },
+  [SAMPLE_OWNERS.hill]: { organiserId: "org-hill-events", rating: 4.7, reviews: 41 },
+  [SAMPLE_OWNERS.highland]: { organiserId: "org-highland-co", rating: null, reviews: null },
+  [SAMPLE_OWNERS.glf]: { organiserId: "org-glf", rating: 4.8, reviews: 33 },
+};
 
 // The other organiser in the stand-in store: Hill Country Gatherings in samples.ts.
 export const OTHER_ORGANISER_USER_ID = "dev-other-organiser";
@@ -396,7 +522,7 @@ export function sampleEventResults(now: Date): EventResult[] {
       title: "Colombo Music Fest",
       startsAt: dayAt(now, 0, "18:00"),
       venueName: "Viharamahadevi Park",
-      organiserName: "Agastra Events",
+      organiserName: "Islander Events Lanka",
     },
   ];
 }
@@ -420,7 +546,7 @@ export const sampleEventWork: Record<string, { requestsSent: number; quotesRecei
 export function sampleBoard(now: Date): Record<string, BoardThread[]> {
   return {
     "evt-colombo-music-fest": [
-      { id: "th-1", title: "Set times are up: see the Line-up tab", author: "Agastra Events", authorRole: "Organiser", verified: true, replies: 12, upvotes: 64, pinned: true, postedAt: dayAt(now, -2, "10:00") },
+      { id: "th-1", title: "Set times are up: see the Line-up tab", author: "Islander Events Lanka", authorRole: "Organiser", verified: true, replies: 12, upvotes: 64, pinned: true, postedAt: dayAt(now, -2, "10:00") },
       { id: "th-2", title: "Who’s going? Meet at Gate 2 at 5:30", author: "Sanduni", authorRole: "Consumer", verified: false, replies: 34, upvotes: 52, pinned: false, postedAt: dayAt(now, -1, "21:00") },
       { id: "th-3", title: "Carpool from Nugegoda, 2 seats left", author: "Ravindu", authorRole: "Consumer", verified: false, replies: 8, upvotes: 17, pinned: false, postedAt: dayAt(now, 0, "08:00") },
       { id: "th-4", title: "Which stalls are worth it?", author: "Spice Route Catering", authorRole: "Vendor", verified: false, replies: 21, upvotes: 30, pinned: false, postedAt: dayAt(now, -3, "13:00") },
@@ -527,10 +653,10 @@ export function sampleStalls(now: Date): Record<string, EventStalls> {
           listing: {
             blurb: "Kottu, isso wade and cold drinks. Halal kitchen, fast queue.",
             items: [
-              { id: "it-1", name: "Chicken kottu", kind: "Main", priceLkr: 1200, hidden: false },
-              { id: "it-2", name: "Isso wade", kind: "Short eat", priceLkr: 400, hidden: false },
+              { id: "it-1", name: "Chicken kottu", kind: "Main", priceLkr: 1200, hidden: false, keywords: ["kottu", "chicken"] },
+              { id: "it-2", name: "Isso wade", kind: "Short eat", priceLkr: 400, hidden: false, keywords: ["isso wade", "prawn"] },
               { id: "it-3", name: "Arrack cocktail", kind: "Drink", priceLkr: 900, hidden: false, note: "breaks your “no alcohol” rule" },
-              { id: "it-4", name: "Water 500 ml", kind: "Drink", priceLkr: 150, hidden: false },
+              { id: "it-4", name: "Water 500 ml", kind: "Drink", priceLkr: 150, hidden: false, keywords: ["water"] },
               { id: "it-5", name: "Egg hopper", kind: "Main", priceLkr: 250, hidden: false },
               { id: "it-6", name: "Vegetable roti", kind: "Short eat", priceLkr: 200, hidden: false },
               { id: "it-7", name: "Lime juice", kind: "Drink", priceLkr: 350, hidden: false },
@@ -579,6 +705,77 @@ export function sampleStalls(now: Date): Record<string, EventStalls> {
       ],
       collected: { paid: 12, amountLkr: 168000 },
       zones: sampleStallZones,
+    },
+    // The vendor pages (V14, V75, V76, V83) need one event in each state for Spice Route Catering,
+    // "you" in preview mode: B-14 above, a pending application (Jazz on the Green), open slots to
+    // apply for (Indie Night), an invitation (Hill Country Tea Trail, another organiser's event)
+    // and a fee paid on an application that was then rejected (Rooftop Sessions Vol. 1).
+    "evt-jazz-on-the-green": {
+      slots: [{ type: "Food", slots: 6, feeLkr: 10000, closesOn: day(0), feeDue: day(0), rules: "Gas cookers only · no glass bottles", applied: 3, approved: 2 }],
+      applications: [
+        {
+          id: "app-5",
+          vendor: vendor("ven-spice-route"),
+          type: "Food",
+          receivedAt: dayAt(now, -2, "15:10"),
+          status: "applied",
+          message: "Kottu, isso wade and cold drinks. Halal kitchen, gas cookers only.",
+        },
+      ],
+      approved: [
+        { id: "stall-5", vendor: vendor("ven-hoppers-co"), type: "Food", number: "B-12", fee: "paid", feeDue: day(0), hidden: false, listing: null },
+        { id: "stall-6", vendor: vendor("ven-island-ice-cream"), type: "Food", number: "B-13", fee: "due", feeDue: day(0), hidden: false, listing: null },
+      ],
+      collected: { paid: 1, amountLkr: 10000 },
+      zones: sampleStallZones,
+    },
+    "evt-indie-night-4": {
+      slots: [
+        { type: "Food", slots: 8, feeLkr: 8000, closesOn: day(20), feeDue: day(24), rules: "No glass bottles · lights off by 11 PM", applied: 1, approved: 1 },
+        { type: "Drinks", slots: 4, feeLkr: 7000, closesOn: day(20), feeDue: day(24), rules: "No glass bottles · lights off by 11 PM", applied: 0, approved: 0 },
+        { type: "Merchandise", slots: 6, feeLkr: 5000, closesOn: day(20), feeDue: day(24), rules: "No glass bottles · lights off by 11 PM", applied: 0, approved: 0 },
+      ],
+      applications: [],
+      approved: [{ id: "stall-7", vendor: vendor("ven-kottu-corner"), type: "Food", number: "B-12", fee: "due", feeDue: day(24), hidden: false, listing: null }],
+      collected: { paid: 0, amountLkr: 0 },
+      zones: sampleStallZones,
+    },
+    "evt-hill-country-tea-trail": {
+      slots: [{ type: "Food", slots: 4, feeLkr: 12000, closesOn: day(5), feeDue: day(7), rules: "No open fires · leave no litter on the estate", applied: 1, approved: 0 }],
+      applications: [
+        {
+          id: "app-6",
+          vendor: vendor("ven-spice-route"),
+          type: "Food",
+          receivedAt: dayAt(now, -1, "10:30"),
+          status: "invited",
+          message: "Loved your kottu at Galle! We would like you by the tasting tent at the end of the walk.",
+          feeLkr: 12000,
+          offer: { setup: "6:00 AM – 7:30 AM", power: "One 15A socket", crowd: "250 guests" },
+        },
+      ],
+      approved: [],
+      collected: { paid: 0, amountLkr: 0 },
+      zones: sampleStallZones,
+    },
+    "evt-rooftop-sessions-1": {
+      slots: [{ type: "Food", slots: 3, feeLkr: 10000, closesOn: day(-12), feeDue: day(-8), rules: "", applied: 5, approved: 3 }],
+      applications: [],
+      approved: [],
+      collected: { paid: 3, amountLkr: 30000 },
+      zones: sampleStallZones,
+      rejected: [
+        {
+          id: "rej-1",
+          vendor: vendor("ven-spice-route"),
+          type: "Food",
+          appliedAt: dayAt(now, -30, "11:00"),
+          rejectedAt: dayAt(now, -10, "16:00"),
+          reason: "Slots are full",
+          note: "Food slots went to local vendors this year.",
+          feePaid: { amountLkr: 10000, at: dayAt(now, -20, "09:30"), receipt: "TZ-R-54001" },
+        },
+      ],
     },
   };
 }
@@ -845,6 +1042,31 @@ export const sampleHireProviders: HireProvider[] = [
     reviewList: [],
     bookedDates: [],
   },
+  {
+    // the vendor who is "you" in preview mode (DEV_VENDOR_ID), as organisers hire them. Their
+    // identity isn't verified yet, so their booking requests show Figma F46 (V08): they can quote
+    // or decline, but not accept. The stall listing's badge (sampleStallVendors) is a separate check.
+    id: "ven-spice-route",
+    name: "Spice Route Catering",
+    kind: "Vendor",
+    role: "Caterer",
+    category: "Catering",
+    categoryLabel: "Catering",
+    districts: ["Colombo", "Gampaha"],
+    verified: false,
+    badge: null,
+    rating: 4.7,
+    reviews: 22,
+    jobs: 35,
+    fromLkr: 40000,
+    rank: null,
+    bio: "Rice and curry, kottu and short eats for crews and guests, cooked on site.",
+    services: [{ name: "Crew meals, one day", detail: "Lunch and dinner for up to 80", fromLkr: 40000 }],
+    portfolio: [false, false],
+    ratings: { quality: 4.8, punctuality: 4.6, communication: 4.7, value: 4.6 },
+    reviewList: [],
+    bookedDates: [],
+  },
 ];
 
 // The organiser's booking requests and job posts. Colombo Music Fest has Figma's O14; the dates
@@ -956,6 +1178,7 @@ export function sampleHiring(now: Date): { requests: BookingRequest[]; jobs: Job
         cancelledAt: at(-10, "10:00"),
         cancelReason: "a family emergency",
       },
+      ...sampleProviderRequests(now),
     ],
     jobs: [
       {
@@ -1003,7 +1226,434 @@ export function sampleHiring(now: Date): { requests: BookingRequest[]; jobs: Job
           { id: "q-7", providerId: "prv-5", priceLkr: 170000, message: "Video wall and lights.", status: "not-chosen" },
         ],
       },
+      ...sampleProviderJobs(now),
     ],
+  };
+}
+
+// The freelancer's (prv-1, Tharindu) and vendor's (Spice Route Catering) side of hiring, in the
+// same records as the organiser's (Figma F47–F73, V08–V17): a request of each kind, a quote,
+// bookings with a deposit received, one overdue and one completed, and a cancelled one. Requests
+// on Islander's own events also show on the organiser's Hiring tab (O14), so either side can answer.
+function sampleProviderRequests(now: Date): BookingRequest[] {
+  const day = (days: number) => dayAt(now, days, "10:00").slice(0, 10);
+  const at = (days: number, time: string) => dayAt(now, days, time);
+  const photo = (service: string, more: Partial<typeof noBrief> = {}) => ({ ...noBrief, service, ...more });
+  const base = { fromJob: null, startTime: "16:00", endTime: "23:30" };
+  return [
+    // New (F08): Islander Events Lanka, tomorrow's Jazz on the Green, with the whole brief filled in
+    {
+      ...base,
+      id: "req-f1",
+      eventId: "evt-jazz-on-the-green",
+      providerId: "prv-1",
+      date: day(1),
+      startTime: "16:00",
+      endTime: "21:00",
+      location: "Race Course Grounds, Colombo 07",
+      budgetLkr: 60000,
+      brief: photo("Stage and crowd photography", {
+        duration: "Gates at 4:00 PM to the last set at 9:00 PM",
+        audience: "2,000 guests, one lawn stage",
+        deliverables: "200 edited photos in 48 hours, 20 same-night shots for social",
+        runOfShow: "Gates 4:00 PM · first trio 4:30 PM · headline 7:30 PM",
+        equipment: "Photo pit pass, media desk with power, a locker",
+      }),
+      payments: [
+        { label: "Deposit", amountLkr: 18000, due: "" },
+        { label: "Final instalment", amountLkr: 42000, due: day(1) },
+      ],
+      sentAt: at(0, "09:12"),
+      status: "waiting",
+      answeredAt: null,
+      quote: null,
+    },
+    // New: Pulse Events, received yesterday
+    {
+      ...base,
+      id: "req-f2",
+      eventId: "evt-colombo-night-market",
+      providerId: "prv-1",
+      date: day(17),
+      startTime: "17:00",
+      endTime: "23:00",
+      location: "Race Course Grounds, Colombo 07",
+      budgetLkr: 40000,
+      brief: photo("Market photos", { deliverables: "150 edited photos within 5 days" }),
+      payments: [
+        { label: "Deposit", amountLkr: 12000, due: "" },
+        { label: "Final instalment", amountLkr: 28000, due: day(15) },
+      ],
+      sentAt: at(-1, "11:00"),
+      status: "waiting",
+      answeredAt: null,
+      quote: null,
+    },
+    // Quote sent (F51): Islander's Indie Night, waiting for the organiser (their O78)
+    {
+      ...base,
+      id: "req-f3",
+      eventId: "evt-indie-night-4",
+      providerId: "prv-1",
+      date: day(27),
+      startTime: "19:30",
+      endTime: "23:00",
+      location: "Barefoot Garden, Galle Road, Colombo 03",
+      budgetLkr: 180000,
+      brief: photo("Band photography", { audience: "800", deliverables: "300 edited photos within 7 days" }),
+      payments: [
+        { label: "Deposit", amountLkr: 54000, due: "" },
+        { label: "Final instalment", amountLkr: 126000, due: day(25) },
+      ],
+      sentAt: at(-3, "09:12"),
+      status: "quoted",
+      answeredAt: at(-2, "10:52"),
+      quote: {
+        priceLkr: 195000,
+        includes: "300 edited photos, plus a second shooter from 7 PM",
+        payments: [
+          { label: "Deposit", amountLkr: 78000, due: "" },
+          { label: "Instalment 1", amountLkr: 117000, due: day(25) },
+        ],
+        cancellation: "Deposit kept if they cancel within 7 days",
+        message: "Happy to do this. The extra covers a second shooter for the headline sets from 7 PM.",
+        sentAt: at(-2, "10:52"),
+      },
+    },
+    // Quote declined (F53): Wave Events, with their note
+    {
+      ...base,
+      id: "req-f4",
+      eventId: "evt-negombo-beach-night",
+      providerId: "prv-1",
+      date: day(38),
+      startTime: "18:00",
+      endTime: "23:59",
+      location: "Negombo Beach Park, Negombo",
+      budgetLkr: 70000,
+      brief: photo("Beach night video"),
+      payments: [
+        { label: "Deposit", amountLkr: 21000, due: "" },
+        { label: "Final instalment", amountLkr: 49000, due: day(36) },
+      ],
+      sentAt: at(-6, "15:00"),
+      status: "declined",
+      answeredAt: at(-4, "12:00"),
+      quote: {
+        priceLkr: 82000,
+        payments: [
+          { label: "Deposit", amountLkr: 32800, due: "" },
+          { label: "Instalment 1", amountLkr: 49200, due: day(36) },
+        ],
+        cancellation: "Deposit kept if they cancel within 7 days",
+        message: "Two cameras and a drone for the fire show.",
+        sentAt: at(-5, "10:00"),
+      },
+      declineNote: "Thanks! We went with a lower quote this time. We loved your portfolio and will reach out for the next one.",
+    },
+    // Booked on the provider's own quote, deposit overdue (F52, F73): Highland Co
+    {
+      ...base,
+      id: "req-f5",
+      eventId: "evt-nuwara-eliya-christmas-fair",
+      providerId: "prv-1",
+      date: day(22),
+      startTime: "09:00",
+      endTime: "21:00",
+      location: "Victoria Park, Nuwara Eliya",
+      budgetLkr: 60000,
+      brief: photo("Fair photography", { deliverables: "250 edited photos within 7 days" }),
+      payments: [
+        { label: "Deposit", amountLkr: 19200, due: day(-4) },
+        { label: "Final instalment", amountLkr: 44800, due: day(19) },
+      ],
+      sentAt: at(-12, "10:00"),
+      status: "accepted",
+      answeredAt: at(-9, "16:30"),
+      quote: {
+        priceLkr: 64000,
+        payments: [
+          { label: "Deposit", amountLkr: 19200, due: day(-4) },
+          { label: "Final instalment", amountLkr: 44800, due: day(19) },
+        ],
+        cancellation: "Deposit kept if they cancel within 7 days",
+        message: "A full day in the park, carols included.",
+        sentAt: at(-11, "09:00"),
+      },
+    },
+    // Booked from a job post, deposit received, the organiser proposes a new date (F60, F67)
+    {
+      ...base,
+      id: "req-f6",
+      eventId: "evt-kandy-food-carnival",
+      providerId: "prv-1",
+      date: day(18),
+      startTime: "10:00",
+      endTime: "22:00",
+      location: "Bogambara Grounds, Kandy",
+      budgetLkr: 85000,
+      brief: photo("Carnival photography", { deliverables: "300 edited photos within 7 days" }),
+      payments: [
+        { label: "Deposit", amountLkr: 25500, due: "" },
+        { label: "Final instalment", amountLkr: 59500, due: day(16) },
+      ],
+      sentAt: at(-14, "16:30"),
+      status: "accepted",
+      answeredAt: at(-14, "16:30"),
+      quote: {
+        priceLkr: 85000,
+        payments: [
+          { label: "Deposit", amountLkr: 25500, due: "" },
+          { label: "Final instalment", amountLkr: 59500, due: day(16) },
+        ],
+        cancellation: "Deposit kept if they cancel within 7 days",
+        message: "Both days covered, with same-night picks for social.",
+      },
+      fromJob: "job-f5",
+      proposedTerms: {
+        by: "organiser",
+        priceLkr: 85000,
+        startTime: "10:00",
+        endTime: "22:00",
+        date: day(25),
+        payments: [
+          { label: "Deposit", amountLkr: 25500, due: "" },
+          { label: "Final instalment", amountLkr: 59500, due: day(23) },
+        ],
+        note: "The council moved the carnival a week. Same shoot, same terms otherwise.",
+        sentAt: at(-1, "18:20"),
+      },
+    },
+    // Completed, waiting for reviews (F69): Islander's Rooftop Sessions Vol. 1, paid in full
+    {
+      ...base,
+      id: "req-f7",
+      eventId: "evt-rooftop-sessions-1",
+      providerId: "prv-1",
+      date: day(-5),
+      startTime: "19:00",
+      endTime: "22:30",
+      location: "Cinnamon Lakeside rooftop, Colombo 02",
+      budgetLkr: 45000,
+      brief: photo("Event photography", { duration: "One evening", deliverables: "200 edited photos" }),
+      payments: [
+        { label: "Deposit", amountLkr: 13500, due: day(-30) },
+        { label: "Final instalment", amountLkr: 31500, due: day(-4) },
+      ],
+      sentAt: at(-34, "10:00"),
+      status: "accepted",
+      answeredAt: at(-33, "12:00"),
+      quote: null,
+      completedAt: at(-4, "11:00"),
+    },
+    // Cancelled by the freelancer, long before the event (F12's Cancelled tab)
+    {
+      ...base,
+      id: "req-f8",
+      eventId: "evt-harbour-food-night",
+      providerId: "prv-1",
+      date: day(-95),
+      startTime: "17:00",
+      endTime: "23:00",
+      location: "Port City Marina, Colombo 01",
+      budgetLkr: 50000,
+      brief: photo("Food photography"),
+      payments: [
+        { label: "Deposit", amountLkr: 15000, due: day(-120) },
+        { label: "Final instalment", amountLkr: 35000, due: day(-97) },
+      ],
+      sentAt: at(-125, "10:00"),
+      status: "cancelled",
+      answeredAt: at(-124, "10:00"),
+      quote: null,
+      cancelledBy: "provider",
+      cancelledAt: at(-110, "10:00"),
+      cancelReason: "Double booked",
+    },
+    // The vendor's request (V08): Spice Route Catering isn't verified yet, so it shows F46
+    {
+      ...base,
+      id: "req-v1",
+      eventId: "evt-jazz-on-the-green",
+      providerId: "ven-spice-route",
+      date: day(1),
+      startTime: "12:00",
+      endTime: "21:00",
+      location: "Race Course Grounds, Colombo 07",
+      budgetLkr: 48000,
+      brief: { ...noBrief, service: "Crew meals for 60", audience: "60 crew" },
+      payments: [
+        { label: "Deposit", amountLkr: 14400, due: "" },
+        { label: "Final instalment", amountLkr: 33600, due: day(1) },
+      ],
+      sentAt: at(0, "08:30"),
+      status: "waiting",
+      answeredAt: null,
+      quote: null,
+    },
+  ];
+}
+
+// Job posts by other organisers for the freelancer's category (F10, F57, F59): open ones to quote
+// on, one they quoted on and are waiting, one where they were chosen and one where they weren't.
+function sampleProviderJobs(now: Date): JobPost[] {
+  const day = (days: number) => dayAt(now, days, "10:00").slice(0, 10);
+  const at = (days: number, time: string) => dayAt(now, days, time);
+  const terms = (price: number, deposit: number, due: string) => [
+    { label: "Deposit", amountLkr: deposit, due: "" },
+    { label: "Final instalment", amountLkr: price - deposit, due },
+  ];
+  const job = (fields: Partial<JobPost> & Pick<JobPost, "id" | "eventId" | "title" | "date" | "budgetMinLkr" | "budgetMaxLkr" | "closesAt">): JobPost => ({
+    category: "Photography",
+    startTime: "18:00",
+    endTime: "23:00",
+    district: "Colombo",
+    brief: { ...noBrief, service: "Event photography" },
+    status: "open",
+    postedAt: at(-2, "10:00"),
+    seenBy: 30,
+    quotes: [],
+    ...fields,
+  });
+  return [
+    job({
+      id: "job-f1",
+      eventId: "evt-tech-expo-2027",
+      title: "Photographer for 300-guest launch night",
+      date: day(44),
+      startTime: "18:00",
+      endTime: "23:00",
+      brief: {
+        service: "Event photography",
+        duration: "",
+        audience: "300 guests",
+        deliverables: "400 edited photos in 3 days, 30 same-night shots, two shooters",
+        runOfShow: "Doors 6:00 PM · keynote 7:00 PM · awards 9:00 PM · close 11:00 PM",
+        equipment: "Power, a back room for your kit",
+      },
+      budgetMinLkr: 250000,
+      budgetMaxLkr: 350000,
+      closesAt: at(26, "23:59"),
+      postedAt: at(-1, "10:00"),
+      quotes: [
+        { id: "q-f1", providerId: "prv-2", priceLkr: 320000, message: "Two shooters and a same-night edit desk.", status: "open" },
+        { id: "q-f2", providerId: "prv-3", priceLkr: 280000, message: "I can bring a second shooter.", status: "open" },
+        { id: "q-f3", providerId: "prv-8", priceLkr: 300000, message: "Launch nights are my favourite.", status: "open" },
+      ],
+    }),
+    job({
+      id: "job-f2",
+      eventId: "evt-negombo-beach-night",
+      title: "Videographer for a beach party",
+      date: day(38),
+      startTime: "18:00",
+      endTime: "23:59",
+      district: "Gampaha",
+      brief: { ...noBrief, service: "Event video", deliverables: "A 3-minute highlight film" },
+      budgetMinLkr: 60000,
+      budgetMaxLkr: 90000,
+      closesAt: at(3, "18:00"),
+      quotes: [
+        { id: "q-f4", providerId: "prv-5", priceLkr: 85000, message: "Drone and two cameras.", status: "open" },
+        { id: "q-f5", providerId: "prv-2", priceLkr: 90000, message: "Film and stills.", status: "open" },
+        { id: "q-f6", providerId: "prv-9", priceLkr: 62000, message: "One camera, quick edit.", status: "open" },
+      ],
+      savedBy: ["prv-1"],
+    }),
+    job({
+      id: "job-f3",
+      eventId: "evt-galle-literary-festival",
+      title: "Photos for a book festival",
+      date: day(52),
+      startTime: "09:30",
+      endTime: "18:00",
+      district: "Galle",
+      brief: { ...noBrief, service: "Event photography", deliverables: "Daytime talks, 200 edited photos" },
+      budgetMinLkr: 40000,
+      budgetMaxLkr: 55000,
+      closesAt: at(6, "18:00"),
+      withdrawn: [{ providerId: "prv-1", priceLkr: 48000, at: at(-1, "09:00") }],
+    }),
+    // quoted, waiting (F59)
+    job({
+      id: "job-f4",
+      eventId: "evt-colombo-night-market",
+      title: "Photographer for the night market",
+      date: day(17),
+      startTime: "17:00",
+      endTime: "23:00",
+      budgetMinLkr: 30000,
+      budgetMaxLkr: 50000,
+      closesAt: at(4, "18:00"),
+      postedAt: at(-5, "10:00"),
+      quotes: [
+        { id: "q-f7", providerId: "prv-1", priceLkr: 40000, message: "Night markets are what I shoot most.", status: "open", payments: terms(40000, 12000, day(15)), cancellation: "Deposit kept if they cancel within 7 days", sentAt: at(-3, "10:00") },
+        { id: "q-f8", providerId: "prv-3", priceLkr: 35000, message: "Happy to cover it.", status: "open" },
+      ],
+    }),
+    // chosen (F60): the booking is req-f6
+    job({
+      id: "job-f5",
+      eventId: "evt-kandy-food-carnival",
+      title: "Carnival photography",
+      date: day(18),
+      startTime: "10:00",
+      endTime: "22:00",
+      district: "Kandy",
+      budgetMinLkr: 70000,
+      budgetMaxLkr: 90000,
+      closesAt: at(-15, "18:00"),
+      status: "closed",
+      postedAt: at(-25, "10:00"),
+      quotes: [
+        { id: "q-f9", providerId: "prv-1", priceLkr: 85000, message: "Both days covered.", status: "accepted", payments: terms(85000, 25500, day(16)), cancellation: "Deposit kept if they cancel within 7 days", sentAt: at(-20, "10:00"), decidedAt: at(-14, "16:30") },
+        { id: "q-f10", providerId: "prv-4", priceLkr: 70000, message: "Kandy local.", status: "not-chosen" },
+        { id: "q-f11", providerId: "prv-2", priceLkr: 90000, message: "Two shooters.", status: "not-chosen" },
+        { id: "q-f12", providerId: "prv-3", priceLkr: 78000, message: "Edits in 5 days.", status: "not-chosen" },
+        { id: "q-f13", providerId: "prv-5", priceLkr: 88000, message: "Drone included.", status: "not-chosen" },
+      ],
+    }),
+    // not chosen (F61)
+    job({
+      id: "job-f6",
+      eventId: "evt-jaffna-music-week",
+      title: "Concert photography",
+      date: day(-20),
+      startTime: "17:00",
+      endTime: "22:00",
+      district: "Jaffna",
+      budgetMinLkr: 40000,
+      budgetMaxLkr: 60000,
+      closesAt: at(-32, "18:00"),
+      status: "closed",
+      postedAt: at(-45, "10:00"),
+      quotes: [
+        { id: "q-f14", providerId: "prv-1", priceLkr: 52000, message: "All five nights.", status: "not-chosen", payments: terms(52000, 15600, day(-22)), cancellation: "Deposit kept if they cancel within 7 days", sentAt: at(-40, "10:00"), decidedAt: at(-32, "18:00") },
+        { id: "q-f15", providerId: "prv-3", priceLkr: 45000, message: "Happy to travel.", status: "accepted" },
+      ],
+    }),
+    // the vendor's category (V10)
+    job({
+      id: "job-v1",
+      eventId: "evt-colombo-night-market",
+      title: "Crew meals for 60",
+      category: "Catering",
+      date: day(17),
+      startTime: "12:00",
+      endTime: "21:00",
+      brief: { ...noBrief, service: "Crew meals", audience: "60 crew" },
+      budgetMinLkr: 35000,
+      budgetMaxLkr: 55000,
+      closesAt: at(5, "18:00"),
+    }),
+  ];
+}
+
+// Days the freelancer marked on their calendar (F17): a holiday, as on Figma's 25–26 Dec.
+export function sampleAvailability(now: Date): Record<string, MarkedDays[]> {
+  const day = (days: number) => dayAt(now, days, "10:00").slice(0, 10);
+  return {
+    "prv-1": [{ id: "md-1", from: day(23), to: day(24), kind: "unavailable", note: "Family trip" }],
   };
 }
 
@@ -1035,13 +1685,20 @@ export function samplePayments(now: Date): { account: PaymentAccount | null; rec
   const fest = "evt-colombo-music-fest";
   const card = "PayHere sandbox · card ending 4242";
   return {
-    account: { merchantId: "1218007", accountName: "Agastra Events (Pvt) Ltd", connectedAt: at(-40, "10:00") },
+    account: { merchantId: "1218007", accountName: "Islander Events Lanka (Pvt) Ltd", connectedAt: at(-40, "10:00") },
     records: [
       { id: "TZ-R-55290", kind: "paid", party: "Pulse Sound & Light", label: "Deposit paid · sound and lighting", amountLkr: 60000, at: at(-23, "11:30"), eventId: fest, requestId: "req-5", partIndex: 0, method: card },
       { id: "TZ-R-55291", kind: "paid", party: "Tharindu Jayawardena", label: "Deposit paid · photography", amountLkr: 10000, at: at(-2, "09:14"), eventId: fest, requestId: "req-3", partIndex: 0, method: card },
       { id: "TZ-R-55292", kind: "commission", party: "Tezera", label: "Commission 5% · shown, not charged", amountLkr: 500, at: at(-2, "09:14"), eventId: fest, requestId: "req-3", partIndex: null, method: "Not charged" },
       { id: "TZ-R-55293", kind: "refunded", party: "Ruwan Silva", label: "Deposit refunded · MC cancelled", amountLkr: 5000, at: at(-10, "10:30"), eventId: fest, requestId: "req-6", partIndex: 0, method: card },
       { id: "TZ-R-55294", kind: "received", party: "Spice Route Catering", label: "Stall fee received · B-14 · Colombo Music Fest", amountLkr: 15000, at: at(0, "08:40"), eventId: fest, requestId: null, partIndex: null, method: card },
+      // the freelancer's other bookings (F12, F13, F69): Rooftop Sessions Vol. 1 is Islander's, so it
+      // shows on O60 too; Kandy Food Carnival is Hill Events', so only the freelancer sees it
+      { id: "TZ-R-55285", kind: "paid", party: "Tharindu Jayawardena", label: "Deposit paid · photography", amountLkr: 13500, at: at(-31, "10:00"), eventId: "evt-rooftop-sessions-1", requestId: "req-f7", partIndex: 0, method: card },
+      { id: "TZ-R-55298", kind: "paid", party: "Tharindu Jayawardena", label: "Final instalment paid · photography", amountLkr: 31500, at: at(-4, "09:30"), eventId: "evt-rooftop-sessions-1", requestId: "req-f7", partIndex: 1, method: card },
+      { id: "TZ-R-55288", kind: "paid", party: "Tharindu Jayawardena", label: "Deposit paid · photography", amountLkr: 25500, at: at(-14, "17:00"), eventId: "evt-kandy-food-carnival", requestId: "req-f6", partIndex: 0, method: card },
+      { id: "TZ-R-55270", kind: "refunded", party: "Tharindu Jayawardena", label: "Deposit refunded · booking cancelled", amountLkr: 15000, at: at(-110, "11:00"), eventId: "evt-harbour-food-night", requestId: "req-f8", partIndex: 0, method: card },
+      { id: "TZ-R-55269", kind: "paid", party: "Tharindu Jayawardena", label: "Deposit paid · photography", amountLkr: 15000, at: at(-121, "10:00"), eventId: "evt-harbour-food-night", requestId: "req-f8", partIndex: 0, method: card },
     ],
   };
 }
@@ -1067,7 +1724,7 @@ export function sampleFeedPosts(now: Date): FeedPost[] {
       comments: [
         c("cm-1", "Sanduni Fernando", "Who's closing the night?", at(-3, "18:20")),
         c("cm-2", "Ravindu Jayasuriya", "Can't wait! Is there parking near Gate 2?", at(-3, "19:05")),
-        c("cm-3", "Agastra Events", "Yes, Green Path car park from 4 PM.", at(-3, "19:30"), true),
+        c("cm-3", "Islander Events Lanka", "Yes, Green Path car park from 4 PM.", at(-3, "19:30"), true),
         c("cm-4", "Brew Bros", "See you at C-02!", at(-2, "09:00")),
       ],
     },
@@ -1092,17 +1749,17 @@ export const sampleAnalytics: AnalyticsExtras = {
 
 // ---------- The organiser's profile (O27, O42–O45) ----------
 
-// Agastra Events, as Figma draws them.
+// Islander Events Lanka, as Figma draws them.
 export function sampleProfile(now: Date): OrganiserProfile {
   return {
-    name: "Agastra Events",
+    name: "Islander Events Lanka",
     eventTypes: "Concerts and festivals",
     basedIn: "Colombo",
     about: "Concerts and music festivals in Colombo. We run Colombo Music Fest and Jazz on the Green.",
     phone: "+94 71 234 5678",
-    email: "agastra@example.com",
-    website: "instagram.com/agastraevents",
-    shortLink: "agastra",
+    email: "islander@example.com",
+    website: "instagram.com/islanderevents",
+    shortLink: "islander",
     shortLinkChangedAt: null,
     showContact: true,
     showTrackRecord: true,
@@ -1188,12 +1845,12 @@ export function sampleReviewTasks(now: Date): ReviewTask[] {
   ];
 }
 
-// "Top organisers" (O31). Agastra Events is the signed-in organiser.
+// "Top organisers" (O31). Islander Events Lanka is the signed-in organiser.
 export const sampleOrganiserRanks: OrganiserRank[] = [
   { rank: 1, name: "Hill Events", rating: 4.8, reviews: 412, tier: "Top Rated", districts: ["Kandy"], you: false },
   { rank: 2, name: "Punchline LK", rating: 4.7, reviews: 268, tier: "Top Rated", districts: ["Colombo"], you: false },
   { rank: 3, name: "TechLK", rating: 4.7, reviews: 190, tier: "Top Rated", districts: ["Colombo", "Gampaha"], you: false },
-  { rank: 4, name: "Agastra Events", rating: 4.6, reviews: 214, tier: "Top Rated", districts: ["Colombo"], you: true },
+  { rank: 4, name: "Islander Events Lanka", rating: 4.6, reviews: 214, tier: "Top Rated", districts: ["Colombo"], you: true },
   { rank: 5, name: "SoundWave LK", rating: 4.5, reviews: 96, tier: "Rising", districts: ["Galle"], you: false },
   { rank: 6, name: "Lotus Live", rating: 4.4, reviews: 58, tier: "Rising", districts: ["Colombo"], you: false },
 ];
@@ -1254,7 +1911,7 @@ export function sampleThreads(now: Date): CommunityThread[] {
     id, eventId: where.eventId ?? null, communityId: where.communityId ?? null, title, body: "", author, authorRole, verified, at: when, upvotes, replies: [], replyCount, pinned, linkedEventId: null, reported: false,
   });
   return [
-    t("th-1", { eventId: fest }, "Set times are up: see the Line-up tab", "Agastra Events", "Organiser", true, at(-2, "10:00"), 64, 12, true),
+    t("th-1", { eventId: fest }, "Set times are up: see the Line-up tab", "Islander Events Lanka", "Organiser", true, at(-2, "10:00"), 64, 12, true),
     { ...t("th-2", { eventId: fest }, "Who's going? Meet at Gate 2 at 5:30", "Sanduni", "Consumer", false, at(-1, "21:00"), 52, 34), body: "A few of us are meeting at Gate 2. Come say hi!" },
     t("th-3", { eventId: fest }, "Carpool from Nugegoda, 2 seats left", "Ravindu", "Consumer", false, at(0, "08:00"), 17, 8),
     t("th-4", { eventId: fest }, "Which stalls are worth it?", "Spice Route Catering", "Vendor", false, at(-3, "13:00"), 30, 21),
@@ -1264,7 +1921,7 @@ export function sampleThreads(now: Date): CommunityThread[] {
       body: "Looking for outdoor shows in Colombo with good food stalls. What is everyone going to?",
       linkedEventId: fest,
       replies: [
-        { id: "rp-1", author: "Agastra Events", authorRole: "Organiser", verified: true, at: at(-3, "11:00"), text: "Come to ours! The line-up and the stall list are on the event page.", upvotes: 12 },
+        { id: "rp-1", author: "Islander Events Lanka", authorRole: "Organiser", verified: true, at: at(-3, "11:00"), text: "Come to ours! The line-up and the stall list are on the event page.", upvotes: 12 },
         { id: "rp-2", author: "Brew Bros", authorRole: "Vendor", verified: false, at: at(-3, "12:00"), text: "We'll be at stall C-02 with cold brew.", upvotes: 5 },
         { id: "rp-3", author: "Ravindu Jayasuriya", authorRole: "Consumer", verified: false, at: at(-2, "09:00"), text: "Jazz on the Green looks good too.", upvotes: 3 },
       ],
@@ -1278,7 +1935,7 @@ export function sampleThreads(now: Date): CommunityThread[] {
 
 export function sampleAccountSettings(now: Date): AccountSettings {
   return {
-    email: "agastra@example.com",
+    email: "islander@example.com",
     passwordChangedAt: dayAt(now, -48, "10:00"),
     pendingContact: null,
     notify: { bookings: true, messages: true, stalls: true, questions: true, likes: false },

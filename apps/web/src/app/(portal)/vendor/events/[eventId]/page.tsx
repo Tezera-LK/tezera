@@ -3,480 +3,649 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Chip from "@/components/portal/Chip";
 import Columns from "@/components/portal/Columns";
+import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
 import Tabs from "@/components/portal/Tabs";
 import Thumb from "@/components/portal/Thumb";
+import BackLink from "@/components/portal/events/BackLink";
 import CopyLink from "@/components/portal/events/CopyLink";
-import Dialog from "@/components/portal/events/Dialog";
 import events from "@/components/portal/events/EventPages.module.css";
+import { entryLabel, whenLong } from "@/components/portal/events/eventText";
 import forms from "@/components/portal/forms.module.css";
-import hiring from "@/components/portal/hiring/Hiring.module.css";
-import styles from "@/components/portal/provider/Provider.module.css";
-import StallMap from "@/components/portal/provider/StallMap";
+import shell from "@/components/portal/PortalShell.module.css";
 import ui from "@/components/portal/ui.module.css";
+import OrganiserPanel from "@/components/portal/vendor/OrganiserPanel";
+import styles from "@/components/portal/vendor/Vendor.module.css";
+import { ago, categoryWord, eventState, lkr, slotLine } from "@/components/portal/vendor/vendorText";
 import { requireRole } from "@/lib/auth/session";
-import { getProviderState } from "@/lib/data/provider";
-import type { ProviderEvent } from "@/lib/data/provider-types";
-import { daysFrom, formatWhen } from "@/lib/format";
-import { clock, day, lkr, organiserName, shortDay, stillDue } from "@/lib/provider";
+import { nextToPay, paymentStates, dayLabel as bookingDay } from "@/lib/bookings";
+import { getMyProviderId, getProviderEvent } from "@/lib/data/portal";
+import type { ApprovedStall, ProviderEvent, Question } from "@/lib/data/portal-types";
+import { formatDayMonth, formatShortDate, newestFirst } from "@/lib/format";
 import { routes } from "@/lib/routes";
-import { followOrganiser } from "../../home-actions";
-import { askOrganiser } from "../actions";
+import { applicationsOpen, isOpen, slotsLeft } from "@/lib/vendor-stalls";
+import { askQuestion } from "../../actions";
 
 export const metadata: Metadata = { title: "Event" };
 
 const TEXT = {
-  when: (d: string, from: string, to: string, venue: string) => `${d} · ${from} – ${to} · ${venue}`,
-  verifiedOrganiser: "✓ Verified organiser",
-  organiserLine: (r: number, n: number) => `Organiser · ★ ${r} from providers · ${n} past events`,
-  follow: "Follow",
-  myStall: (n: string) => `My stall · ${n}`,
-  myBooking: (what: string) => `My booking · ${what}`,
+  myStall: (number: string | null) => (number ? `My stall · ${number}` : "My stall"),
+  myBooking: (service: string) => `My booking · ${service.toLowerCase()}`,
+  seeInvitation: "See invitation",
+  applicationSent: "Application sent",
+  applyForStall: "Apply for a stall",
   ask: "Ask a question",
   share: "Share",
-  tabsLabel: "About the event",
-  // Figma's order; vendors open on Stall vendors (V07), freelancers on Line-up (F07)
+  copied: "Link copied",
+  follow: "Follow",
+  verified: "✓ Verified organiser",
+  organiserLine: (rating: number | null, past: number) =>
+    ["Organiser", rating !== null && `★ ${rating} from providers`, `${past} past ${past === 1 ? "event" : "events"}`].filter(Boolean).join(" · "),
+  tabsLabel: "Event sections",
   tabs: { about: "About", lineup: "Line-up", vendors: "Stall vendors", qa: "Q&A" },
   vendorsTitle: (n: number) => `Stall vendors · ${n} confirmed`,
   findOnMap: "Find on map",
   you: "You",
-  noVendors: "No stalls confirmed yet.",
-  about: "About",
-  entry: "Entry",
-  category: "Category",
-  organiser: "Organiser",
-  lineup: "Line-up",
-  noLineup: "The organiser hasn't posted a line-up yet.",
+  noVendors: "No stall vendors confirmed yet.",
+  lineupTitle: "Line-up",
   shotList: "Line-up · your shot list",
   openBrief: "Open the brief",
-  qaTitle: "Questions and answers",
-  askTitle: "Ask the organiser",
-  public: "Questions and answers are public",
-  post: "Post question",
-  questionError: "Write a question first, up to 300 characters.",
-  answeredBy: (who: string, answer: string) => `Answered by ${who}: ${answer}`,
-  daysAgo: (n: number) => (n <= 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`),
+  noLineup: "The organiser hasn't added a line-up yet.",
+  questions: "Questions and answers",
+  noQuestions: "No questions answered yet.",
+  answeredBy: (name: string, answer: string) => `Answered by ${name}: ${answer}`,
+  waitingOrganiser: "Waiting for the organiser",
+  youAsked: "You asked",
   waiting: "Waiting",
-  waitingFor: "Waiting for the organiser",
-  youAsked: (when: string) => `You asked · ${when}`,
-  noQuestions: "No questions yet.",
+  about: "About",
+  entry: "Entry",
+  ticketsOutside: "tickets outside Tezera",
+  category: "Category",
+  organiser: "Organiser",
+  askTitle: "Ask the organiser",
+  askLabel: "Your question",
+  askPlaceholder: "Can vendors park inside the venue on the day?",
+  askHint: "Questions and answers are public",
+  post: "Post question",
+  askError: "Write a question of 3 to 300 characters.",
+  saveError: "That didn't save. Saving needs the backend (EN-03), which isn't connected yet.",
   venueMap: "Venue map",
   openMyStall: "Open my stall on the map",
-  check: "Check the organiser",
-  checked: "Checked by Tezera admins",
-  since: "Since 2023",
-  rating: (r: number) => `★ ${r} from providers`,
-  ratingSub: (n: number) => `${n} reviews · payment, communication, planning`,
-  paidOnTime: (pct: number) => `${pct}% paid on time`,
-  paidNote: "Share of bookings paid by the due date",
-  stallSlots: "Stall slots",
-  slotLine: (type: string, left: number) => `${type} · ${left} left`,
-  slotSub: (fee: string, by: string) => `${fee} · apply by ${by}`,
+  openMap: "Open the venue map",
+  slots: "Stall slots",
+  slotLeft: (type: string, n: number) => `${type} · ${n} left`,
   apply: "Apply",
-  status: "Event status",
-  updated: (on: string) => `Last updated by the organiser ${on}`,
-  board: "Event board",
-  boardText: (n: number, vendor: boolean) => `${n} posts · ${vendor ? "vendors share setup tips here." : "crew and vendors share tips here."}`,
-  // the freelancer's booking at this event (F07)
+  applyFor: (type: string) => `Apply for a ${type.toLowerCase()} stall`,
+  closed: "Closed",
+  full: "Full",
   yourBooking: "Your booking",
   confirmed: "Confirmed",
   due: "Due",
-  dueOn: (amount: string, on: string) => `${amount} · due ${on}`,
-  paidInFull: "Paid in full",
+  overdue: "Overdue",
+  allPaid: "All paid",
+  allPaidLine: "Every instalment is paid",
+  dueLine: (amount: number, date: string) => `${lkr(amount)} · due ${date}`,
+  message: (name: string) => `Message ${name}`,
+  board: "Event board",
+  boardText: (n: number, vendor: boolean) =>
+    `${n} ${n === 1 ? "post" : "posts"} · ${vendor ? "vendors share setup tips here." : "crew and vendors share tips here."}`,
   openBoard: "Open board",
+  status: "Event status",
+  updated: (day: string) => `Last updated by the organiser ${day}`,
   privateTitle: "Private question?",
   privateText: "Use chat for anything about your booking.",
-  message: (who: string) => `Message ${who}`,
-  close: "Close",
-  shareTitle: (t: string) => `Share ${t}`,
-  shareSub: "A short link with a preview image",
-  copy: "Copy link",
-  copied: "Copied",
-  shareTo: ["WhatsApp", "Instagram", "Facebook", "Email"],
 } as const;
 
-type Tab = keyof typeof TEXT.tabs;
-const TABS = Object.keys(TEXT.tabs) as Tab[];
+type Tab = "about" | "lineup" | "vendors" | "qa";
+const TABS: Tab[] = ["about", "lineup", "vendors", "qa"];
 
-type Props = { params: Promise<{ eventId: string }>; searchParams: Promise<{ tab?: string; dialog?: string; error?: string }> };
+type Props = { params: Promise<{ eventId: string }>; searchParams: Promise<{ tab?: string; error?: string }> };
 
-// An event as vendors and freelancers see it (Figma V07 stall vendors, V88 about, V89 Q&A): the
-// provider's own stall or booking, the organiser check and the venue map. Share (V87) opens as a
-// dialog with ?dialog=share.
+// An event as a vendor or freelancer sees it from the portal (Figma V07, V88, V89 for vendors;
+// F07, F88, F89 for freelancers), with their own stall or booking on it. The public page
+// (/events/<id>) stays as it is. ?tab= picks About (V88), Line-up, Stall vendors (V07) or Q&A
+// (V89); a vendor starts on Stall vendors and a freelancer on Line-up, as their frames do.
 export default async function ProviderEventPage({ params, searchParams }: Props) {
+  // this page's own check: the layout's check doesn't re-run when you move between pages inside it
   const session = await requireRole("vendor", "freelancer");
   const { eventId } = await params;
-  const state = await getProviderState(session);
-  const event = state?.events.find((e) => e.id === eventId);
-  if (!state || !event) notFound();
-  const q = await searchParams;
-  const vendor = state.kind === "vendor";
-  const first: Tab = vendor ? "vendors" : "lineup";
-  const tab: Tab = TABS.find((t) => t === q.tab) ?? first;
-  const here = routes.vendorArea.event(event.id);
-  const tabHref = (t: Tab) => (t === first ? here : `${here}?tab=${t}`);
-  const now = new Date();
-  const who = organiserName(state, event.organiserId);
-  const organiser = state.organisers.find((o) => o.id === event.organiserId);
-  const myStall = state.stalls.find((s) => s.eventId === event.id && s.application?.status === "approved")?.application?.stall ?? null;
-  const myBooking = state.bookings.find((b) => b.eventTitle === event.title && !b.cancelled);
-  const following = state.following.includes(event.organiserId);
-  const nextPayment = myBooking ? stillDue(myBooking)[0] : undefined;
-  const ago = (iso: string) => TEXT.daysAgo(-daysFrom(now, iso));
+  const query = await searchParams;
+  const [data, myId] = await Promise.all([getProviderEvent(session, eventId), getMyProviderId(session)]);
+  if (!data) notFound();
 
-  const aside = (
-    <>
-      {tab === "about" && (
-        <>
-          <Panel title={TEXT.status}>
-            <div className={hiring.whiteRow}>
-              <span className={ui.rowText}>
-                <span className={ui.rowTitle}>{event.status}</span>
-                <span className={hiring.sub}>{TEXT.updated(shortDay(event.statusUpdated))}</span>
-              </span>
-              <Chip tone={event.status === "On time" ? "good" : "warn"}>{event.status}</Chip>
-            </div>
-          </Panel>
-          <Panel title={TEXT.board}>
-            <p className={styles.foot}>{TEXT.boardText(event.boardPosts, vendor)}</p>
-            <Link href={routes.vendorArea.board(event.id)} className={ui.wideButton}>
-              {TEXT.openBoard}
-            </Link>
-          </Panel>
-        </>
-      )}
-      {tab === "qa" && (
-        <Panel title={TEXT.privateTitle}>
-          <p className={styles.foot}>{TEXT.privateText}</p>
-          <Link href={`${routes.vendorArea.messages}?to=${event.organiserId}`} className={ui.wideButton}>
-            {TEXT.message(who)}
-          </Link>
-        </Panel>
-      )}
-      {(tab === "vendors" || tab === "lineup") && (
-        <>
-          {!vendor && myBooking && (
-            <Panel title={TEXT.yourBooking}>
-              <div className={hiring.whiteRow}>
-                <span className={ui.rowText}>
-                  <span className={ui.rowTitle}>{myBooking.serviceDetail.split(",")[0]}</span>
-                  <span className={hiring.sub}>{`${day(myBooking.date)} · ${lkr(myBooking.priceLkr)}`}</span>
-                </span>
-                <Chip tone="good">{TEXT.confirmed}</Chip>
-              </div>
-              <div className={hiring.whiteRow}>
-                <span className={ui.rowText}>
-                  <span className={ui.rowTitle}>{nextPayment ? nextPayment.label : TEXT.paidInFull}</span>
-                  {nextPayment && <span className={hiring.sub}>{TEXT.dueOn(lkr(nextPayment.amountLkr), nextPayment.due ? day(nextPayment.due) : "")}</span>}
-                </span>
-                {nextPayment && <Chip tone="warn">{TEXT.due}</Chip>}
-              </div>
-              <Link href={`${routes.vendorArea.messages}?to=${event.organiserId}`} className={ui.wideButton}>
-                {TEXT.message(who)}
-              </Link>
-            </Panel>
-          )}
-          {vendor && event.zones.length > 0 && (
-            <Panel title={TEXT.venueMap}>
-              <StallMap zones={event.zones} mine={myStall} small />
-              {myStall && (
-                <Link href={routes.vendorArea.venueMap} className={ui.wideButton}>
-                  {TEXT.openMyStall}
-                </Link>
-              )}
-            </Panel>
-          )}
-          {organiser && (
-            <Panel title={TEXT.check}>
-              <div className={hiring.whiteRow}>
-                <span className={ui.rowText}>
-                  <span className={ui.rowTitle}>{organiser.verified ? "Verified organiser ✓" : "Not verified yet"}</span>
-                  <span className={hiring.sub}>{TEXT.checked}</span>
-                </span>
-              </div>
-              <div className={hiring.whiteRow}>
-                <span className={ui.rowText}>
-                  <span className={ui.rowTitle}>{`${organiser.pastEvents} past events`}</span>
-                  <span className={hiring.sub}>{organiser.about}</span>
-                </span>
-              </div>
-              <div className={hiring.whiteRow}>
-                <span className={ui.rowText}>
-                  <span className={ui.rowTitle}>{TEXT.rating(organiser.rating)}</span>
-                  <span className={hiring.sub}>{TEXT.ratingSub(organiser.reviews)}</span>
-                </span>
-              </div>
-              <div className={hiring.whiteRow}>
-                <span className={ui.rowText}>
-                  <span className={ui.rowTitle}>{TEXT.paidOnTime(organiser.paidOnTime)}</span>
-                  <span className={hiring.sub}>{TEXT.paidNote}</span>
-                </span>
-              </div>
-            </Panel>
-          )}
-          {!vendor && (
-            <Panel title={TEXT.board}>
-              <p className={styles.foot}>{TEXT.boardText(event.boardPosts, vendor)}</p>
-              <Link href={routes.vendorArea.board(event.id)} className={ui.wideButton}>
-                {TEXT.openBoard}
-              </Link>
-            </Panel>
-          )}
-          {vendor && event.slots.length > 0 && (
-            <Panel title={TEXT.stallSlots}>
-              {event.slots.map((slot) => {
-                const call = state.stalls.find((s) => s.eventId === event.id && !s.application);
-                return (
-                  <div key={slot.type} className={hiring.whiteRow}>
-                    <span className={ui.rowText}>
-                      <span className={ui.rowTitle}>{TEXT.slotLine(slot.type, slot.left)}</span>
-                      <span className={hiring.sub}>{TEXT.slotSub(lkr(slot.feeLkr), shortDay(slot.applyBy))}</span>
-                    </span>
-                    {call && (
-                      <Link href={routes.vendorArea.applyForStall(call.id)} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
-                        {TEXT.apply}
-                      </Link>
-                    )}
-                  </div>
-                );
-              })}
-            </Panel>
-          )}
-        </>
-      )}
-    </>
-  );
+  const vendor = session.role === "vendor";
+  const tab: Tab = TABS.includes(query.tab as Tab) ? (query.tab as Tab) : vendor ? "vendors" : "lineup";
+  // the role's "home" tab has the tall photo, the chips and the organiser row (V07, F07)
+  const home = vendor ? tab === "vendors" : tab === "lineup";
+  const { event, organiser } = data;
+  const base = routes.vendorArea.event(event.id);
+  const tabHref = (t: Tab) => `${base}?tab=${t}`;
+  const questions = shownQuestions(event.questions, myId);
+  const state = eventState(event);
+
+  const aside =
+    tab === "qa" ? (
+      <PrivatePanel organiserName={organiser.name} />
+    ) : home && vendor ? (
+      <>
+        <MapPanel stall={data.myStall} />
+        <OrganiserPanel organiser={organiser} />
+        <SlotsPanel data={data} />
+      </>
+    ) : home ? (
+      <>
+        {data.myBooking && <BookingPanel data={data} />}
+        <OrganiserPanel organiser={organiser} />
+        <BoardPanel posts={data.boardPosts} vendor={false} />
+      </>
+    ) : (
+      <>
+        <BoardPanel posts={data.boardPosts} vendor={vendor} />
+        <StatusPanel data={data} />
+      </>
+    );
 
   return (
-    <>
-      <Columns aside={aside}>
-        <span className={styles.fluid}>
-          <Thumb size={744} height={180} shape="image" />
-        </span>
-        <header className={hiring.pageHeadText}>
-          <div className={styles.inline}>
-            <h1 className={hiring.pageTitle}>{event.title}</h1>
-            <Chip tone={event.status === "On time" ? "good" : "warn"}>{event.status}</Chip>
-          </div>
-          <p className={hiring.lede}>{TEXT.when(day(event.date), clock(event.startTime), clock(event.endTime), event.venue)}</p>
-        </header>
-        <div className={hiring.whiteRow}>
-          <Thumb size={40} shape="round" />
-          <Link href={routes.vendorArea.organiser(event.organiserId)} className={`${ui.rowText} ${styles.plainLink}`}>
-            <span className={ui.rowTitle}>{organiser?.verified ? `${who} ✓` : who}</span>
-            {organiser && <span className={hiring.sub}>{TEXT.organiserLine(organiser.rating, organiser.pastEvents)}</span>}
-          </Link>
-          {!following && (
-            <form action={followOrganiser.bind(null, event.organiserId, true, tabHref(tab))}>
-              <button type="submit" className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
-                {TEXT.follow}
-              </button>
-            </form>
-          )}
+    <Columns aside={aside}>
+      <div className={styles.stack}>
+        <BackLink href={vendor ? routes.vendorArea.stalls : routes.vendorTools} className={styles.back} />
+
+        <div className={styles.photo}>
+          <Thumb size={744} height={home ? 260 : 200} shape="image" />
         </div>
-        <div className={styles.buttonRow}>
-          {myStall ? (
-            <Link href={routes.vendorArea.listing} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-              {TEXT.myStall(myStall)}
-            </Link>
-          ) : (
-            myBooking && (
-              <Link href={routes.vendorArea.booking(myBooking.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-                {TEXT.myBooking(myBooking.service.split(" ").pop() ?? myBooking.service)}
-              </Link>
-            )
+
+        <div>
+          {home && (
+            <div className={styles.chips}>
+              <span className={ui.searchChip}>{data.myStall?.type ?? categoryWord(event)}</span>
+              <Chip tone={state.tone} dot={state.dot}>
+                {state.label}
+              </Chip>
+              {organiser.verified && <span className={`${ui.searchChip} ${styles.pillBlue}`}>{TEXT.verified}</span>}
+            </div>
           )}
-          <Link href={`${here}?tab=qa`} className={forms.bigButton}>
+          <h1 className={`${styles.title} ${home ? "" : styles.titleFirst}`}>{event.title}</h1>
+          <p className={styles.meta}>{[whenLong(event), event.address || event.venueName].filter(Boolean).join(" · ")}</p>
+        </div>
+
+        {home && (
+          <div className={`${ui.row} ${styles.organiserRow} ${styles.afterMeta}`}>
+            <Thumb size={40} shape="round" />
+            <span className={ui.rowText}>
+              <Link href={routes.organiser(organiser.id)} className={`${ui.rowTitle} ${styles.organiserName}`}>
+                {`${organiser.name}${organiser.verified ? " ✓" : ""}`}
+              </Link>
+              <span className={ui.muted}>{TEXT.organiserLine(organiser.rating, organiser.pastEvents)}</span>
+            </span>
+            {/* following organisers is the feed slice's */}
+            <MaybeLink className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>{TEXT.follow}</MaybeLink>
+          </div>
+        )}
+
+        <div className={`${styles.buttons} ${home ? "" : styles.afterMeta}`}>
+          <MainButton data={data} vendor={vendor} />
+          <Link href={tabHref("qa")} scroll={false} className={shell.button}>
             {TEXT.ask}
           </Link>
-          <Link href={`${here}?tab=${tab}&dialog=share`} scroll={false} className={forms.bigButton}>
-            {TEXT.share}
-          </Link>
+          <CopyLink path={routes.event(event.id)} label={TEXT.share} copied={TEXT.copied} className={`${shell.button} ${styles.shareButton}`} />
         </div>
-        <Tabs label={TEXT.tabsLabel} current={tab} tabs={TABS.map((t) => ({ key: t, label: TEXT.tabs[t], href: tabHref(t) }))} />
+
+        <Tabs
+          label={TEXT.tabsLabel}
+          current={tab}
+          tabs={TABS.map((t) => ({ key: t, label: TEXT.tabs[t], href: tabHref(t) }))}
+        />
 
         {tab === "vendors" && (
-          <section className={events.card} aria-labelledby="vendors-title">
-            <h2 id="vendors-title" className={hiring.cardTitle}>
-              {TEXT.vendorsTitle(event.vendors.length)}
-            </h2>
-            {event.vendors.length === 0 && <p className={ui.muted}>{TEXT.noVendors}</p>}
-            {event.vendors.map((v) => (
-              <div key={v.stall} className={styles.greyRow}>
-                <span className={ui.rowText}>
-                  <span className={ui.rowTitle}>{`${v.stall} · ${v.name}`}</span>
-                  <span className={hiring.sub}>{`${v.type} · ${v.detail} · ★ ${v.rating}`}</span>
-                </span>
-                {v.mine && <Chip tone="soft">{TEXT.you}</Chip>}
-                {vendor && (
-                  <Link href={`${routes.vendorArea.venueMap}?q=${encodeURIComponent(v.items[0]?.name ?? v.detail)}`} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
-                    {TEXT.findOnMap}
-                  </Link>
-                )}
-              </div>
-            ))}
-          </section>
-        )}
-        {tab === "vendors" && vendor && <QuestionsCard event={event} who={who} here={here} ago={ago} />}
-
-        {tab === "about" && (
-          <section className={events.card} aria-labelledby="about-title">
-            <h2 id="about-title" className={hiring.cardTitle}>
-              {TEXT.about}
-            </h2>
-            <p className={styles.foot}>{event.about}</p>
-            <dl className={events.facts}>
-              <dt>{TEXT.entry}</dt>
-              <dd>{event.entry}</dd>
-              <dt>{TEXT.category}</dt>
-              <dd>{event.category}</dd>
-              <dt>{TEXT.organiser}</dt>
-              <dd>{organiser?.verified ? `${who} ✓` : who}</dd>
-            </dl>
-            {event.lineup.length > 0 && <LineUp lineup={event.lineup} />}
-          </section>
-        )}
-
-        {tab === "lineup" &&
-          (vendor ? (
-            <section className={events.card} aria-labelledby="lineup-title">
-              {event.lineup.length ? <LineUp lineup={event.lineup} /> : <p className={ui.muted}>{TEXT.noLineup}</p>}
-            </section>
-          ) : (
-            <>
-              <section className={events.card} aria-labelledby="lineup-title">
-                <div className={hiring.cardHead}>
-                  <h2 id="lineup-title" className={hiring.cardTitle}>
-                    {TEXT.shotList}
-                  </h2>
-                  {myBooking && (
-                    <Link href={routes.vendorArea.booking(myBooking.id)} className={ui.textLink}>
-                      {TEXT.openBrief}
-                    </Link>
-                  )}
-                </div>
-                {event.lineup.length === 0 && <p className={ui.muted}>{TEXT.noLineup}</p>}
-                {[...event.lineup]
-                  .sort((a, b) => a.time.localeCompare(b.time))
-                  .map((l) => (
-                    <div key={`${l.stage}-${l.time}`} className={styles.greyRow}>
-                      <span className={ui.rowText}>
-                        <span className={ui.rowTitle}>{l.act}</span>
-                        <span className={hiring.sub}>{`${l.stage} · ${clock(l.time)}`}</span>
-                      </span>
-                      {l.shot && <Chip tone="soft">{l.shot}</Chip>}
-                    </div>
-                  ))}
-              </section>
-              <QuestionsCard event={event} who={who} here={here} ago={ago} />
-            </>
-          ))}
-
-        {tab === "qa" && (
           <>
-            <form action={askOrganiser.bind(null, event.id)} className={forms.card}>
-              <label className={forms.field}>
-                <span className={hiring.cardTitle}>{TEXT.askTitle}</span>
-                <textarea name="question" rows={2} required maxLength={300} className={forms.input} />
-                <span className={forms.hint}>{TEXT.public}</span>
-              </label>
-              {q.error === "question" && <p className={forms.error}>{TEXT.questionError}</p>}
-              <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-                {TEXT.post}
-              </button>
-            </form>
-            <section className={events.card} aria-labelledby="qa-title">
-              <h2 id="qa-title" className={hiring.cardTitle}>
-                {TEXT.qaTitle}
-              </h2>
-              {event.questions.length === 0 && <p className={ui.muted}>{TEXT.noQuestions}</p>}
-              {event.questions.map((question) => (
-                <div key={question.id} className={styles.greyRow}>
-                  <span className={ui.rowText}>
-                    <span className={ui.rowTitle}>{question.text}</span>
-                    <span className={hiring.sub}>
-                      {question.answer
-                        ? `${TEXT.answeredBy(who, question.answer)} · ${ago(question.answeredAt ?? question.askedAt)}`
-                        : question.mine
-                          ? TEXT.youAsked(formatWhen(question.askedAt, now))
-                          : TEXT.waitingFor}
-                    </span>
-                  </span>
-                  {!question.answer && <Chip tone="neutral">{TEXT.waiting}</Chip>}
-                </div>
-              ))}
-            </section>
+            <VendorsSection vendors={data.vendors} myStall={data.myStall} />
+            <QuestionsPreview questions={questions} organiserName={organiser.name} myId={myId} askHref={tabHref("qa")} />
           </>
         )}
-      </Columns>
-
-      {q.dialog === "share" && (
-        <Dialog title={TEXT.shareTitle(event.title)} subtitle={TEXT.shareSub} closeHref={tabHref(tab)} closeLabel={TEXT.close} narrow>
-          <span className={styles.fluid}>
-            <Thumb size={520} height={160} shape="image" />
-          </span>
-          <p className={ui.rowTitle}>{`${event.title} · ${day(event.date)}`}</p>
-          <div className={styles.searchRow}>
-            <span className={`${forms.input} ${styles.inline}`}>{event.link}</span>
-            <CopyLink path={routes.event(event.id)} label={TEXT.copy} copied={TEXT.copied} />
-          </div>
-          <ul className={ui.chipList}>
-            {TEXT.shareTo.map((s) => (
-              <li key={s} className={`${styles.pill} ${styles.pillGrey}`}>
-                {s}
-              </li>
-            ))}
-          </ul>
-        </Dialog>
-      )}
-    </>
+        {tab === "lineup" &&
+          (vendor ? (
+            <LineupCard data={data} />
+          ) : (
+            <>
+              <ShotList data={data} />
+              <QuestionsPreview questions={questions} organiserName={organiser.name} myId={myId} askHref={tabHref("qa")} />
+            </>
+          ))}
+        {tab === "about" && (
+          <>
+            <AboutCard data={data} />
+            <LineupCard data={data} />
+          </>
+        )}
+        {tab === "qa" && (
+          <>
+            <AskCard eventId={event.id} error={query.error} />
+            {questions.length > 0 && (
+              <ul className={ui.rows}>
+                {questions.map((q) => (
+                  <QuestionRow key={q.id} question={q} organiserName={organiser.name} myId={myId} full />
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+    </Columns>
   );
 }
 
-// The first questions under the main tab, with a link to ask one (V07, F07).
-function QuestionsCard({ event, who, here, ago }: { event: ProviderEvent; who: string; here: string; ago: (iso: string) => string }) {
+// What the event page lists under Q&A: answered questions, and the ones you asked that are still
+// waiting. Other people's unanswered questions stay with the organiser (O15). Newest first.
+function shownQuestions(all: Question[], myId: string | null): Question[] {
+  return all
+    .filter((q) => q.answer || (myId !== null && q.askedById === myId))
+    .sort((a, b) => newestFirst(a.answeredAt ?? a.askedAt, b.answeredAt ?? b.askedAt));
+}
+
+// The green button: your stall (V07) or booking (F07), or what you can do about a stall here.
+// The booking opens its record (F13); your stall opens your listing there (V15).
+function MainButton({ data, vendor }: { data: ProviderEvent; vendor: boolean }) {
+  const primary = `${shell.button} ${shell.buttonPrimary}`;
+  if (!vendor) {
+    return data.myBooking ? (
+      <Link href={routes.vendorArea.booking(data.myBooking.id)} className={primary}>
+        {TEXT.myBooking(data.myBooking.brief.service)}
+      </Link>
+    ) : null;
+  }
+  if (data.myStall) {
+    return (
+      <Link href={routes.vendorArea.listingFor(data.event.id)} className={primary}>
+        {TEXT.myStall(data.myStall.number)}
+      </Link>
+    );
+  }
+  if (data.myInvitation) {
+    return (
+      <Link href={`${routes.vendorArea.stalls}?tab=invitations&invitation=${data.myInvitation.id}`} className={primary}>
+        {TEXT.seeInvitation}
+      </Link>
+    );
+  }
+  if (data.myApplication) {
+    return (
+      <Link href={`${routes.vendorArea.stalls}?tab=applications`} className={primary}>
+        {TEXT.applicationSent}
+      </Link>
+    );
+  }
+  if (applicationsOpen(data.event, data.slots)) {
+    return (
+      <Link href={`${routes.vendorArea.stalls}?dialog=apply&event=${encodeURIComponent(data.event.id)}`} className={primary}>
+        {TEXT.applyForStall}
+      </Link>
+    );
+  }
+  return null;
+}
+
+// "Stall vendors · 14 confirmed" (V07): each stall with its number, yours first and marked "You".
+// The venue map is its own slice (V15, O11), so "Find on map" doesn't click yet.
+function VendorsSection({ vendors, myStall }: { vendors: ApprovedStall[]; myStall: ApprovedStall | null }) {
+  const sorted = [...vendors].sort(
+    (a, b) =>
+      Number(b.id === myStall?.id) - Number(a.id === myStall?.id) ||
+      // stalls without a number yet go last
+      Number(a.number === null) - Number(b.number === null) ||
+      (a.number ?? "").localeCompare(b.number ?? ""),
+  );
   return (
-    <section className={events.card} aria-labelledby="questions-title">
-      <div className={hiring.cardHead}>
-        <h2 id="questions-title" className={hiring.cardTitle}>
-          {TEXT.qaTitle}
+    <section className={styles.section} aria-labelledby="vendors-title">
+      <div className={ui.sectionHead}>
+        <h2 id="vendors-title" className={ui.sectionTitle}>
+          {TEXT.vendorsTitle(vendors.length)}
         </h2>
-        <Link href={`${here}?tab=qa`} className={ui.textLink}>
-          {TEXT.ask}
-        </Link>
+        <MaybeLink className={ui.textLink}>{TEXT.findOnMap}</MaybeLink>
       </div>
-      {event.questions.length === 0 && <p className={ui.muted}>{TEXT.noQuestions}</p>}
-      {event.questions.slice(0, 2).map((question) => (
-        <div key={question.id} className={styles.greyRow}>
-          <span className={ui.rowText}>
-            <span className={ui.rowTitle}>{question.text}</span>
-            <span className={hiring.sub}>{question.answer ? `${TEXT.answeredBy(who, question.answer)} · ${ago(question.answeredAt ?? question.askedAt)}` : TEXT.waitingFor}</span>
-          </span>
-          {!question.answer && <Chip tone="neutral">{TEXT.waiting}</Chip>}
-        </div>
-      ))}
+      {sorted.length === 0 ? (
+        <p className={ui.muted}>{TEXT.noVendors}</p>
+      ) : (
+        <ul className={ui.rows}>
+          {sorted.map((s) => {
+            const mine = s.id === myStall?.id;
+            return (
+              <li key={s.id} className={`${ui.row} ${styles.row} ${mine ? styles.rowMine : ""}`}>
+                <Thumb size={36} radius={6} />
+                <span className={ui.rowText}>
+                  <span className={ui.rowTitle}>{[s.number, s.vendor.name].filter(Boolean).join(" · ")}</span>
+                  <span className={ui.muted}>{`${s.type} · ★ ${s.vendor.rating}`}</span>
+                </span>
+                <span className={styles.rowEnd}>
+                  {mine && <span className={`${ui.searchChip} ${styles.pillGreen}`}>{TEXT.you}</span>}
+                  <MaybeLink className={`${ui.searchChip} ${mine ? "" : styles.pillGrey}`}>{TEXT.findOnMap}</MaybeLink>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
 
-function LineUp({ lineup }: { lineup: { stage: string; time: string; act: string }[] }) {
+// "Questions and answers" under the list (V07, F07): the two newest, and "Ask a question".
+function QuestionsPreview({
+  questions,
+  organiserName,
+  myId,
+  askHref,
+}: {
+  questions: Question[];
+  organiserName: string;
+  myId: string | null;
+  askHref: string;
+}) {
   return (
-    <>
-      <h3 className={hiring.cardTitle}>{TEXT.lineup}</h3>
-      <dl className={events.facts}>
-        {lineup.map((l) => (
-          <Row key={`${l.stage}-${l.time}`} label={`${l.stage} · ${clock(l.time)}`} value={l.act} />
-        ))}
-      </dl>
-    </>
+    <section className={styles.section} aria-labelledby="qa-title">
+      <div className={ui.sectionHead}>
+        <h2 id="qa-title" className={ui.sectionTitle}>
+          {TEXT.questions}
+        </h2>
+        <Link href={askHref} scroll={false} className={ui.textLink}>
+          {TEXT.ask}
+        </Link>
+      </div>
+      {questions.length === 0 ? (
+        <p className={ui.muted}>{TEXT.noQuestions}</p>
+      ) : (
+        <ul className={ui.rows}>
+          {questions.slice(0, 2).map((q) => (
+            <QuestionRow key={q.id} question={q} organiserName={organiserName} myId={myId} />
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+// One question: answered ("Answered by Islander Events Lanka: …"), or yours and waiting, tinted with a
+// "Waiting" tag (V89). `full` adds when, as the Q&A tab does ("· 3 days ago").
+function QuestionRow({ question, organiserName, myId, full = false }: { question: Question; organiserName: string; myId: string | null; full?: boolean }) {
+  const mine = myId !== null && question.askedById === myId;
+  const waiting = !question.answer;
+  const detail = question.answer
+    ? [TEXT.answeredBy(organiserName, question.answer), full && question.answeredAt && ago(question.answeredAt)].filter(Boolean).join(" · ")
+    : full
+      ? `${TEXT.youAsked} · ${ago(question.askedAt)}`
+      : TEXT.waitingOrganiser;
   return (
-    <>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </>
+    <li className={`${ui.row} ${styles.row} ${full && mine && waiting ? styles.rowMine : ""}`}>
+      <span className={ui.rowText}>
+        <span className={ui.rowTitle}>{question.text}</span>
+        <span className={ui.muted}>{detail}</span>
+      </span>
+      {full && waiting && <Chip tone="neutral">{TEXT.waiting}</Chip>}
+    </li>
+  );
+}
+
+// "Line-up · your shot list" (F07): the acts, each with its time, for the photographer to plan by.
+// "Open the brief" opens it (F56) over the booking record.
+function ShotList({ data }: { data: ProviderEvent }) {
+  const { lineup } = data.event;
+  return (
+    <section className={styles.section} aria-labelledby="lineup-title">
+      <div className={ui.sectionHead}>
+        <h2 id="lineup-title" className={ui.sectionTitle}>
+          {data.myBooking ? TEXT.shotList : TEXT.lineupTitle}
+        </h2>
+        {data.myBooking && (
+          <Link href={`${routes.vendorArea.booking(data.myBooking.id)}?dialog=brief`} className={ui.textLink}>
+            {TEXT.openBrief}
+          </Link>
+        )}
+      </div>
+      {lineup.length === 0 ? (
+        <p className={ui.muted}>{TEXT.noLineup}</p>
+      ) : (
+        <ul className={ui.rows}>
+          {lineup.map((item, i) => (
+            <li key={i} className={`${ui.row} ${styles.lineupRowWhite}`}>
+              <Thumb size={40} shape="round" />
+              <span className={ui.rowText}>
+                <span className={ui.rowTitle}>{actTime(item.time)}</span>
+                <span className={ui.muted}>{item.act}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// "18:00" → "6:00 PM". Worked out by hand: a made-up date would pick up the old Sri Lanka
+// offsets (+06:00 until 2006) when formatted in Asia/Colombo.
+function actTime(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return time;
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+// "About" (V88, F88): the description, then Entry, Category and Organiser.
+function AboutCard({ data }: { data: ProviderEvent }) {
+  const { event } = data;
+  const entry = entryLabel(event);
+  const entryText = event.entry.kind === "paid" && entry && event.entry.ticketUrl ? `${entry} · ${TEXT.ticketsOutside}` : entry;
+  const rows = [
+    { label: TEXT.entry, value: entryText },
+    { label: TEXT.category, value: event.category },
+    { label: TEXT.organiser, value: data.organiser.name },
+  ].filter((r) => r.value);
+  return (
+    <section className={styles.card} aria-labelledby="about-title">
+      <h2 id="about-title" className={styles.cardTitle}>
+        {TEXT.about}
+      </h2>
+      {(event.description || event.summary) && <p className={styles.text}>{event.description || event.summary}</p>}
+      <dl className={events.facts}>
+        {rows.map((r) => (
+          <div key={r.label} style={{ display: "contents" }}>
+            <dt>{r.label}</dt>
+            <dd>{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+// "Line-up" (V88): 60px rows of the page colour with a 40px circle, the time and the act.
+function LineupCard({ data }: { data: ProviderEvent }) {
+  const { lineup } = data.event;
+  return (
+    <section className={styles.card} aria-labelledby="lineup-card-title">
+      <h2 id="lineup-card-title" className={styles.cardTitle}>
+        {TEXT.lineupTitle}
+      </h2>
+      {lineup.length === 0 ? (
+        <p className={ui.muted}>{TEXT.noLineup}</p>
+      ) : (
+        <ul className={styles.lineupRows}>
+          {lineup.map((item, i) => (
+            <li key={i} className={`${ui.row} ${styles.lineupRow}`}>
+              <Thumb size={40} shape="round" />
+              <span className={ui.rowText}>
+                <span className={ui.rowTitle}>{actTime(item.time)}</span>
+                <span className={ui.muted}>{item.act}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// "Ask the organiser" (V89, F89): a 76px box, "Questions and answers are public" and "Post question".
+function AskCard({ eventId, error }: { eventId: string; error?: string }) {
+  return (
+    <section className={styles.card} aria-labelledby="ask-title">
+      <h2 id="ask-title" className={styles.cardTitle}>
+        {TEXT.askTitle}
+      </h2>
+      {error === "save" && (
+        <p className={forms.alert} role="alert">
+          {TEXT.saveError}
+        </p>
+      )}
+      <form action={askQuestion.bind(null, eventId)} className={styles.askForm}>
+        <label className={shell.srOnly} htmlFor="question">
+          {TEXT.askLabel}
+        </label>
+        <textarea
+          id="question"
+          name="question"
+          rows={2}
+          required
+          minLength={3}
+          maxLength={300}
+          placeholder={TEXT.askPlaceholder}
+          aria-invalid={error === "question" ? true : undefined}
+          aria-describedby={error === "question" ? "question-error" : undefined}
+          className={`${forms.input} ${styles.askBox}`}
+        />
+        {error === "question" && (
+          <p id="question-error" className={forms.error} role="alert">
+            {TEXT.askError}
+          </p>
+        )}
+        <div className={styles.askFoot}>
+          <span className={ui.muted}>{TEXT.askHint}</span>
+          <button type="submit" className={`${shell.button} ${shell.buttonPrimary}`}>
+            {TEXT.post}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+// "Venue map" (V07): the map's picture and "Open my stall on the map". The map is its own slice.
+function MapPanel({ stall }: { stall: ApprovedStall | null }) {
+  return (
+    <Panel title={TEXT.venueMap}>
+      <span className={styles.mapThumb}>
+        <Thumb size={308} height={150} shape="image" />
+      </span>
+      <MaybeLink className={ui.wideButton}>{stall?.number ? TEXT.openMyStall : TEXT.openMap}</MaybeLink>
+    </Panel>
+  );
+}
+
+// "Stall slots" (V07): each type with stalls left, its fee and closing day, and Apply while it's
+// open and you have no stall, application or invitation here yet.
+function SlotsPanel({ data }: { data: ProviderEvent }) {
+  if (data.slots.length === 0) return null;
+  const free = !data.myStall && !data.myApplication && !data.myInvitation && applicationsOpen(data.event, data.slots);
+  return (
+    <Panel title={TEXT.slots}>
+      {data.slots.map((slot) => {
+        const left = slotsLeft(slot);
+        const open = isOpen(slot);
+        return (
+          <div key={slot.type} className={`${ui.row} ${styles.row}`}>
+            <span className={ui.rowText}>
+              <span className={ui.rowTitle}>{TEXT.slotLeft(slot.type, left)}</span>
+              <span className={ui.muted}>{slotLine(slot)}</span>
+            </span>
+            {free && open ? (
+              <Link
+                href={`${routes.vendorArea.stalls}?dialog=apply&event=${encodeURIComponent(data.event.id)}&type=${slot.type}`}
+                className={`${ui.rowButton} ${ui.rowButtonPrimary}`}
+                aria-label={TEXT.applyFor(slot.type)}
+              >
+                {TEXT.apply}
+              </Link>
+            ) : (
+              !open && <Chip tone="neutral">{left === 0 ? TEXT.full : TEXT.closed}</Chip>
+            )}
+          </div>
+        );
+      })}
+    </Panel>
+  );
+}
+
+// "Your booking" (F07): what you're booked for, its price and state, the next instalment, and
+// "Message Islander Events Lanka". Messages and the booking page are later slices.
+function BookingPanel({ data }: { data: ProviderEvent }) {
+  const booking = data.myBooking!;
+  const next = nextToPay(paymentStates(booking, data.bookingRecords, new Date()));
+  const price = booking.quote?.priceLkr ?? booking.budgetLkr;
+  return (
+    <Panel title={TEXT.yourBooking}>
+      <div className={`${ui.row} ${styles.bookingRow}`}>
+        <Thumb size={36} radius={6} />
+        <span className={ui.rowText}>
+          <span className={ui.rowTitle}>{booking.brief.service}</span>
+          <span className={ui.muted}>{`${bookingDay(booking.date)} · ${lkr(price)}`}</span>
+        </span>
+        <Chip tone="good" dot>
+          {TEXT.confirmed}
+        </Chip>
+      </div>
+      <div className={`${ui.row} ${styles.row}`}>
+        <span className={ui.rowText}>
+          <span className={ui.rowTitle}>{next ? next.label : TEXT.allPaid}</span>
+          <span className={ui.muted}>
+            {next ? TEXT.dueLine(next.amountLkr, next.due ? bookingDay(next.due) : formatDayMonth(booking.sentAt)) : TEXT.allPaidLine}
+          </span>
+        </span>
+        {next && (
+          <Chip tone={next.state === "overdue" ? "danger" : "warn"} dot>
+            {next.state === "overdue" ? TEXT.overdue : TEXT.due}
+          </Chip>
+        )}
+      </div>
+      <MaybeLink className={ui.wideButton}>{TEXT.message(data.organiser.name)}</MaybeLink>
+    </Panel>
+  );
+}
+
+// "Event board" (V88, F07, F88): how many posts, and "Open board" (the board page for vendors
+// and freelancers is a later slice).
+function BoardPanel({ posts, vendor }: { posts: number; vendor: boolean }) {
+  return (
+    <Panel title={TEXT.board}>
+      <p className={styles.panelText}>{TEXT.boardText(posts, vendor)}</p>
+      <MaybeLink className={ui.wideButton}>{TEXT.openBoard}</MaybeLink>
+    </Panel>
+  );
+}
+
+// "Event status" (V88, F88): the organiser's live status and when they last changed the event.
+function StatusPanel({ data }: { data: ProviderEvent }) {
+  const state = eventState(data.event);
+  return (
+    <Panel title={TEXT.status}>
+      <div className={`${ui.row} ${styles.row}`}>
+        <span className={ui.rowText}>
+          <span className={ui.rowTitle}>{state.label}</span>
+          <span className={ui.muted}>{TEXT.updated(formatShortDate(data.event.editedAt))}</span>
+        </span>
+        <Chip tone={state.tone} dot={state.dot}>
+          {state.label.split(" · ")[0]}
+        </Chip>
+      </div>
+    </Panel>
+  );
+}
+
+// "Private question?" (V89, F89): #d3dce4, a 14px title and "Message Islander Events Lanka".
+function PrivatePanel({ organiserName }: { organiserName: string }) {
+  return (
+    <section className={`${shell.panel} ${styles.panelBlue}`} aria-labelledby="private-title">
+      <h2 id="private-title" className={styles.panelSmallTitle}>
+        {TEXT.privateTitle}
+      </h2>
+      <p className={styles.panelText}>{TEXT.privateText}</p>
+      <MaybeLink className={ui.wideButton}>{TEXT.message(organiserName)}</MaybeLink>
+    </section>
   );
 }

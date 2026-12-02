@@ -53,7 +53,7 @@ export default async function FollowingPage() {
   );
 }
 
-// "Agastra Events ✓ / Organiser · Concerts · Colombo · ★ 4.6" and the Following button (C74).
+// "Islander Events Lanka ✓ / Organiser · Concerts · Colombo · ★ 4.6" and the Following button (C74).
 // The name opens the organiser's page (C22) or the person's profile (C56).
 function FollowedRow({ followed: f }: { followed: Followed }) {
   const detail = [f.kind === "organiser" ? TEXT.organiser : TEXT.attendee, f.detail, f.rating ? `★ ${f.rating}` : null].filter(Boolean).join(" · ");

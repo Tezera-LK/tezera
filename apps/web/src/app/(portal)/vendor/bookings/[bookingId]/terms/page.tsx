@@ -4,162 +4,184 @@ import { notFound, redirect } from "next/navigation";
 import Columns from "@/components/portal/Columns";
 import Panel from "@/components/portal/Panel";
 import forms from "@/components/portal/forms.module.css";
-import hiring from "@/components/portal/hiring/Hiring.module.css";
-import styles from "@/components/portal/provider/Provider.module.css";
-import ui from "@/components/portal/ui.module.css";
+import styles from "@/components/portal/vendor/Work.module.css";
+import { Banner, Card, PanelRow, Row, Tag, WorkHead } from "@/components/portal/vendor/WorkBits";
+import { day, lkr } from "@/components/portal/vendor/workText";
 import { requireRole } from "@/lib/auth/session";
-import { getProviderState } from "@/lib/data/provider";
-import { formatShortDate } from "@/lib/format";
-import { lkr } from "@/lib/provider";
+import { paymentStates } from "@/lib/bookings";
+import { getMyRequest, listMyPaymentRecords } from "@/lib/data/portal";
+import { colomboDay, formatShortDate } from "@/lib/format";
+import { readLkr } from "@/lib/hiring";
+import { CANCEL_TERMS, agreedPrice, checkPayments } from "@/lib/provider-work";
 import { routes } from "@/lib/routes";
-import { proposeTerms } from "../../actions";
+import { proposeTerms } from "../../../work-actions";
 
 export const metadata: Metadata = { title: "Propose new terms" };
 
 const TEXT = {
   title: "Propose new terms",
-  mustAccept: (event: string, who: string) => `${event} · ${who} must accept before anything changes`,
+  lede: (event: string, organiser: string) => `${event} · ${organiser} must accept before anything changes`,
   price: "Price",
-  newPrice: "New price",
   current: "Current",
+  newPrice: "New price",
   paymentTerms: "Payment terms",
-  receivedCannot: (on: string) => `Received ${on} · cannot change`,
-  finalInstalment: "Final instalment",
+  received: "Received",
+  cannotChange: (on: string) => `Received ${on} · cannot change`,
+  was: (n: number) => `was ${n.toLocaleString("en-GB")}`,
   dueDate: "Due date",
-  was: (amount: string) => `was ${amount}`,
-  cancellationTerms: "Cancellation terms",
+  cancellation: "Cancellation terms",
   keep: "Keep as they are",
+  change: "Change them",
   why: "Why the change",
-  send: (who: string) => `Send to ${who}`,
+  whyPlaceholder: "You added the after-party on Sunday. This covers 90 more minutes and 60 more edited photos.",
+  send: (name: string) => `Send to ${name}`,
   cancel: "Cancel",
   beforeAfter: "Before and after",
-  cancellation: "Cancellation",
+  arrow: (a: string, b: string) => `${a} → ${b}`,
   noChange: "No change",
-  errors: {
-    price: "Enter the new price in rupees.",
-    note: "Say why the terms are changing. The organiser sees it.",
-    due: "The final instalment must be due before the event.",
-    total: "What's already received plus the final instalment must add up to the new price.",
-  } as Record<string, string>,
+  fix: "Some details need fixing",
+  notAddUp: (total: number, price: number) => `The payments come to ${lkr(total)}, but the new price is ${lkr(price)}.`,
+  dueError: (date: string) => `Must be before the event on ${date}`,
+  whyError: "Say why, in 3 to 1,000 characters.",
+  saveError: "That didn't save. Saving needs the backend (EN-03), which isn't connected yet.",
+  waiting: "You already sent new terms. Withdraw them on the booking first.",
 } as const;
 
 type Props = { params: Promise<{ bookingId: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
-const digits = (v?: string) => Number((v ?? "").replace(/[^\d]/g, "")) || 0;
-
-// "Propose new terms" (Figma V65, F65): a new price and final instalment, with a reason. Payments
-// already received stay as they are; the organiser must accept before anything changes.
-export default async function TermsPage({ params, searchParams }: Props) {
+// "Propose new terms" (Figma F65): a new price, the instalments still to pay and the cancellation
+// terms, with why. Payments already received can't change. The organiser accepts or declines on
+// their booking page (O22); until then the booking keeps its terms (F66).
+export default async function ProposeTermsPage({ params, searchParams }: Props) {
   const session = await requireRole("vendor", "freelancer");
   const { bookingId } = await params;
-  const state = await getProviderState(session);
-  const b = state?.bookings.find((x) => x.id === bookingId);
-  if (!state || !b) notFound();
-  if (b.cancelled || b.completedAt || b.termsChange) redirect(routes.vendorArea.booking(b.id));
-  const who = state.organisers.find((o) => o.id === b.organiserId)?.name ?? "";
-  const q = await searchParams;
-  const received = b.payments.filter((p) => p.receivedAt);
-  const open = b.payments.filter((p) => !p.receivedAt).at(-1);
-  const receivedTotal = received.reduce((sum, p) => sum + p.amountLkr, 0);
-  const price = q.price ?? String(b.priceLkr);
-  const final = q.final ?? String(digits(price) - receivedTotal);
-  const due = q.due ?? open?.due ?? "";
+  const query = await searchParams;
+  const [item, records] = await Promise.all([getMyRequest(session, bookingId), listMyPaymentRecords(session)]);
+  if (!item) notFound();
+  const { request, event, organiser } = item;
+  if (request.status !== "accepted" || request.completedAt || request.proposedTerms) redirect(routes.vendorArea.booking(request.id));
+  const states = paymentStates(request, records, new Date());
+  const price = agreedPrice(request);
+  const checking = query.check === "1";
+  const typedPrice = checking ? (query.price ?? "") : "";
+  const newPrice = readLkr(typedPrice);
+  const amounts = request.payments.map((p, i) => (states[i]?.state === "paid" ? p.amountLkr : readLkr(query[`pay${i}`] ?? "")));
+  const check = checking
+    ? checkPayments(
+        newPrice,
+        request.payments.map((p, i) => ({ ...p, amountLkr: amounts[i], due: states[i]?.state === "paid" ? "" : (query[`due${i}`] ?? p.due) })),
+        // an instalment may fall after the event (O22), so only past days are refused here
+        "9999-12-31",
+        colomboDay(new Date()),
+      )
+    : { errors: {} as Record<string, string>, total: 0 };
+  const errors = check.errors;
+  const whyBad = checking && ((query.why ?? "").length < 3 || (query.why ?? "").length > 1000);
 
   const aside = (
     <Panel title={TEXT.beforeAfter}>
-      <div className={styles.tintRow}>
-        <span className={ui.rowText}>
-          <span className={ui.rowTitle}>{TEXT.price}</span>
-          <span className={hiring.sub}>{`${lkr(b.priceLkr)} → ${lkr(digits(price))}`}</span>
-        </span>
-      </div>
-      {open && (
-        <div className={styles.tintRow}>
-          <span className={ui.rowText}>
-            <span className={ui.rowTitle}>{TEXT.finalInstalment}</span>
-            <span className={hiring.sub}>{`${lkr(open.amountLkr)} → ${lkr(digits(final))}`}</span>
-          </span>
-        </div>
+      <PanelRow title={TEXT.price} sub={Number.isFinite(newPrice) && newPrice > 0 ? TEXT.arrow(lkr(price), newPrice.toLocaleString("en-GB")) : lkr(price)} />
+      {request.payments.map((p, i) =>
+        states[i]?.state === "paid" ? null : (
+          <PanelRow
+            key={i}
+            title={p.label}
+            sub={checking && Number.isFinite(amounts[i]) ? TEXT.arrow(lkr(p.amountLkr), amounts[i].toLocaleString("en-GB")) : lkr(p.amountLkr)}
+          />
+        ),
       )}
-      <div className={styles.tintRow}>
-        <span className={ui.rowText}>
-          <span className={ui.rowTitle}>{TEXT.cancellation}</span>
-          <span className={hiring.sub}>{TEXT.noChange}</span>
-        </span>
-      </div>
+      <PanelRow title={TEXT.cancellation} sub={query.cancelChange === "change" ? TEXT.change : TEXT.noChange} />
     </Panel>
   );
 
   return (
     <Columns aside={aside}>
-      <header className={hiring.pageHeadText}>
-        <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-        <p className={hiring.lede}>{TEXT.mustAccept(b.eventTitle, who)}</p>
-      </header>
-      {q.error && TEXT.errors[q.error] && (
-        <p className={forms.error} role="alert">
-          {TEXT.errors[q.error]}
-        </p>
-      )}
-      <form action={proposeTerms.bind(null, b.id)} className={styles.stack}>
-        <section className={forms.card} aria-labelledby="price-title">
-          <h2 id="price-title" className={hiring.cardTitle}>
-            {TEXT.price}
-          </h2>
-          <div className={forms.row2}>
+      <form action={proposeTerms.bind(null, request.id)} className={styles.form}>
+        <WorkHead back={routes.vendorArea.booking(request.id)} title={TEXT.title} lede={TEXT.lede(event.title, organiser.name)} />
+        {query.error === "save" && (
+          <p className={forms.alert} role="alert">
+            {TEXT.saveError}
+          </p>
+        )}
+        {checking && (Object.keys(errors).length > 0 || whyBad) && (
+          <Banner tone="warn" title={TEXT.fix} detail={errors.total !== undefined ? TEXT.notAddUp(check.total, newPrice) : undefined} />
+        )}
+        <Card title={TEXT.price}>
+          <div className={styles.fields}>
+            <label className={forms.field}>
+              <span className={forms.label}>{TEXT.current}</span>
+              <input readOnly value={lkr(price)} className={forms.input} />
+            </label>
             <label className={forms.field}>
               <span className={forms.label}>{TEXT.newPrice}</span>
-              <input name="price" inputMode="numeric" required defaultValue={price} className={forms.input} />
+              <input name="price" required inputMode="numeric" defaultValue={typedPrice || lkr(price)} aria-invalid={errors.price ? true : undefined} className={forms.input} />
+              {errors.price && <span className={styles.fieldError}>{errors.price}</span>}
             </label>
-            <div className={forms.field}>
-              <span className={forms.label}>{TEXT.current}</span>
-              <span className={`${forms.input} ${styles.inline}`}>{lkr(b.priceLkr)}</span>
-            </div>
           </div>
-        </section>
-        <section className={forms.card} aria-labelledby="pay-title">
-          <h2 id="pay-title" className={hiring.cardTitle}>
-            {TEXT.paymentTerms}
-          </h2>
-          {received.map((p) => (
-            <div key={p.label} className={styles.greyRow}>
-              <span className={ui.rowText}>
-                <span className={ui.rowTitle}>{`${p.label} · ${lkr(p.amountLkr)}`}</span>
-                <span className={hiring.sub}>{TEXT.receivedCannot(formatShortDate(p.receivedAt ?? ""))}</span>
+        </Card>
+        <Card title={TEXT.paymentTerms}>
+          {request.payments.map((p, i) =>
+            states[i]?.state === "paid" ? (
+              <Row key={i} title={`${p.label} · ${lkr(p.amountLkr)}`} sub={TEXT.cannotChange(formatShortDate(states[i].paid!.at))} end={<Tag tone="good">{TEXT.received}</Tag>} />
+            ) : (
+              <div key={i} className={styles.fields}>
+                <label className={forms.field}>
+                  <span className={forms.label}>{p.label}</span>
+                  <span className={styles.withHint}>
+                    <input
+                      name={`pay${i}`}
+                      required
+                      inputMode="numeric"
+                      defaultValue={checking ? (query[`pay${i}`] ?? "") : lkr(p.amountLkr)}
+                      aria-invalid={errors.total !== undefined ? true : undefined}
+                      className={forms.input}
+                    />
+                    <span className={styles.inputHint}>{TEXT.was(p.amountLkr)}</span>
+                  </span>
+                </label>
+                <label className={forms.field}>
+                  <span className={forms.label}>{TEXT.dueDate}</span>
+                  <input type="date" name={`due${i}`} defaultValue={checking ? (query[`due${i}`] ?? p.due) : p.due} className={forms.input} />
+                  {errors[`due${i}`] && <span className={styles.fieldError}>{TEXT.dueError(day(request.date))}</span>}
+                </label>
+              </div>
+            ),
+          )}
+        </Card>
+        <Card title={TEXT.cancellation}>
+          <div role="radiogroup" aria-label={TEXT.cancellation} className={styles.rows}>
+            <label className={forms.choice}>
+              <input type="radio" name="cancelChange" value="keep" defaultChecked={query.cancelChange !== "change"} />
+              <span className={forms.choiceTitle}>{TEXT.keep}</span>
+              <span className={`${forms.choiceDot} ${styles.dot}`} aria-hidden="true" />
+            </label>
+            <label className={forms.choice}>
+              <input type="radio" name="cancelChange" value="change" defaultChecked={query.cancelChange === "change"} />
+              <span className={forms.choiceTitle}>{TEXT.change}</span>
+              <span className={`${forms.choiceDot} ${styles.dot}`} aria-hidden="true" />
+              <span className={`${forms.choiceMore} ${styles.rows}`}>
+                {CANCEL_TERMS.map((t) => (
+                  <span key={t.key} className={styles.agree}>
+                    <input type="checkbox" name="cancel" value={t.key} defaultChecked={t.key !== "late72"} aria-label={`${t.title}: ${t.detail}`} />
+                    {`${t.title}: ${t.detail.toLowerCase()}`}
+                  </span>
+                ))}
               </span>
-            </div>
-          ))}
-          <div className={forms.row2}>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.finalInstalment}</span>
-              <input name="final" inputMode="numeric" required defaultValue={final} className={forms.input} />
-              {open && <span className={forms.hint}>{TEXT.was(lkr(open.amountLkr))}</span>}
-            </label>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.dueDate}</span>
-              <input name="due" type="date" required defaultValue={due} max={b.date} className={forms.input} />
             </label>
           </div>
-        </section>
-        <section className={forms.card} aria-labelledby="cancel-title">
-          <h2 id="cancel-title" className={hiring.cardTitle}>
-            {TEXT.cancellationTerms}
-          </h2>
-          <p className={styles.foot}>{TEXT.keep}</p>
-        </section>
-        <section className={forms.card} aria-labelledby="why-title">
+        </Card>
+        <section className={styles.card} aria-label={TEXT.why}>
           <label className={forms.field}>
-            <span id="why-title" className={hiring.cardTitle}>
-              {TEXT.why}
-            </span>
-            <textarea name="note" rows={3} required defaultValue={q.note ?? ""} className={forms.input} />
+            <span className={forms.label}>{TEXT.why}</span>
+            <textarea name="why" rows={3} required minLength={3} maxLength={1000} defaultValue={query.why ?? ""} placeholder={TEXT.whyPlaceholder} aria-invalid={whyBad ? true : undefined} className={forms.input} />
+            {whyBad && <span className={styles.fieldError}>{TEXT.whyError}</span>}
           </label>
         </section>
-        <div className={styles.pair}>
+        <div className={`${styles.actions} ${styles.actionsForm}`}>
           <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-            {TEXT.send(who)}
+            {TEXT.send(organiser.name)}
           </button>
-          <Link href={routes.vendorArea.booking(b.id)} className={forms.bigButton}>
+          <Link href={routes.vendorArea.booking(request.id)} className={forms.bigButton}>
             {TEXT.cancel}
           </Link>
         </div>

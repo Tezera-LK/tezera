@@ -440,3 +440,13 @@ button.printButton {
 .cardHead + ul {
   margin-top: -2px;
 }
+
+/* O22 with terms the provider proposed (F65, F66): the line, then Accept and Decline under it */
+div.notice {
+  display: grid;
+  gap: 10px;
+}
+
+.theirTerms {
+  margin: 0;
+}

@@ -8,8 +8,8 @@ export type SampleEvent = Omit<PublicEvent, "status"> & { status: PublicEvent["s
 export const sampleOrganisers: Omit<PublicOrganiser, "upcomingEvents">[] = [
   {
     // the organiser the portal's event store belongs to (lib/data/event-store.ts)
-    id: "org-agastra",
-    name: "Agastra Events",
+    id: "org-islander",
+    name: "Islander Events Lanka",
     description: "Concerts and night markets around Colombo.",
     district: "Colombo",
     verified: true,
@@ -28,6 +28,14 @@ export const sampleOrganisers: Omit<PublicOrganiser, "upcomingEvents">[] = [
     district: "Kandy",
     verified: false,
   },
+  // the other organisers of the portal's stand-in events (portal-samples.ts, sampleOwnerOrganisers),
+  // who send the freelancer's and vendor's requests and job posts (Figma F47, F10)
+  { id: "org-techlk", name: "TechLK", description: "Tech launches and conferences in Colombo.", district: "Colombo", verified: true },
+  { id: "org-pulse-events", name: "Pulse Events", description: "Night markets and music weeks.", district: "Colombo", verified: true },
+  { id: "org-wave-events", name: "Wave Events", description: "Beach parties on the west coast.", district: "Gampaha", verified: true },
+  { id: "org-hill-events", name: "Hill Events", description: "Food carnivals and fairs in the hill country.", district: "Kandy", verified: true },
+  { id: "org-highland-co", name: "Highland Co", description: "Seasonal fairs in Nuwara Eliya.", district: "Nuwara Eliya", verified: false },
+  { id: "org-glf", name: "GLF", description: "The Galle Literary Festival.", district: "Galle", verified: true },
 ];
 
 export const sampleEvents: SampleEvent[] = [

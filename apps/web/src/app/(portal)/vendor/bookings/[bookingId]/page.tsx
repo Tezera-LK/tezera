@@ -1,773 +1,677 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Chip, { type ChipTone } from "@/components/portal/Chip";
 import Columns from "@/components/portal/Columns";
+import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
+import shell from "@/components/portal/PortalShell.module.css";
 import Thumb from "@/components/portal/Thumb";
 import Dialog from "@/components/portal/events/Dialog";
-import events from "@/components/portal/events/EventPages.module.css";
 import forms from "@/components/portal/forms.module.css";
-import hiring from "@/components/portal/hiring/Hiring.module.css";
-import Choice from "@/components/portal/provider/Choice";
-import styles from "@/components/portal/provider/Provider.module.css";
-import Step from "@/components/portal/provider/Step";
-import tables from "@/components/portal/tables.module.css";
 import ui from "@/components/portal/ui.module.css";
+import BriefDialog from "@/components/portal/vendor/BriefDialog";
+import styles from "@/components/portal/vendor/Work.module.css";
+import { Banner, Card, Facts, NotePanel, PanelRow, Row, Tag, Tick, WorkHead } from "@/components/portal/vendor/WorkBits";
+import { dateAndTimes, day, lkr, lower, message, partTitle, shortDay, stampShort } from "@/components/portal/vendor/workText";
 import { requireRole } from "@/lib/auth/session";
-import { getProviderState } from "@/lib/data/provider";
-import type { OrganiserCard, ProviderBooking, ProviderPayment, ProviderState } from "@/lib/data/provider-types";
-import { formatDayMonth, formatShortDate, formatTime } from "@/lib/format";
-import {
-  CANCEL_REASONS,
-  PAYMENT_METHODS,
-  PROBLEM_REASONS,
-  bookingTab,
-  day,
-  daysUntil,
-  lkr,
-  paymentState,
-  paymentTitle,
-  shortDay,
-  stillDue,
-} from "@/lib/provider";
+import { LATE_DAYS, bookingRef, cancelOutcome, dayIso, paymentStates, type PartState } from "@/lib/bookings";
+import { getMyHireProvider, getMyRequest, listMyPaymentRecords, type ProviderRequest } from "@/lib/data/portal";
+import { colomboDay, daysFrom, formatDayMonth, formatShortDate, formatTime } from "@/lib/format";
+import { agreedPrice } from "@/lib/provider-work";
 import { routes } from "@/lib/routes";
-import { answerTerms, cancelThisBooking, markReceived, reportProblem, sendReminder, withdrawTerms } from "../actions";
+import { answerTerms, cancelBooking, markReceived, reportProblem, sendReminder, withdrawTerms } from "../../work-actions";
 
 export const metadata: Metadata = { title: "Booking" };
 
 const TEXT = {
-  booked: (who: string, on: string, ref: string) => `${who} · booked ${on} · ref ${ref}`,
-  refOnly: (who: string, on: string, ref: string) => `${who} · ${on} · ref ${ref}`,
-  chip: {
-    confirmed: "Confirmed",
-    cancelled: "Cancelled",
-    change: "Change proposed",
-    completed: "Completed",
-  },
-  overdueChip: (what: string) => `${what} overdue`,
+  lede: (organiser: string, booked: string, ref: string) => `${organiser} · booked ${booked} · ref ${ref}`,
+  ledeDay: (organiser: string, date: string, ref: string) => `${organiser} · ${date} · ref ${ref}`,
+  confirmed: "Confirmed",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  changeProposed: "Change proposed",
+  overdueTag: (label: string) => `${label} overdue`,
   agreed: "Agreed",
   service: "Service",
   dateTimes: "Date and times",
   venue: "Venue",
   price: "Price",
   paymentTerms: "Payment terms",
-  cancellationTerms: "Cancellation terms",
+  payments: "Payments",
+  money: "Money",
+  dueOnConfirm: "due on confirm",
+  due: (date: string) => `due ${date}`,
+  receivedOn: (on: string) => `Received ${on}`,
   receipt: "Receipt",
+  dueTag: "Due",
+  overdue: "Overdue",
+  upcoming: "Upcoming",
   markReceived: "Mark received",
-  received: (on: string) => `Received ${on}`,
-  dueOn: (amount: string, on: string) => `${amount} · due ${on}`,
-  dueOnConfirm: (amount: string) => `${amount} · due on confirm`,
-  stateChip: { received: "", overdue: "Overdue", due: "Due", upcoming: "Upcoming" },
+  markReceivedOf: (label: string) => `Mark ${label.toLowerCase()} received`,
+  cancellationTerms: "Cancellation terms",
+  cancellationText: "Organiser cancels within 7 days of the event: you keep the deposit. You cancel: full refund of anything paid.",
+  lateNote: `If you cancel within ${LATE_DAYS} days of the event, it shows on your profile as a late cancellation.`,
   changeTerms: "Change terms",
   messageOrganiser: "Message organiser",
   report: "Report a problem",
   cancelBooking: "Cancel booking",
+  openBrief: "Open the brief",
+  // timeline (F13)
   timeline: "Timeline",
   requestReceived: "Request received",
+  quoteSent: "Quote sent",
   youAccepted: "You accepted",
-  depositReceived: "Deposit received",
-  finalInstalment: "Final instalment",
-  eventDay: "Event day",
-  organiserCompletes: "Organiser marks completed",
-  thenReviews: "Then reviews open for both sides",
+  quoteChosen: "Your quote chosen",
+  partReceived: (label: string) => `${label} received`,
   next: "Next",
-  due: (on: string) => `Due ${on}`,
+  dueOn: (date: string) => `Due ${date}`,
+  eventDay: "Event day",
+  marksCompleted: "Organiser marks completed",
+  thenReviews: "Then reviews open for both sides",
+  done: "Done",
   organiser: "Organiser",
-  paidOnTime: (r: number, pct: number) => `★ ${r} · ${pct}% paid on time`,
+  organiserLine: (rating: number | null, past: number) => [rating !== null && `★ ${rating}`, `${past} past events`].filter(Boolean).join(" · "),
   openChat: "Open chat",
-  reported: "Report sent. An admin looks at it with the booking history.",
-  reminded: "Reminder sent to the organiser by push and email.",
-  // V64
-  youCancelledOn: (on: string) => `You cancelled this booking on ${on}`,
-  organiserCancelledOn: (on: string) => `The organiser cancelled this booking on ${on}`,
-  reasonTold: (reason: string, who: string) => `Reason: ${reason.toLowerCase()} · ${who} has been told`,
-  money: "Money",
-  refunded: "Refunded",
-  depositRefunded: "Deposit refunded",
-  refundedTo: (amount: string, who: string, on: string) => `${amount} · to ${who} · ${on}`,
-  noLongerDue: (amount: string) => `${amount} · no longer due`,
-  cancelledChip: "Cancelled",
+  // sent notes
+  reportSent: "Report sent",
+  reportSentText: "An admin looks at it with this booking's whole history and gets back to you.",
+  reminderSent: "Reminder sent",
+  reminderSentText: (name: string) => `We reminded ${name} about the payment.`,
+  saveError: "That didn't save. Saving needs the backend (EN-03), which isn't connected yet.",
+  // F64
+  youCancelled: (on: string) => `You cancelled this booking on ${on}`,
+  theyCancelled: (name: string, on: string) => `${name} cancelled this booking on ${on}`,
+  cancelReason: (reason: string, name: string, you: boolean) => `Reason: ${lower(reason)}${you ? ` · ${name} has been told` : ""}`,
+  refunded: (label: string) => `${label} refunded`,
+  refundedTag: "Refunded",
+  toThem: (amount: number, name: string, on: string) => `${lkr(amount)} · to ${name} · ${on}`,
+  noLongerDue: (amount: number) => `${lkr(amount)} · no longer due`,
+  kept: (amount: number) => `${lkr(amount)} · yours under the terms`,
   onRecord: "On your record",
-  lateCancel: "Late cancellation",
-  noLateCancel: "No late cancellation",
-  cancelledDaysBefore: (n: number) => `Cancelled ${n} days before the event`,
-  inside7: "Inside 7 days it would show on your profile.",
-  reopenTitle: "The organiser can reopen the job",
-  reopenText: (who: string) => `${who} may post it as a job post for other providers.`,
-  message: (who: string) => `Message ${who}`,
-  // V66
-  waitingForThem: (who: string) => `Waiting for ${who} to accept your new terms`,
-  sentKeep: (on: string) => `Sent ${on} · the current terms stay until they accept`,
+  lateCancellation: "Late cancellation",
+  noLate: "No late cancellation",
+  cancelledDays: (n: number) => (n <= 0 ? "Cancelled on the day of the event" : `Cancelled ${n} ${n === 1 ? "day" : "days"} before the event`),
+  insideNote: `Inside ${LATE_DAYS} days it would show on your profile.`,
+  shownNote: "It shows on your profile.",
+  reopen: "The organiser can reopen the job",
+  reopenText: (name: string) => `${name} may post it as a job post for other providers.`,
+  // F66
+  waitingTerms: (name: string) => `Waiting for ${name} to accept your new terms`,
+  sentTerms: (when: string) => `Sent ${when} · the current terms stay until they accept`,
   withdraw: "Withdraw",
-  proposed: "Proposed change",
-  newChip: "New",
-  ifDeclineTitle: "What if they decline?",
+  proposedChange: "Proposed change",
+  arrow: (from: string, to: string) => `${from} → ${to}`,
+  newTag: "New",
+  ifDecline: "What if they decline?",
   ifDeclineText: "The booking carries on with the current terms. You can talk it through in chat.",
-  // V67
-  wantsChange: (who: string) => `${who} wants to change the terms`,
+  // F67
+  wantsChange: (name: string) => `${name} wants to change the terms`,
+  movedTo: (date: string) => `The event moved to ${date}. Nothing changes unless you accept.`,
   nothingChanges: "Nothing changes unless you accept.",
   theirProposal: "Their proposal",
   date: "Date",
-  finalDue: "Final instalment due",
   changed: "Changed",
   same: "Same",
+  dueSuffix: (label: string) => `${label} due`,
   theirNote: "Their note:",
-  freeOn: (d: string) => `Are you free on ${d}?`,
+  areYouFree: (date: string) => `Are you free on ${date}?`,
+  fromCalendar: "From your availability calendar.",
   free: "Free",
   busy: "Busy",
-  fromCalendar: "From your availability calendar.",
   acceptTerms: "Accept new terms",
   decline: "Decline",
   chatFirst: "Chat first",
   ifYouDecline: "If you decline",
-  ifYouDeclineText: (d: string) => `The booking stays on ${d}. If the event cannot happen that day, either side can cancel under the cancellation terms.`,
-  // V69
-  markedCompleted: (who: string) => `${who} marked this booking completed`,
+  ifYouDeclineText: (date: string) => `The booking stays on ${date}. If the event cannot happen that day, either side can cancel under the cancellation terms.`,
+  // F69
+  markedCompleted: (name: string) => `${name} marked this booking completed`,
   reviewsOpen: (on: string, until: string) => `${on} · reviews are open for both sides until ${until}`,
   writeReview: "Write your review ›",
-  payments: "Payments",
-  reviewWho: (who: string) => `Review ${who}`,
+  reviewOrganiser: (name: string) => `Review ${name}`,
   bookAgain: "Book again? Message them",
   theirReview: "Their review of you",
-  theirReviewText: (who: string, n: number) => `${who} has ${n} days left to review you. You will see it once they post it.`,
+  theirReviewText: (name: string, days: number) =>
+    days > 0 ? `${name} has ${days} ${days === 1 ? "day" : "days"} left to review you. You will see it once they post it.` : `Reviews for this booking have closed.`,
   paidInFull: "Paid in full",
+  paidSoFar: "Paid so far",
   onTime: "on time",
-  reviewed: "Reviewed ✓",
-  // V73
-  overdueTitle: (what: string, n: number) => `The ${what.toLowerCase()} is ${n} day${n === 1 ? "" : "s"} overdue`,
-  overdueText: (amount: string, on: string, who: string) => `${amount} was due ${on}. We reminded ${who} today.`,
+  // F73
+  overdueTitle: (label: string, days: number) => `The ${label.toLowerCase()} is ${days} ${days === 1 ? "day" : "days"} overdue`,
+  overdueText: (amount: number, on: string, name: string, reminded: boolean) => `${lkr(amount)} was due ${on}. ${reminded ? `We reminded ${name} today.` : `We remind ${name} for you.`}`,
   sendReminder: "Send a reminder",
-  options: "Your options",
+  yourOptions: "Your options",
   optionsText: "You can cancel under the booking's terms if the deposit is not paid. It will not count as a late cancellation.",
   // dialogs
   close: "Close",
   cancelTitle: "Cancel this booking?",
-  daysAway: (n: number) => `${n} days away`,
+  daysAway: (n: number) => (n <= 0 ? "today" : `${n} ${n === 1 ? "day" : "days"} away`),
   reason: "Reason",
-  noteTo: (who: string) => `Note to ${who}`,
+  cancelReasons: [
+    ["illness", "Illness or emergency"],
+    ["double", "Double booked"],
+    ["brief", "The organiser changed the brief"],
+    ["other", "Other"],
+  ] as const,
+  noteTo: (name: string) => `Note to ${name}`,
+  cancelPlaceholder: "I am in hospital with dengue and cannot shoot. So sorry for the short notice.",
   whatHappens: "What happens, by the booking terms",
-  refundToThem: "Refund to them",
-  refundAmount: (amount: string) => `${amount}, in full`,
-  nothingPaid: "Nothing was paid yet",
+  refundTo: "Refund to them",
+  refundAll: (amount: number) => (amount > 0 ? `${lkr(amount)} paid so far, in full` : "Nothing was paid"),
   yourProfile: "Your profile",
-  lateNote: "Late cancellation (within 7 days of the event)",
-  notLateNote: "No late cancellation (more than 7 days out)",
+  late: `Late cancellation (within ${LATE_DAYS} days)`,
+  notLate: `No late cancellation (more than ${LATE_DAYS} days out)`,
   calendar: "Calendar",
-  setFree: (d: string) => `${d} set free again`,
+  setFree: (date: string) => `${date} set free again`,
   keep: "Keep booking",
   reasonError: "Pick a reason.",
+  noteError: "Keep the note under 1,000 characters.",
   receivedTitle: "Mark this instalment received?",
   amount: "Amount",
-  receivedOn: "Received on",
+  dueLabel: "Due",
+  receivedOnLabel: "Received on",
   how: "How",
+  ways: [
+    ["bank", "Bank transfer"],
+    ["cash", "Cash"],
+    ["card", "Card"],
+  ] as const,
   reference: "Reference (optional)",
-  onlyWhen: "Only mark it when the money is in your account. A receipt goes to both sides.",
-  fieldsError: "Fill in the date and how it was paid.",
+  receivedNote: "Only mark it when the money is in your account. A receipt goes to both sides.",
   cancel: "Cancel",
+  receivedErrors: { on: "Pick the day the money came in (not a future day).", how: "Pick how it was paid.", reference: "Keep the reference under 60 characters." } as Record<string, string>,
   reportTitle: "Report a problem",
-  reportSub: (event: string) => `${event} · an admin sees the full booking history`,
+  reportSubtitle: (event: string) => `${event} · an admin sees the full booking history`,
+  problems: [
+    ["payment", "Payment not received"],
+    ["changed", "The organiser changed the job"],
+    ["safety", "Safety or conduct"],
+    ["else", "Something else"],
+  ] as const,
   whatHappened: "What happened",
-  sendReport: "Send report",
-  reportError: "Pick a reason and say what happened.",
+  reportPlaceholder: "The deposit was due on 2 Nov and has not arrived. They stopped replying in chat.",
   attach: "+ Attach",
-  attachNote: "Files can be attached once storage is connected (EN-03).",
+  sendReport: "Send report",
+  reportErrors: { reason: "Pick what the problem is.", text: "Say what happened, in 10 to 1,000 characters." } as Record<string, string>,
 } as const;
 
 type Props = {
   params: Promise<{ bookingId: string }>;
-  searchParams: Promise<{ dialog?: string; part?: string; error?: string; reported?: string; reminded?: string }>;
+  searchParams: Promise<{ dialog?: string; part?: string; error?: string; sent?: string }>;
 };
 
-// One booking (Figma V13, F13) in each of its states: confirmed, cancelled (V64), new terms waiting
-// for the organiser (V66), new terms from the organiser (V67), completed (V69) and a payment
-// overdue (V73). Cancel (V63), Mark received (V68) and Report (V72) open as dialogs with ?dialog=.
-export default async function BookingPage({ params, searchParams }: Props) {
+// One booking as the vendor or freelancer sees it (Figma F13; V12): what was agreed, the payments
+// with Mark received (F68), the cancellation terms and the timeline. Its states: cancelled (F64),
+// your new terms waiting (F66), the organiser's new terms to answer (F67), completed (F69) and an
+// instalment overdue (F73). ?dialog= opens cancel (F63), received (F68), report (F72) or the brief (F56).
+export default async function BookingRecordPage({ params, searchParams }: Props) {
   const session = await requireRole("vendor", "freelancer");
   const { bookingId } = await params;
-  const state = await getProviderState(session);
-  const b = state?.bookings.find((x) => x.id === bookingId);
-  if (!state || !b) notFound();
-  const o = state.organisers.find((x) => x.id === b.organiserId);
-  if (!o) notFound();
-  const q = await searchParams;
+  const query = await searchParams;
+  const [item, me, records] = await Promise.all([getMyRequest(session, bookingId), getMyHireProvider(session), listMyPaymentRecords(session)]);
+  if (!item || !me || (item.request.status !== "accepted" && item.request.status !== "cancelled")) notFound();
+  const { request, event, organiser } = item;
   const now = new Date();
-  const here = routes.vendorArea.booking(b.id);
-  const live = !b.cancelled && bookingTab(b, now) === "upcoming";
-  const overdue = live ? stillDue(b).find((p) => paymentState(p, now) === "overdue") : undefined;
-  const partIndex = Number(q.part);
-  const part = Number.isInteger(partIndex) ? b.payments[partIndex] : undefined;
-
-  const notices = (
+  const states = paymentStates(request, records, now);
+  const base = routes.vendorArea.booking(request.id);
+  const ref = bookingRef(request.id);
+  const title = [event.title, lower(request.brief.service)].filter(Boolean).join(" · ");
+  const service = [request.brief.service, request.brief.deliverables && lower(request.brief.deliverables)].filter(Boolean).join(", ");
+  const agreed = (
+    <Card title={TEXT.agreed}>
+      <Facts
+        rows={[
+          [TEXT.service, service],
+          [TEXT.dateTimes, dateAndTimes(request)],
+          [TEXT.venue, <Link key="venue" href={routes.vendorArea.event(event.id)} className={styles.factLink}>{request.location || event.venueName}</Link>],
+          [TEXT.price, lkr(agreedPrice(request))],
+        ]}
+      />
+    </Card>
+  );
+  const sentNote =
+    query.sent === "report" ? (
+      <Banner tone="good" title={TEXT.reportSent} detail={TEXT.reportSentText} />
+    ) : query.sent === "reminder" ? (
+      <Banner tone="info" title={TEXT.reminderSent} detail={TEXT.reminderSentText(organiser.name)} />
+    ) : query.error === "save" ? (
+      <p className={forms.alert} role="alert">
+        {TEXT.saveError}
+      </p>
+    ) : null;
+  const dialogs = (
     <>
-      {q.reported && (
-        <p className={styles.foot} role="status">
-          {TEXT.reported}
-        </p>
+      {query.dialog === "cancel" && request.status === "accepted" && !request.completedAt && (
+        <CancelDialog item={item} states={states} close={base} error={query.error} />
       )}
-      {q.reminded && (
-        <p className={styles.foot} role="status">
-          {TEXT.reminded}
-        </p>
+      {query.dialog === "received" && request.status === "accepted" && (
+        <ReceivedDialog item={item} part={states[Number(query.part)]} close={base} error={query.error} />
       )}
+      {query.dialog === "report" && <ReportDialog item={item} close={base} error={query.error} />}
+      {query.dialog === "brief" && <BriefDialog request={request} event={event} organiser={organiser} close={base} />}
     </>
   );
 
-  let page: React.ReactNode;
-  if (b.cancelled) page = <Cancelled b={b} o={o} state={state} />;
-  else if (b.completedAt || !live) page = <Completed b={b} o={o} state={state} now={now} />;
-  else if (b.termsChange?.from === "organiser") page = <TheirTerms b={b} o={o} state={state} />;
-  else if (b.termsChange?.from === "you") page = <YourTerms b={b} o={o} />;
-  else if (overdue) page = <Overdue b={b} o={o} payment={overdue} now={now} here={here} notices={notices} />;
-  else page = <Confirmed b={b} o={o} state={state} now={now} here={here} notices={notices} />;
-
-  return (
-    <>
-      {page}
-      {q.dialog === "cancel" && live && <CancelDialog b={b} o={o} now={now} close={here} error={q.error} />}
-      {q.dialog === "received" && live && part && !part.receivedAt && (
-        <ReceivedDialog b={b} o={o} index={partIndex} part={part} now={now} close={here} error={q.error} />
-      )}
-      {q.dialog === "report" && (
-        <Dialog title={TEXT.reportTitle} subtitle={TEXT.reportSub(b.eventTitle)} closeHref={here} closeLabel={TEXT.close} narrow>
-          <form action={reportProblem.bind(null, b.id)} className={tables.dialogForm}>
-            <fieldset className={hiring.plainFieldset}>
-              <legend className={forms.label}>{TEXT.reason}</legend>
-              {PROBLEM_REASONS.map((r) => (
-                <Choice key={r} type="radio" name="reason" value={r} title={r} required />
-              ))}
-            </fieldset>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.whatHappened}</span>
-              <textarea name="text" rows={3} required className={forms.input} />
-            </label>
-            <span className={`${ui.textLink} ${ui.soon}`} title={TEXT.attachNote}>
-              {TEXT.attach}
-            </span>
-            {q.error === "fields" && <p className={forms.error}>{TEXT.reportError}</p>}
-            <div className={tables.dialogActions}>
-              <Link href={here} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
-                {TEXT.cancel}
-              </Link>
-              <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-                {TEXT.sendReport}
-              </button>
-            </div>
-          </form>
-        </Dialog>
-      )}
-    </>
-  );
-}
-
-function Head({ b, o, chip, tone, short }: { b: ProviderBooking; o: OrganiserCard; chip: string; tone: ChipTone; short?: boolean }) {
-  return (
-    <header className={hiring.pageHead}>
-      <div className={hiring.pageHeadText}>
-        <h1 className={hiring.pageTitle}>{`${b.eventTitle} · ${b.service}`}</h1>
-        <p className={hiring.lede}>{short ? TEXT.refOnly(o.name, day(b.date), b.ref) : TEXT.booked(o.name, formatShortDate(b.bookedAt), b.ref)}</p>
-      </div>
-      <Chip tone={tone}>{chip}</Chip>
-    </header>
-  );
-}
-
-function Agreed({ b, price }: { b: ProviderBooking; price?: React.ReactNode }) {
-  return (
-    <section className={events.card} aria-labelledby="agreed-title">
-      <h2 id="agreed-title" className={hiring.cardTitle}>
-        {TEXT.agreed}
-      </h2>
-      <dl className={events.facts}>
-        <dt>{TEXT.service}</dt>
-        <dd>{b.serviceDetail}</dd>
-        <dt>{TEXT.dateTimes}</dt>
-        <dd>{`${day(b.date)} · ${b.times}`}</dd>
-        <dt>{TEXT.venue}</dt>
-        <dd>{b.venue}</dd>
-        <dt>{TEXT.price}</dt>
-        <dd>{price ?? lkr(b.priceLkr)}</dd>
-      </dl>
-    </section>
-  );
-}
-
-// The receipt for a received payment, from Payments (V70).
-function receiptFor(state: ProviderState, b: ProviderBooking, p: ProviderPayment) {
-  return state.money.find((m) => m.bookingId === b.id && m.amountLkr === p.amountLkr && m.kind === "received");
-}
-
-function PaymentRows({ b, now, here, state }: { b: ProviderBooking; now: Date; here: string; state?: ProviderState }) {
-  return (
-    <>
-      {b.payments.map((p, i) => {
-        const s = paymentState(p, now);
-        const receipt = state ? receiptFor(state, b, p) : undefined;
-        return (
-          <div key={p.label} className={styles.greyRow}>
-            <span className={ui.rowText}>
-              <span className={ui.rowTitle}>{paymentTitle(p)}</span>
-              <span className={hiring.sub}>{p.due ? TEXT.dueOn(lkr(p.amountLkr), day(p.due)) : TEXT.dueOnConfirm(lkr(p.amountLkr))}</span>
-            </span>
-            {s === "received" && p.receivedAt ? (
-              <>
-                <Chip tone="good">{TEXT.received(formatShortDate(p.receivedAt))}</Chip>
-                {receipt && (
-                  <Link href={routes.vendorArea.receipt(receipt.id)} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
-                    {TEXT.receipt}
-                  </Link>
+  // ---------- F64: cancelled ----------
+  if (request.status === "cancelled") {
+    const you = request.cancelledBy === "provider";
+    const at = request.cancelledAt ?? request.sentAt;
+    const daysBefore = daysFrom(new Date(at), dayIso(request.date));
+    const late = daysBefore < LATE_DAYS;
+    const aside = (
+      <>
+        {you && (
+          <Panel title={TEXT.onRecord}>
+            <PanelRow title={late ? TEXT.lateCancellation : TEXT.noLate} sub={TEXT.cancelledDays(daysBefore)} />
+            <p className={styles.panelText}>{late ? TEXT.shownNote : TEXT.insideNote}</p>
+          </Panel>
+        )}
+        <NotePanel title={TEXT.reopen} text={TEXT.reopenText(organiser.name)} />
+      </>
+    );
+    return (
+      <>
+        <Columns aside={aside}>
+          <div className={styles.form}>
+            <WorkHead back={routes.vendorArea.bookings} title={title} lede={TEXT.lede(organiser.name, formatShortDate(request.answeredAt ?? request.sentAt), ref)} tag={<Tag tone="danger">{TEXT.cancelled}</Tag>} />
+            <Banner
+              tone="warn"
+              title={you ? TEXT.youCancelled(formatDayMonth(at)) : TEXT.theyCancelled(organiser.name, formatDayMonth(at))}
+              detail={request.cancelReason ? TEXT.cancelReason(request.cancelReason, organiser.name, you) : undefined}
+            />
+            {agreed}
+            <Card title={TEXT.money}>
+              <div className={styles.rows}>
+                {states.map((s) =>
+                  s.refunded ? (
+                    <Row
+                      key={s.index}
+                      title={TEXT.refunded(s.label)}
+                      sub={TEXT.toThem(s.amountLkr, organiser.name, formatShortDate(s.refunded.at))}
+                      end={
+                        <>
+                          <Tag tone="blue">{TEXT.refundedTag}</Tag>
+                          <MaybeLink className={`${ui.rowButton} ${styles.whiteButton}`}>{TEXT.receipt}</MaybeLink>
+                        </>
+                      }
+                    />
+                  ) : (
+                    <Row
+                      key={s.index}
+                      title={s.label}
+                      sub={s.state === "paid" ? TEXT.kept(s.amountLkr) : TEXT.noLongerDue(s.amountLkr)}
+                      end={<Tag tone="plain">{s.state === "paid" ? TEXT.receivedOn(formatShortDate(s.paid!.at)) : TEXT.cancelled}</Tag>}
+                    />
+                  ),
                 )}
-              </>
-            ) : (
-              <>
-                <Chip tone={s === "overdue" ? "danger" : s === "due" ? "warn" : "neutral"}>{TEXT.stateChip[s]}</Chip>
-                <Link href={`${here}?dialog=received&part=${i}`} scroll={false} className={`${ui.rowButton} ${s === "upcoming" ? ui.rowButtonWhite : ui.rowButtonPrimary}`}>
-                  {TEXT.markReceived}
-                </Link>
-              </>
-            )}
+              </div>
+            </Card>
+            <MaybeLink className={shell.button + " " + styles.wide}>{message(organiser)}</MaybeLink>
           </div>
-        );
-      })}
-    </>
-  );
-}
+        </Columns>
+        {dialogs}
+      </>
+    );
+  }
 
-function OrganiserBox({ o }: { o: OrganiserCard }) {
-  return (
-    <Panel title={TEXT.organiser}>
-      <Link href={routes.vendorArea.organiser(o.id)} className={hiring.whiteRow}>
-        <Thumb size={40} shape="round" />
-        <span className={ui.rowText}>
-          <span className={ui.rowTitle}>{o.name}</span>
-          <span className={hiring.sub}>{TEXT.paidOnTime(o.rating, o.paidOnTime)}</span>
-        </span>
-      </Link>
-      <Link href={`${routes.vendorArea.messages}?to=${o.id}`} className={ui.wideButton}>
-        {TEXT.openChat}
-      </Link>
-    </Panel>
-  );
-}
+  const terms = request.proposedTerms;
 
-// V13: the confirmed booking with its payments, terms and timeline.
-function Confirmed({ b, o, state, now, here, notices }: { b: ProviderBooking; o: OrganiserCard; state: ProviderState; now: Date; here: string; notices: React.ReactNode }) {
-  const [deposit, ...rest] = b.payments;
-  const last = rest.at(-1);
-  const nextDue = stillDue(b)[0];
+  // ---------- F66: your new terms, waiting ----------
+  if (terms?.by === "provider") {
+    const changes: [string, string][] = [];
+    if (terms.priceLkr !== agreedPrice(request)) changes.push([TEXT.price, TEXT.arrow(lkr(agreedPrice(request)), lkr(terms.priceLkr))]);
+    terms.payments.forEach((p, i) => {
+      const was = request.payments[i];
+      if (!was || was.amountLkr !== p.amountLkr || was.due !== p.due) {
+        changes.push([p.label, [TEXT.arrow(lkr(was?.amountLkr ?? 0), lkr(p.amountLkr)), p.due && day(p.due)].filter(Boolean).join(" · ")]);
+      }
+    });
+    if (terms.cancellation) changes.push([TEXT.cancellationTerms, terms.cancellation]);
+    return (
+      <>
+        <Columns
+          aside={
+            <Panel title={TEXT.ifDecline}>
+              <p className={styles.panelText}>{TEXT.ifDeclineText}</p>
+              <MaybeLink className={ui.wideButton}>{TEXT.openChat}</MaybeLink>
+            </Panel>
+          }
+        >
+          <div className={styles.form}>
+            <WorkHead back={routes.vendorArea.bookings} title={title} lede={TEXT.lede(organiser.name, formatShortDate(request.answeredAt ?? request.sentAt), ref)} tag={<Tag tone="warn">{TEXT.changeProposed}</Tag>} />
+            {sentNote}
+            <Banner
+              tone="info"
+              title={TEXT.waitingTerms(organiser.name)}
+              detail={TEXT.sentTerms(`${formatDayMonth(terms.sentAt)}, ${formatTime(terms.sentAt)}`)}
+              action={
+                <form action={withdrawTerms.bind(null, request.id)}>
+                  <button type="submit" className={styles.bannerLink}>
+                    {TEXT.withdraw}
+                  </button>
+                </form>
+              }
+            />
+            <Card title={TEXT.proposedChange}>
+              <div className={styles.rows}>
+                {changes.map(([label, line]) => (
+                  <Row key={label} title={label} sub={line} end={<Tag tone="blue">{TEXT.newTag}</Tag>} />
+                ))}
+              </div>
+            </Card>
+            {agreed}
+          </div>
+        </Columns>
+        {dialogs}
+      </>
+    );
+  }
+
+  // ---------- F67: the organiser's new terms ----------
+  if (terms) {
+    const newDate = terms.date && terms.date !== request.date ? terms.date : null;
+    const rows: { label: string; line: string; changed: boolean }[] = [
+      { label: TEXT.date, line: newDate ? TEXT.arrow(day(request.date), day(newDate)) : day(request.date), changed: Boolean(newDate) },
+      ...terms.payments.flatMap((p, i) => {
+        const was = request.payments[i];
+        if (!was || (was.due === p.due && was.amountLkr === p.amountLkr)) return [];
+        const label = was.due !== p.due ? TEXT.dueSuffix(p.label) : p.label;
+        const line = was.due !== p.due ? TEXT.arrow(day(was.due) || "on accept", day(p.due) || "on accept") : TEXT.arrow(lkr(was.amountLkr), lkr(p.amountLkr));
+        return [{ label, line, changed: true }];
+      }),
+      {
+        label: TEXT.price,
+        line: terms.priceLkr !== agreedPrice(request) ? TEXT.arrow(lkr(agreedPrice(request)), lkr(terms.priceLkr)) : lkr(terms.priceLkr),
+        changed: terms.priceLkr !== agreedPrice(request),
+      },
+    ];
+    const checkDay = newDate ?? request.date;
+    const busy = me.bookedDates.includes(checkDay) && checkDay !== request.date;
+    return (
+      <>
+        <Columns aside={<Panel title={TEXT.ifYouDecline}><p className={styles.panelText}>{TEXT.ifYouDeclineText(day(request.date))}</p></Panel>}>
+          <div className={styles.form}>
+            <WorkHead back={routes.vendorArea.bookings} title={title} lede={`${organiser.name} · ref ${ref}`} tag={<Tag tone="warn">{TEXT.changeProposed}</Tag>} />
+            {sentNote}
+            <Banner tone="warn" title={TEXT.wantsChange(organiser.name)} detail={newDate ? TEXT.movedTo(day(newDate)) : TEXT.nothingChanges} />
+            <Card title={TEXT.theirProposal}>
+              <div className={styles.rows}>
+                {rows.map((r) => (
+                  <Row key={r.label} title={r.label} sub={r.line} end={r.changed ? <Tag tone="warn">{TEXT.changed}</Tag> : <Tag tone="plain">{TEXT.same}</Tag>} />
+                ))}
+              </div>
+              {terms.note && (
+                <p className={styles.text}>
+                  <b>{TEXT.theirNote}</b> {terms.note}
+                </p>
+              )}
+            </Card>
+            {newDate && (
+              <Card title={TEXT.areYouFree(day(newDate))} tag={busy ? <Tag tone="danger">{TEXT.busy}</Tag> : <Tag tone="good">{TEXT.free}</Tag>} tint>
+                <p className={styles.textMuted}>{TEXT.fromCalendar}</p>
+              </Card>
+            )}
+            <div className={styles.actions}>
+              <form action={answerTerms.bind(null, request.id, true)}>
+                <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+                  {TEXT.acceptTerms}
+                </button>
+              </form>
+              <form action={answerTerms.bind(null, request.id, false)}>
+                <button type="submit" className={`${forms.bigButton} ${styles.danger}`}>
+                  {TEXT.decline}
+                </button>
+              </form>
+              <MaybeLink className={forms.bigButton}>{TEXT.chatFirst}</MaybeLink>
+            </div>
+          </div>
+        </Columns>
+        {dialogs}
+      </>
+    );
+  }
+
+  // ---------- F69: completed ----------
+  if (request.completedAt) {
+    const until = new Date(Date.parse(dayIso(request.date)) + 14 * 86_400_000).toISOString();
+    const left = daysFrom(now, until);
+    const paid = states.filter((s) => s.state === "paid").reduce((n, s) => n + s.amountLkr, 0);
+    const all = states.every((s) => s.state === "paid");
+    const onTime = states.every((s) => !s.paid || !s.due || colomboDay(s.paid.at) <= s.due);
+    const aside = (
+      <>
+        <Panel title={TEXT.theirReview}>
+          <p className={styles.panelText}>{TEXT.theirReviewText(organiser.name, left)}</p>
+        </Panel>
+        <Panel title={all ? TEXT.paidInFull : TEXT.paidSoFar}>
+          <p className={styles.deadline}>{lkr(paid)}</p>
+          {all && onTime && <p className={styles.rowSub}>{TEXT.onTime}</p>}
+        </Panel>
+      </>
+    );
+    return (
+      <>
+        <Columns aside={aside}>
+          <div className={styles.form}>
+            <WorkHead back={`${routes.vendorArea.bookings}?tab=completed`} title={title} lede={TEXT.ledeDay(organiser.name, day(request.date), ref)} tag={<Tag tone="good">{TEXT.completed}</Tag>} />
+            {sentNote}
+            <Banner
+              tone="good"
+              title={TEXT.markedCompleted(organiser.name)}
+              detail={TEXT.reviewsOpen(formatDayMonth(request.completedAt), formatDayMonth(until))}
+              action={<MaybeLink className={styles.bannerLink}>{TEXT.writeReview}</MaybeLink>}
+            />
+            <Card title={TEXT.agreed}>
+              <Facts rows={[[TEXT.service, service], [TEXT.price, lkr(agreedPrice(request))]]} />
+            </Card>
+            <PaymentsCard title={TEXT.payments} states={states} total={agreedPrice(request)} base={base} />
+            <div className={styles.actions}>
+              {/* reviewing an organiser is its own slice (F20) */}
+              <MaybeLink className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>{TEXT.reviewOrganiser(organiser.name)}</MaybeLink>
+              <MaybeLink className={forms.bigButton}>{TEXT.bookAgain}</MaybeLink>
+            </div>
+          </div>
+        </Columns>
+        {dialogs}
+      </>
+    );
+  }
+
+  // ---------- F73: an instalment overdue ----------
+  const late = states.find((s) => s.state === "overdue");
+  if (late) {
+    const days = -(late.daysLeft ?? 0);
+    const remindedToday = (request.remindedAt ?? []).some((at) => colomboDay(at) === colomboDay(now));
+    const aside = (
+      <Panel title={TEXT.yourOptions}>
+        <p className={styles.panelText}>{TEXT.optionsText}</p>
+        <Link href={`${base}?dialog=cancel`} scroll={false} className={`${ui.wideButton} ${styles.danger}`}>
+          {TEXT.cancelBooking}
+        </Link>
+      </Panel>
+    );
+    return (
+      <>
+        <Columns aside={aside}>
+          <div className={styles.form}>
+            <WorkHead back={routes.vendorArea.bookings} title={event.title} lede={TEXT.ledeDay(organiser.name, day(request.date), ref)} tag={<Tag tone="danger">{TEXT.overdueTag(late.label)}</Tag>} />
+            {sentNote}
+            <Banner tone="warn" title={TEXT.overdueTitle(late.label, days)} detail={TEXT.overdueText(late.amountLkr, day(late.due), organiser.name, remindedToday)} />
+            <PaymentsCard title={TEXT.paymentTerms} states={states} total={agreedPrice(request)} base={base} />
+            <div className={`${styles.actions} ${styles.actions40}`}>
+              <form action={sendReminder.bind(null, request.id)}>
+                <button type="submit" className={`${shell.button} ${shell.buttonPrimary}`}>
+                  {TEXT.sendReminder}
+                </button>
+              </form>
+              <MaybeLink className={shell.button}>{message(organiser)}</MaybeLink>
+              <Link href={`${base}?dialog=report`} scroll={false} className={shell.button}>
+                {TEXT.report}
+              </Link>
+            </div>
+          </div>
+        </Columns>
+        {dialogs}
+      </>
+    );
+  }
+
+  // ---------- F13: the booking ----------
+  const firstOpen = states.find((s) => s.state !== "paid" && s.state !== "refunded");
   const aside = (
     <>
       <Panel title={TEXT.timeline}>
-        <ol className={styles.steps}>
-          <Step title={TEXT.requestReceived} sub={`${formatShortDate(b.bookedAt)} · ${formatTime(b.bookedAt)}`} done />
-          <Step title={TEXT.youAccepted} sub={`${formatShortDate(b.bookedAt)} · ${formatTime(b.bookedAt)}`} done />
-          {deposit && (
-            <Step
-              title={TEXT.depositReceived}
-              sub={deposit.receivedAt ? `${formatShortDate(deposit.receivedAt)} · ${lkr(deposit.amountLkr)}` : TEXT.due(deposit.due ? shortDay(deposit.due) : "now")}
-              done={Boolean(deposit.receivedAt)}
-              next={!deposit.receivedAt && nextDue === deposit ? TEXT.next : undefined}
+        <PanelRow title={request.fromJob ? TEXT.quoteSent : TEXT.requestReceived} sub={stampShort(request.quote?.sentAt ?? request.sentAt)} end={<Tick label={TEXT.done} />} />
+        <PanelRow title={request.fromJob ? TEXT.quoteChosen : TEXT.youAccepted} sub={stampShort(request.answeredAt ?? request.sentAt)} end={<Tick label={TEXT.done} />} />
+        {states.map((s) =>
+          s.paid ? (
+            <PanelRow key={s.index} title={TEXT.partReceived(s.label)} sub={`${formatShortDate(s.paid.at)} · ${lkr(s.amountLkr)}`} end={<Tick label={TEXT.done} />} />
+          ) : (
+            <PanelRow
+              key={s.index}
+              title={s.label}
+              sub={s.due ? TEXT.dueOn(shortDay(s.due)) : TEXT.dueOnConfirm}
+              end={s === firstOpen ? <Tag tone="warn">{TEXT.next}</Tag> : undefined}
             />
-          )}
-          {last && (
-            <Step
-              title={TEXT.finalInstalment}
-              sub={last.receivedAt ? `${formatShortDate(last.receivedAt)} · ${lkr(last.amountLkr)}` : TEXT.due(last.due ? shortDay(last.due) : "")}
-              done={Boolean(last.receivedAt)}
-              next={!last.receivedAt && nextDue === last ? TEXT.next : undefined}
+          ),
+        )}
+        <PanelRow title={TEXT.eventDay} sub={day(request.date)} />
+        <PanelRow title={TEXT.marksCompleted} sub={TEXT.thenReviews} />
+      </Panel>
+      <Panel title={TEXT.organiser}>
+        <Link href={routes.organiser(organiser.id)} className={styles.panelRow}>
+          <Thumb size={40} shape="round" />
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>{organiser.name}</span>
+            <span className={styles.rowSub}>{TEXT.organiserLine(organiser.rating, organiser.pastEvents)}</span>
+          </span>
+        </Link>
+        <MaybeLink className={ui.wideButton}>{TEXT.openChat}</MaybeLink>
+      </Panel>
+    </>
+  );
+  return (
+    <>
+      <Columns aside={aside}>
+        <div className={styles.form}>
+          <WorkHead back={routes.vendorArea.bookings} title={title} lede={TEXT.lede(organiser.name, formatShortDate(request.answeredAt ?? request.sentAt), ref)} tag={<Tag tone="good">{TEXT.confirmed}</Tag>} />
+          {sentNote}
+          {agreed}
+          <PaymentsCard title={TEXT.paymentTerms} states={states} total={agreedPrice(request)} base={base} />
+          <Card title={TEXT.cancellationTerms}>
+            <p className={styles.text}>{request.quote?.cancellation ? `${TEXT.cancellationText} (${lower(request.quote.cancellation)})` : TEXT.cancellationText}</p>
+            <p className={styles.textMuted}>{TEXT.lateNote}</p>
+          </Card>
+          <div className={`${styles.actions} ${styles.actions40}`}>
+            <Link href={routes.vendorArea.changeTerms(request.id)} className={shell.button}>
+              {TEXT.changeTerms}
+            </Link>
+            <MaybeLink className={shell.button}>{TEXT.messageOrganiser}</MaybeLink>
+            <Link href={`${base}?dialog=report`} scroll={false} className={shell.button}>
+              {TEXT.report}
+            </Link>
+            <Link href={`${base}?dialog=cancel`} scroll={false} className={`${shell.button} ${styles.danger}`}>
+              {TEXT.cancelBooking}
+            </Link>
+          </div>
+        </div>
+      </Columns>
+      {dialogs}
+    </>
+  );
+}
+
+// The payments, each with where it stands: Received (and its receipt), Due or Overdue with Mark
+// received, or Upcoming (F13, F69, F73).
+function PaymentsCard({ title, states, total, base }: { title: string; states: PartState[]; total: number; base: string }) {
+  return (
+    <Card title={title}>
+      <div className={styles.rows}>
+        {states.map((s) => {
+          const part = { label: s.label, amountLkr: s.amountLkr, due: s.due };
+          const sub = [lkr(s.amountLkr), s.state === "paid" ? "" : s.due ? TEXT.due(day(s.due)) : TEXT.dueOnConfirm].filter(Boolean).join(" · ");
+          return (
+            <Row
+              key={s.index}
+              title={partTitle(part, s.index, total)}
+              sub={sub}
+              end={
+                s.paid ? (
+                  <>
+                    <Tag tone="good">{TEXT.receivedOn(formatShortDate(s.paid.at))}</Tag>
+                    {/* the provider's receipts page is its own slice (F70) */}
+                    <MaybeLink className={`${ui.rowButton} ${styles.whiteButton}`}>{TEXT.receipt}</MaybeLink>
+                  </>
+                ) : s.state === "due" || s.state === "overdue" ? (
+                  <>
+                    <Tag tone={s.state === "overdue" ? "danger" : "warn"}>{s.state === "overdue" ? TEXT.overdue : TEXT.dueTag}</Tag>
+                    <Link
+                      href={`${base}?dialog=received&part=${s.index}`}
+                      scroll={false}
+                      className={`${ui.rowButton} ${ui.rowButtonPrimary}`}
+                      aria-label={TEXT.markReceivedOf(s.label)}
+                    >
+                      {TEXT.markReceived}
+                    </Link>
+                  </>
+                ) : (
+                  <Tag tone="plain">{TEXT.upcoming}</Tag>
+                )
+              }
             />
-          )}
-          <Step title={TEXT.eventDay} sub={day(b.date)} />
-          <Step title={TEXT.organiserCompletes} sub={TEXT.thenReviews} />
-        </ol>
-      </Panel>
-      <OrganiserBox o={o} />
-    </>
-  );
-  return (
-    <Columns aside={aside}>
-      <Head b={b} o={o} chip={TEXT.chip.confirmed} tone="good" />
-      {notices}
-      <Agreed b={b} />
-      <section className={events.card} aria-labelledby="pay-title">
-        <h2 id="pay-title" className={hiring.cardTitle}>
-          {TEXT.paymentTerms}
-        </h2>
-        <PaymentRows b={b} now={now} here={here} state={state} />
-      </section>
-      <section className={events.card} aria-labelledby="cancel-title">
-        <h2 id="cancel-title" className={hiring.cardTitle}>
-          {TEXT.cancellationTerms}
-        </h2>
-        <p className={styles.foot}>{b.cancellation.organiser}</p>
-        <p className={styles.foot}>{b.cancellation.provider}</p>
-      </section>
-      <div className={styles.buttonRow}>
-        <Link href={routes.vendorArea.changeTerms(b.id)} className={forms.bigButton}>
-          {TEXT.changeTerms}
-        </Link>
-        <Link href={`${routes.vendorArea.messages}?to=${o.id}`} className={forms.bigButton}>
-          {TEXT.messageOrganiser}
-        </Link>
-        <Link href={`${here}?dialog=report`} scroll={false} className={forms.bigButton}>
-          {TEXT.report}
-        </Link>
-        <Link href={`${here}?dialog=cancel`} scroll={false} className={`${forms.bigButton} ${forms.bigButtonDanger}`}>
-          {TEXT.cancelBooking}
-        </Link>
+          );
+        })}
       </div>
-    </Columns>
+    </Card>
   );
 }
 
-// V73: a payment past its due date.
-function Overdue({ b, o, payment, now, here, notices }: { b: ProviderBooking; o: OrganiserCard; payment: ProviderPayment; now: Date; here: string; notices: React.ReactNode }) {
-  const late = -daysUntil(payment.due ?? b.date, now);
-  const aside = (
-    <>
-      <Panel title={TEXT.options}>
-        <p className={styles.foot}>{TEXT.optionsText}</p>
-        <Link href={`${here}?dialog=cancel`} scroll={false} className={ui.wideButton}>
-          {TEXT.cancelBooking}
-        </Link>
-      </Panel>
-      <OrganiserBox o={o} />
-    </>
-  );
-  return (
-    <Columns aside={aside}>
-      <Head b={b} o={o} chip={TEXT.overdueChip(payment.label)} tone="danger" short />
-      {notices}
-      <div className={`${styles.banner} ${styles.dangerBanner}`}>
-        <span className={styles.bannerText}>
-          <span className={ui.rowTitle}>{TEXT.overdueTitle(payment.label, late)}</span>
-          <span className={hiring.sub}>{TEXT.overdueText(lkr(payment.amountLkr), payment.due ? day(payment.due) : "", o.name)}</span>
-        </span>
-      </div>
-      <section className={events.card} aria-labelledby="pay-title">
-        <h2 id="pay-title" className={hiring.cardTitle}>
-          {TEXT.paymentTerms}
-        </h2>
-        <PaymentRows b={b} now={now} here={here} />
-      </section>
-      <div className={styles.buttonRow}>
-        <form action={sendReminder.bind(null, b.id)} className={styles.formFill}>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-            {TEXT.sendReminder}
-          </button>
-        </form>
-        <Link href={`${routes.vendorArea.messages}?to=${o.id}`} className={forms.bigButton}>
-          {TEXT.message(o.name)}
-        </Link>
-        <Link href={`${here}?dialog=report`} scroll={false} className={forms.bigButton}>
-          {TEXT.report}
-        </Link>
-      </div>
-    </Columns>
-  );
-}
+// ---------- Dialogs (F63, F68, F72) ----------
 
-// V64: cancelled, with what happened to the money and the provider's record.
-function Cancelled({ b, o, state }: { b: ProviderBooking; o: OrganiserCard; state: ProviderState }) {
-  const c = b.cancelled;
-  if (!c) return null;
-  const daysBefore = Math.max(0, Math.round((Date.parse(`${b.date}T12:00:00+05:30`) - Date.parse(c.at)) / 86_400_000));
-  const late = c.by === "you" && daysBefore < 7;
-  const paid = b.payments.filter((p) => p.receivedAt);
-  const unpaid = b.payments.filter((p) => !p.receivedAt);
-  const refundReceipt = state.money.find((m) => m.bookingId === b.id);
-  const aside = (
-    <>
-      {c.by === "you" && (
-        <Panel title={TEXT.onRecord}>
-          <div className={styles.tintRow}>
-            <span className={ui.rowText}>
-              <span className={ui.rowTitle}>{late ? TEXT.lateCancel : TEXT.noLateCancel}</span>
-              <span className={hiring.sub}>{TEXT.cancelledDaysBefore(daysBefore)}</span>
-            </span>
-          </div>
-          <p className={styles.foot}>{TEXT.inside7}</p>
-        </Panel>
-      )}
-      <Panel title={TEXT.reopenTitle}>
-        <p className={styles.foot}>{TEXT.reopenText(o.name)}</p>
-      </Panel>
-    </>
-  );
+// "Cancel this booking?" (F63): a reason, a note to the organiser, and what happens under the terms.
+function CancelDialog({ item, states, close, error }: { item: ProviderRequest; states: PartState[]; close: string; error?: string }) {
+  const { request, event, organiser } = item;
+  const { daysAway, late } = cancelOutcome(request, new Date());
+  const paid = states.filter((s) => s.state === "paid").reduce((n, s) => n + s.amountLkr, 0);
   return (
-    <Columns aside={aside}>
-      <Head b={b} o={o} chip={TEXT.chip.cancelled} tone="neutral" />
-      <div className={`${styles.banner} ${styles.infoBanner}`}>
-        <span className={styles.bannerText}>
-          <span className={ui.rowTitle}>{c.by === "you" ? TEXT.youCancelledOn(formatDayMonth(c.at)) : TEXT.organiserCancelledOn(formatDayMonth(c.at))}</span>
-          <span className={hiring.sub}>{TEXT.reasonTold(c.reason, c.by === "you" ? o.name : "you")}</span>
-        </span>
-      </div>
-      <Agreed b={b} />
-      <section className={events.card} aria-labelledby="money-title">
-        <h2 id="money-title" className={hiring.cardTitle}>
-          {TEXT.money}
-        </h2>
-        {paid.map((p) => (
-          <div key={p.label} className={styles.greyRow}>
-            <span className={ui.rowText}>
-              <span className={ui.rowTitle}>{p.label === "Deposit" ? TEXT.depositRefunded : `${p.label} refunded`}</span>
-              <span className={hiring.sub}>{TEXT.refundedTo(lkr(p.amountLkr), o.name, formatShortDate(c.at))}</span>
-            </span>
-            <Chip tone="neutral">{TEXT.refunded}</Chip>
-            {refundReceipt && (
-              <Link href={routes.vendorArea.receipt(refundReceipt.id)} className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
-                {TEXT.receipt}
-              </Link>
-            )}
-          </div>
-        ))}
-        {unpaid.map((p) => (
-          <div key={p.label} className={styles.greyRow}>
-            <span className={ui.rowText}>
-              <span className={ui.rowTitle}>{p.label}</span>
-              <span className={hiring.sub}>{TEXT.noLongerDue(lkr(p.amountLkr))}</span>
-            </span>
-            <Chip tone="neutral">{TEXT.cancelledChip}</Chip>
-          </div>
-        ))}
-      </section>
-      <Link href={`${routes.vendorArea.messages}?to=${o.id}`} className={forms.bigButton}>
-        {TEXT.message(o.name)}
-      </Link>
-    </Columns>
-  );
-}
-
-// V66: the provider's new terms, waiting for the organiser.
-function YourTerms({ b, o }: { b: ProviderBooking; o: OrganiserCard }) {
-  const change = b.termsChange;
-  if (!change) return null;
-  const oldFinal = b.payments.filter((p) => !p.receivedAt).at(-1);
-  const newFinal = change.payments.filter((p) => !p.receivedAt).at(-1);
-  const aside = (
-    <Panel title={TEXT.ifDeclineTitle}>
-      <p className={styles.foot}>{TEXT.ifDeclineText}</p>
-      <Link href={`${routes.vendorArea.messages}?to=${o.id}`} className={ui.wideButton}>
-        {TEXT.openChat}
-      </Link>
-    </Panel>
-  );
-  return (
-    <Columns aside={aside}>
-      <Head b={b} o={o} chip={TEXT.chip.change} tone="warn" />
-      <div className={`${styles.banner} ${styles.warnBanner}`}>
-        <span className={styles.bannerText}>
-          <span className={ui.rowTitle}>{TEXT.waitingForThem(o.name)}</span>
-          <span className={hiring.sub}>{TEXT.sentKeep(`${formatDayMonth(change.at)}, ${formatTime(change.at)}`)}</span>
-        </span>
-        <form action={withdrawTerms.bind(null, b.id)}>
-          <button type="submit" className={`${ui.rowButton} ${ui.rowButtonWhite}`}>
-            {TEXT.withdraw}
-          </button>
-        </form>
-      </div>
-      <section className={events.card} aria-labelledby="proposed-title">
-        <h2 id="proposed-title" className={hiring.cardTitle}>
-          {TEXT.proposed}
-        </h2>
-        <div className={styles.greyRow}>
-          <span className={ui.rowText}>
-            <span className={ui.rowTitle}>{TEXT.price}</span>
-            <span className={hiring.sub}>{`${lkr(b.priceLkr)} → ${lkr(change.priceLkr)}`}</span>
+    <Dialog title={TEXT.cancelTitle} subtitle={[event.title, day(request.date), TEXT.daysAway(daysAway)].join(" · ")} closeHref={close} closeLabel={TEXT.close} width={620}>
+      <form action={cancelBooking.bind(null, request.id)} className={styles.dialogBody}>
+        {error && (error === "reason" || error === "note") && (
+          <p className={forms.alert} role="alert">
+            {error === "reason" ? TEXT.reasonError : TEXT.noteError}
+          </p>
+        )}
+        <div role="radiogroup" aria-labelledby="cancel-reason" className={styles.rows}>
+          <span id="cancel-reason" className={forms.label}>
+            {TEXT.reason}
           </span>
-          <Chip tone="soft">{TEXT.newChip}</Chip>
-        </div>
-        {oldFinal && newFinal && (
-          <div className={styles.greyRow}>
-            <span className={ui.rowText}>
-              <span className={ui.rowTitle}>{TEXT.finalInstalment}</span>
-              <span className={hiring.sub}>{`${lkr(oldFinal.amountLkr)} → ${lkr(newFinal.amountLkr)} · ${newFinal.due ? day(newFinal.due) : ""}`}</span>
-            </span>
-            <Chip tone="soft">{TEXT.newChip}</Chip>
-          </div>
-        )}
-        <p className={styles.foot}>{change.note}</p>
-      </section>
-      <Agreed b={b} />
-    </Columns>
-  );
-}
-
-// V67: the organiser proposes new terms, e.g. a moved date.
-function TheirTerms({ b, o, state }: { b: ProviderBooking; o: OrganiserCard; state: ProviderState }) {
-  const change = b.termsChange;
-  if (!change) return null;
-  const oldFinal = b.payments.at(-1);
-  const newFinal = change.payments.at(-1);
-  const newDate = change.date;
-  const busy = newDate ? state.calendar.some((m) => m.date === newDate && !(m.kind === "booked" && m.date === b.date)) : false;
-  const aside = (
-    <Panel title={TEXT.ifYouDecline}>
-      <p className={styles.foot}>{TEXT.ifYouDeclineText(day(b.date))}</p>
-    </Panel>
-  );
-  const changedRow = (label: string, from: string, to: string) => (
-    <div className={styles.greyRow}>
-      <span className={ui.rowText}>
-        <span className={ui.rowTitle}>{label}</span>
-        <span className={hiring.sub}>{from === to ? to : `${from} → ${to}`}</span>
-      </span>
-      <Chip tone={from === to ? "neutral" : "warn"}>{from === to ? TEXT.same : TEXT.changed}</Chip>
-    </div>
-  );
-  return (
-    <Columns aside={aside}>
-      <Head b={b} o={o} chip={TEXT.chip.change} tone="warn" short />
-      <div className={`${styles.banner} ${styles.warnBanner}`}>
-        <span className={styles.bannerText}>
-          <span className={ui.rowTitle}>{TEXT.wantsChange(o.name)}</span>
-          <span className={hiring.sub}>{newDate ? `The event moved to ${day(newDate)}. ${TEXT.nothingChanges}` : TEXT.nothingChanges}</span>
-        </span>
-      </div>
-      <section className={events.card} aria-labelledby="their-title">
-        <h2 id="their-title" className={hiring.cardTitle}>
-          {TEXT.theirProposal}
-        </h2>
-        {newDate && changedRow(TEXT.date, day(b.date), day(newDate))}
-        {oldFinal?.due && newFinal?.due && changedRow(TEXT.finalDue, day(oldFinal.due), day(newFinal.due))}
-        {changedRow(TEXT.price, lkr(b.priceLkr), lkr(change.priceLkr))}
-        <p className={styles.foot}>
-          <strong>{`${TEXT.theirNote} `}</strong>
-          {change.note}
-        </p>
-      </section>
-      {newDate && (
-        <div className={`${styles.banner} ${busy ? styles.dangerBanner : ""}`}>
-          <span className={styles.bannerText}>
-            <span className={ui.rowTitle}>{TEXT.freeOn(day(newDate))}</span>
-            <span className={hiring.sub}>{TEXT.fromCalendar}</span>
-          </span>
-          <Chip tone={busy ? "danger" : "good"}>{busy ? TEXT.busy : TEXT.free}</Chip>
-        </div>
-      )}
-      <div className={styles.buttonRow}>
-        <form action={answerTerms.bind(null, b.id, true)} className={styles.formFill}>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-            {TEXT.acceptTerms}
-          </button>
-        </form>
-        <form action={answerTerms.bind(null, b.id, false)} className={styles.formFill}>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonDanger}`}>
-            {TEXT.decline}
-          </button>
-        </form>
-        <Link href={`${routes.vendorArea.messages}?to=${o.id}`} className={forms.bigButton}>
-          {TEXT.chatFirst}
-        </Link>
-      </div>
-    </Columns>
-  );
-}
-
-// V69: completed, with the payments and reviews.
-function Completed({ b, o, state, now }: { b: ProviderBooking; o: OrganiserCard; state: ProviderState; now: Date }) {
-  const done = b.completedAt ?? `${b.date}T23:00:00+05:30`;
-  const closes = new Date(Date.parse(`${b.date}T12:00:00+05:30`) + 14 * 86_400_000).toISOString().slice(0, 10);
-  const daysLeft = Math.max(0, daysUntil(closes, now));
-  const task = state.reviewTasks.find((t) => t.organiserId === b.organiserId && t.eventTitle === b.eventTitle);
-  const paidAll = b.payments.every((p) => p.receivedAt);
-  const reviewHref = task && !task.submitted ? routes.vendorArea.reviewOrganiser(task.id) : undefined;
-  const aside = (
-    <>
-      <Panel title={TEXT.theirReview}>
-        <p className={styles.foot}>{TEXT.theirReviewText(o.name, daysLeft)}</p>
-      </Panel>
-      {paidAll && (
-        <Panel title={TEXT.paidInFull}>
-          <p className={hiring.pageTitle}>{lkr(b.priceLkr)}</p>
-          <p className={styles.foot}>{TEXT.onTime}</p>
-        </Panel>
-      )}
-    </>
-  );
-  return (
-    <Columns aside={aside}>
-      <Head b={b} o={o} chip={TEXT.chip.completed} tone="good" short />
-      <div className={styles.banner}>
-        <span className={styles.dot} aria-hidden="true" />
-        <span className={styles.bannerText}>
-          <span className={ui.rowTitle}>{TEXT.markedCompleted(o.name)}</span>
-          <span className={hiring.sub}>{TEXT.reviewsOpen(formatDayMonth(done), day(closes))}</span>
-        </span>
-        {reviewHref ? (
-          <Link href={reviewHref} className={ui.textLink}>
-            {TEXT.writeReview}
-          </Link>
-        ) : (
-          task?.submitted && <span className={ui.textLink}>{TEXT.reviewed}</span>
-        )}
-      </div>
-      <section className={events.card} aria-labelledby="agreed-title">
-        <h2 id="agreed-title" className={hiring.cardTitle}>
-          {TEXT.agreed}
-        </h2>
-        <dl className={events.facts}>
-          <dt>{TEXT.service}</dt>
-          <dd>{b.serviceDetail}</dd>
-          <dt>{TEXT.price}</dt>
-          <dd>{lkr(b.priceLkr)}</dd>
-        </dl>
-      </section>
-      <section className={events.card} aria-labelledby="pay-title">
-        <h2 id="pay-title" className={hiring.cardTitle}>
-          {TEXT.payments}
-        </h2>
-        <PaymentRows b={b} now={now} here={routes.vendorArea.booking(b.id)} state={state} />
-      </section>
-      <div className={styles.pair}>
-        {reviewHref && (
-          <Link href={reviewHref} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-            {TEXT.reviewWho(o.name)}
-          </Link>
-        )}
-        <Link href={`${routes.vendorArea.messages}?to=${o.id}`} className={forms.bigButton}>
-          {TEXT.bookAgain}
-        </Link>
-      </div>
-    </Columns>
-  );
-}
-
-// "Cancel this booking?" (V63): a reason, a note, and what happens by the booking's terms.
-function CancelDialog({ b, o, now, close, error }: { b: ProviderBooking; o: OrganiserCard; now: Date; close: string; error?: string }) {
-  const away = daysUntil(b.date, now);
-  const paid = b.payments.filter((p) => p.receivedAt).reduce((sum, p) => sum + p.amountLkr, 0);
-  return (
-    <Dialog title={TEXT.cancelTitle} subtitle={`${b.eventTitle} · ${day(b.date)} · ${TEXT.daysAway(away)}`} closeHref={close} closeLabel={TEXT.close} narrow>
-      <form action={cancelThisBooking.bind(null, b.id)} className={tables.dialogForm}>
-        <fieldset className={hiring.plainFieldset}>
-          <legend className={forms.label}>{TEXT.reason}</legend>
-          {CANCEL_REASONS.map((r) => (
-            <Choice key={r} type="radio" name="reason" value={r} title={r} required />
+          {TEXT.cancelReasons.map(([value, label], i) => (
+            <label key={value} className={forms.choice}>
+              <input type="radio" name="reason" value={value} defaultChecked={i === 0} required />
+              <span className={forms.choiceTitle}>{label}</span>
+              <span className={`${forms.choiceDot} ${styles.dot}`} aria-hidden="true" />
+            </label>
           ))}
-        </fieldset>
-        {error === "reason" && <p className={forms.error}>{TEXT.reasonError}</p>}
-        <label className={forms.field}>
-          <span className={forms.label}>{TEXT.noteTo(o.name)}</span>
-          <textarea name="note" rows={2} className={forms.input} />
-        </label>
-        <div className={events.happens}>
-          <p className={forms.label}>{TEXT.whatHappens}</p>
-          <dl className={events.facts}>
-            <dt>{TEXT.refundToThem}</dt>
-            <dd>{paid ? TEXT.refundAmount(lkr(paid)) : TEXT.nothingPaid}</dd>
-            <dt>{TEXT.yourProfile}</dt>
-            <dd>{away < 7 ? TEXT.lateNote : TEXT.notLateNote}</dd>
-            <dt>{TEXT.calendar}</dt>
-            <dd>{TEXT.setFree(day(b.date))}</dd>
-          </dl>
         </div>
-        <div className={tables.dialogActions}>
+        <label className={forms.field}>
+          <span className={forms.label}>{TEXT.noteTo(organiser.name)}</span>
+          <textarea name="note" rows={3} maxLength={1000} placeholder={TEXT.cancelPlaceholder} className={forms.input} />
+        </label>
+        <div className={styles.outcome}>
+          <p className={styles.rowTitle}>{TEXT.whatHappens}</p>
+          <Facts
+            className={styles.dialogFacts}
+            rows={[
+              [TEXT.refundTo, TEXT.refundAll(paid)],
+              [TEXT.yourProfile, late ? TEXT.late : TEXT.notLate],
+              [TEXT.calendar, TEXT.setFree(day(request.date))],
+            ]}
+          />
+        </div>
+        <div className={styles.dialogActions}>
           <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
             {TEXT.keep}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonDanger}`}>
+          <button type="submit" className={`${forms.bigButton} ${styles.danger}`}>
             {TEXT.cancelBooking}
           </button>
         </div>
@@ -776,40 +680,49 @@ function CancelDialog({ b, o, now, close, error }: { b: ProviderBooking; o: Orga
   );
 }
 
-// "Mark this instalment received?" (V68).
-function ReceivedDialog({ b, o, index, part, now, close, error }: { b: ProviderBooking; o: OrganiserCard; index: number; part: ProviderPayment; now: Date; close: string; error?: string }) {
-  const today = now.toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
+// "Mark this instalment received?" (F68): when and how the money came in, and a reference.
+function ReceivedDialog({ item, part, close, error }: { item: ProviderRequest; part?: PartState; close: string; error?: string }) {
+  const { request, organiser } = item;
+  if (!part || part.state === "paid" || part.state === "refunded") return null;
+  const today = colomboDay(new Date());
   return (
-    <Dialog title={TEXT.receivedTitle} subtitle={`${part.label} · ${o.name}`} closeHref={close} closeLabel={TEXT.close} narrow>
-      <form action={markReceived.bind(null, b.id, index)} className={tables.dialogForm}>
-        <div className={styles.greyRow}>
-          <span className={ui.rowText}>
-            <span className={hiring.sub}>{TEXT.amount}</span>
-            <span className={ui.rowTitle}>{lkr(part.amountLkr)}</span>
-          </span>
-          {part.due && <span className={hiring.sub}>{day(part.due)}</span>}
-        </div>
-        <div className={forms.row2}>
+    <Dialog title={TEXT.receivedTitle} subtitle={`${part.label} · ${organiser.name}`} closeHref={close} closeLabel={TEXT.close} width={560}>
+      <form action={markReceived.bind(null, request.id)} className={styles.dialogBody}>
+        <input type="hidden" name="part" value={part.index} />
+        {error && TEXT.receivedErrors[error] && (
+          <p className={forms.alert} role="alert">
+            {TEXT.receivedErrors[error]}
+          </p>
+        )}
+        <Facts
+          className={styles.dialogFacts}
+          rows={[
+            [TEXT.amount, lkr(part.amountLkr)],
+            [TEXT.dueLabel, part.due ? day(part.due) : TEXT.dueOnConfirm],
+          ]}
+        />
+        <div className={styles.fields}>
           <label className={forms.field}>
-            <span className={forms.label}>{TEXT.receivedOn}</span>
-            <input type="date" name="on" required defaultValue={today} max={today} className={forms.input} />
+            <span className={forms.label}>{TEXT.receivedOnLabel}</span>
+            <input type="date" name="on" defaultValue={today} max={today} required aria-invalid={error === "on" ? true : undefined} className={forms.input} />
           </label>
           <label className={forms.field}>
             <span className={forms.label}>{TEXT.how}</span>
-            <select name="method" required defaultValue={PAYMENT_METHODS[0]} className={forms.input}>
-              {PAYMENT_METHODS.map((m) => (
-                <option key={m}>{m}</option>
+            <select name="how" defaultValue="bank" className={forms.input}>
+              {TEXT.ways.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
               ))}
             </select>
           </label>
         </div>
         <label className={forms.field}>
           <span className={forms.label}>{TEXT.reference}</span>
-          <input name="reference" className={forms.input} />
+          <input name="reference" maxLength={60} placeholder="BOC 88412-77" className={forms.input} />
         </label>
-        <p className={styles.foot}>{TEXT.onlyWhen}</p>
-        {error === "fields" && <p className={forms.error}>{TEXT.fieldsError}</p>}
-        <div className={tables.dialogActions}>
+        <p className={styles.textMuted}>{TEXT.receivedNote}</p>
+        <div className={styles.dialogActions}>
           <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
             {TEXT.cancel}
           </Link>
@@ -821,3 +734,44 @@ function ReceivedDialog({ b, o, index, part, now, close, error }: { b: ProviderB
     </Dialog>
   );
 }
+
+// "Report a problem" (F72): what kind, what happened. Attaching files arrives with storage (EN-03).
+function ReportDialog({ item, close, error }: { item: ProviderRequest; close: string; error?: string }) {
+  const { request, event } = item;
+  return (
+    <Dialog title={TEXT.reportTitle} subtitle={TEXT.reportSubtitle(event.title)} closeHref={close} closeLabel={TEXT.close} width={560}>
+      <form action={reportProblem.bind(null, request.id)} className={styles.dialogBody}>
+        {error && TEXT.reportErrors[error] && (
+          <p className={forms.alert} role="alert">
+            {TEXT.reportErrors[error]}
+          </p>
+        )}
+        <div role="radiogroup" aria-label={TEXT.reportTitle} className={styles.rows}>
+          {TEXT.problems.map(([value, label], i) => (
+            <label key={value} className={forms.choice}>
+              <input type="radio" name="reason" value={value} defaultChecked={i === 0} required />
+              <span className={forms.choiceTitle}>{label}</span>
+              <span className={`${forms.choiceDot} ${styles.dot}`} aria-hidden="true" />
+            </label>
+          ))}
+        </div>
+        <label className={forms.field}>
+          <span className={forms.label}>{TEXT.whatHappened}</span>
+          <textarea name="text" rows={3} required minLength={10} maxLength={1000} placeholder={TEXT.reportPlaceholder} className={forms.input} />
+        </label>
+        <div className={styles.attachments}>
+          <MaybeLink className={`${forms.choiceTitle} ${styles.attachChip}`}>{TEXT.attach}</MaybeLink>
+        </div>
+        <div className={styles.dialogActions}>
+          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+            {TEXT.cancel}
+          </Link>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+            {TEXT.sendReport}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+

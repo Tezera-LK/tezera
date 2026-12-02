@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Chip from "@/components/portal/Chip";
 import Columns from "@/components/portal/Columns";
 import Panel from "@/components/portal/Panel";
 import Dialog from "@/components/portal/events/Dialog";
 import forms from "@/components/portal/forms.module.css";
-import hiring from "@/components/portal/hiring/Hiring.module.css";
-import Choice from "@/components/portal/provider/Choice";
-import styles from "@/components/portal/provider/Provider.module.css";
-import tables from "@/components/portal/tables.module.css";
 import ui from "@/components/portal/ui.module.css";
-import EmptyState from "@/components/states/EmptyState";
+import styles from "@/components/portal/vendor/Work.module.css";
+import { NotePanel, PageTitle, PanelRow, Tag } from "@/components/portal/vendor/WorkBits";
+import { day } from "@/components/portal/vendor/workText";
 import { requireRole } from "@/lib/auth/session";
-import { getProviderState } from "@/lib/data/provider";
-import type { CalendarMark } from "@/lib/data/provider-types";
-import { day, noon } from "@/lib/provider";
+import { getMyHireProvider, listMyJobs, listMyMarkedDays, listMyRequests } from "@/lib/data/portal";
+import type { MarkedDays } from "@/lib/data/portal-types";
+import { colomboDay } from "@/lib/format";
+import { myQuote } from "@/lib/provider-work";
 import { routes } from "@/lib/routes";
-import { clearDates, markDates } from "./actions";
+import { clearDays, markDays } from "../work-actions";
 
 export const metadata: Metadata = { title: "Availability" };
 
@@ -28,217 +26,284 @@ const TEXT = {
   markBooked: "Mark booked",
   markUnavailable: "Mark unavailable",
   weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-  legend: { booked: "Booked", unavailable: "Unavailable", quote: "Quote out", free: "Free" },
+  booked: "Booked",
+  unavailable: "Unavailable",
+  quoteSent: "Quote sent",
+  free: "Free",
+  quoteOut: "Quote out",
+  legend: "What the colours mean",
+  pickEnd: (date: string) => `From ${date}: pick the last day, or the same day again.`,
+  cancelPick: "Cancel",
+  dayLabel: (date: string, state: string) => `${date}, ${state}`,
   onCalendar: "On your calendar",
-  nothing: "Nothing marked this month.",
+  confirmedBooking: (event: string) => `${event} · confirmed booking`,
+  markedBy: (kind: string) => `Marked ${kind.toLowerCase()} by you`,
   auto: "Auto",
   clear: "Clear",
+  nothing: "Nothing on your calendar this month.",
   howTitle: "How organisers see it",
-  how: (d: string) => `In provider search, an organiser who picks ${d} will not see you as free that day.`,
-  emptyTitle: "No calendar yet",
-  emptyText: "Your bookings and the days you mark busy show up here.",
-  // V42
-  close: "Close",
-  markTitle: "Mark dates",
+  howText: (date: string | null) =>
+    date
+      ? `In provider search, an organiser who picks ${date} will not see you as free that day.`
+      : "In provider search, organisers only see you as free on days with nothing on your calendar.",
+  // F42
+  markTitle: (from: string, to: string) => (from === to ? `Mark ${from}` : `Mark ${from} – ${to}`),
+  selected: (n: number) => `${n} ${n === 1 ? "day" : "days"} selected`,
+  markSubtitle: "Pick the days",
   from: "From",
   to: "To",
-  bookedElsewhere: "Booked elsewhere",
-  bookedHint: "An event outside Tezera. Organisers see you as busy.",
-  unavailable: "Unavailable",
-  unavailableHint: "Holiday or time off. Organisers see you as busy.",
+  bookedOption: "Booked",
+  bookedDetail: "An event outside Tezera. Organisers see you as busy.",
+  unavailableOption: "Unavailable",
+  unavailableDetail: "Holiday or time off. Organisers see you as busy.",
+  kindLabel: "What kind of day",
   note: "Note for yourself",
-  noteHint: "Only you see this",
+  notePlaceholder: "Family trip to Nuwara Eliya",
+  onlyYou: "Only you see this",
   cancel: "Cancel",
-  mark: "Mark dates",
-  datesError: "Pick a start date, and an end date on or after it.",
+  close: "Close",
+  errors: {
+    dates: "Pick a first and last day, the last one on or after the first.",
+    past: "Pick days that haven't passed.",
+    kind: "Pick booked or unavailable.",
+    note: "Keep the note under 200 characters.",
+    save: "That didn't save. Saving needs the backend (EN-03), which isn't connected yet.",
+  } as Record<string, string>,
 } as const;
 
-type Props = { searchParams: Promise<{ month?: string; dialog?: string; kind?: string; error?: string }> };
+type Query = { month?: string; dialog?: string; from?: string; to?: string; kind?: string; pick?: string; error?: string };
+type DayState = { kind: "booked" | "unavailable" | "quote"; label: string };
 
-// "2026-12" → the month after or before
-function shiftMonth(month: string, by: number): string {
-  const [y, m] = month.split("-").map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + by, 1));
-  return d.toISOString().slice(0, 7);
-}
+const isDate = (v?: string) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
+const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const span = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 
-// Availability (Figma V17, F17): a month calendar with booked, unavailable and quoted days, what's on
-// it this month, and marking days by hand (V42) at ?dialog=mark.
-export default async function AvailabilityPage({ searchParams }: Props) {
+// The availability calendar (Figma F17; V17 for vendors): the month with booked days (your
+// confirmed bookings, added for you, and days you marked), unavailable days and days a quote of
+// yours is out. Organiser search (O17) treats booked and unavailable days as busy. Picking a day,
+// then the last day, or "Mark booked" / "Mark unavailable", opens F42 (?dialog=mark).
+export default async function AvailabilityPage({ searchParams }: { searchParams: Promise<Query> }) {
   const session = await requireRole("vendor", "freelancer");
-  const state = await getProviderState(session);
-  const q = await searchParams;
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
-  // the month with the next booking by default, as Figma opens on December
-  const firstBooked = state?.calendar.filter((m) => m.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0]?.date;
-  const month = /^\d{4}-\d{2}$/.test(q.month ?? "") ? (q.month as string) : (firstBooked ?? today).slice(0, 7);
-  const here = `${routes.vendorArea.availability}?month=${month}`;
-
-  if (!state) {
-    return (
-      <>
-        <Header month={month} here={here} />
-        <EmptyState title={TEXT.emptyTitle} description={TEXT.emptyText} />
-      </>
-    );
-  }
-
-  const marks = new Map(state.calendar.map((m) => [m.date, m]));
+  const query = await searchParams;
+  const [requests, marked, jobs, me] = await Promise.all([listMyRequests(session), listMyMarkedDays(session), listMyJobs(session), getMyHireProvider(session)]);
+  const today = colomboDay(new Date());
+  const month = /^\d{4}-\d{2}$/.test(query.month ?? "") ? query.month! : today.slice(0, 7);
   const [y, m] = month.split("-").map(Number);
-  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  // Monday first: how many empty cells before the 1st
-  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
-  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
-  const inMonth = state.calendar.filter((mk) => mk.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
-  // hand-marked runs of days with the same note, so 25 and 26 Dec show as one "25 – 26 Dec" line
-  const runs: CalendarMark[][] = [];
-  for (const mk of inMonth) {
-    const last = runs.at(-1)?.at(-1);
-    const nextDay = last && new Date(Date.parse(`${last.date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-    if (last && !mk.auto && !last.auto && last.kind === mk.kind && last.detail === mk.detail && nextDay === mk.date) runs.at(-1)?.push(mk);
-    else runs.push([mk]);
+  const first = `${month}-01`;
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const lead = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const monthName = new Date(`${first}T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const shift = (n: number) => new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+  const page = (extra: Record<string, string>) => `${routes.vendorArea.availability}?${new URLSearchParams({ month, ...extra })}`;
+
+  // what's on each day: confirmed bookings first, then marked days, then quotes still out
+  const states = new Map<string, DayState>();
+  const bookings = requests.filter((r) => r.request.status === "accepted");
+  for (const r of bookings) states.set(r.request.date, { kind: "booked", label: shortTitle(r.event.title) });
+  for (const d of marked) {
+    for (let date = d.from; date <= d.to; date = addDays(date, 1)) {
+      if (!states.has(date)) states.set(date, { kind: d.kind, label: d.kind === "booked" ? (d.note || TEXT.booked) : TEXT.unavailable });
+    }
   }
-  const firstBusy = inMonth.find((mk) => mk.kind === "booked");
+  for (const r of requests) if (r.request.status === "quoted" && !states.has(r.request.date)) states.set(r.request.date, { kind: "quote", label: TEXT.quoteSent });
+  for (const { job } of jobs) {
+    const q = me ? myQuote(job, me.id) : null;
+    if (q?.status === "open" && !states.has(job.date)) states.set(job.date, { kind: "quote", label: TEXT.quoteSent });
+  }
+
+  const pick = isDate(query.pick) ? query.pick! : null;
+  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`)];
+  const inMonth = (date: string) => date.startsWith(month);
+  const entries = [
+    ...bookings.filter((r) => inMonth(r.request.date)).map((r) => ({ date: r.request.date, title: day(r.request.date), sub: TEXT.confirmedBooking(r.event.title), marked: null as MarkedDays | null })),
+    ...marked
+      .filter((d) => inMonth(d.from) || inMonth(d.to))
+      .map((d) => ({ date: d.from, title: d.from === d.to ? day(d.from) : `${Number(d.from.slice(8))} – ${day(d.to).replace(/^\w+ /, "")}`, sub: TEXT.markedBy(d.kind), marked: d })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  const firstBusy = [...states.entries()].filter(([d, s]) => s.kind !== "quote" && d >= today).sort()[0]?.[0] ?? null;
 
   const aside = (
     <>
-      <Panel title={TEXT.onCalendar} empty={runs.length === 0 ? TEXT.nothing : undefined}>
-        {runs.length > 0 &&
-          runs.map((run) => {
-            const first = run[0];
-            const last = run.at(-1) ?? first;
-            const title = run.length > 1 ? `${new Date(noon(first.date)).getUTCDate()} – ${day(last.date).replace(/^\w+ /, "")}` : day(first.date);
-            return (
-              <div key={first.date} className={hiring.whiteRow}>
-                <span className={ui.rowText}>
-                  <span className={ui.rowTitle}>{title}</span>
-                  <span className={hiring.sub}>{first.detail}</span>
-                </span>
-                {first.auto ? (
-                  <Chip tone="soft">{TEXT.auto}</Chip>
-                ) : (
-                  <form action={clearDates.bind(null, month, run.map((r) => r.date))}>
-                    <button type="submit" className={ui.rowButton}>
-                      {TEXT.clear}
-                    </button>
-                  </form>
-                )}
-              </div>
-            );
-          })}
+      <Panel title={TEXT.onCalendar}>
+        {entries.length === 0 && <p className={styles.panelText}>{TEXT.nothing}</p>}
+        {entries.map((e) => (
+          <PanelRow
+            key={`${e.date}-${e.sub}`}
+            title={e.title}
+            sub={e.sub}
+            end={
+              e.marked ? (
+                <form action={clearDays.bind(null, e.marked.id, month)}>
+                  <button type="submit" className={`${ui.rowButton} ${styles.greyButton}`}>
+                    {TEXT.clear}
+                  </button>
+                </form>
+              ) : (
+                <Tag tone="blue">{TEXT.auto}</Tag>
+              )
+            }
+          />
+        ))}
       </Panel>
-      <div className={hiring.notePanel}>
-        <p className={hiring.notePanelTitle}>{TEXT.howTitle}</p>
-        <p className={styles.foot}>{TEXT.how(firstBusy ? day(firstBusy.date) : "a busy day")}</p>
-      </div>
+      <NotePanel title={TEXT.howTitle} text={TEXT.howText(firstBusy ? day(firstBusy) : null)} />
     </>
   );
+
+  const tone = { booked: styles.dayBooked, unavailable: styles.dayUnavailable, quote: styles.dayQuote };
 
   return (
     <>
       <Columns aside={aside}>
-        <Header month={month} here={here} />
-        <div className={styles.calendar} role="grid" aria-label={new Date(noon(`${month}-15`)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Asia/Colombo" })}>
+        <PageTitle title={TEXT.title} lede={TEXT.lede} />
+        <div className={styles.monthBar}>
+          <div className={styles.month}>
+            <Link href={`${routes.vendorArea.availability}?month=${shift(-1)}`} className={styles.monthStep} aria-label={TEXT.prev} scroll={false}>
+              ‹
+            </Link>
+            <h2 className={styles.monthName}>{monthName}</h2>
+            <Link href={`${routes.vendorArea.availability}?month=${shift(1)}`} className={styles.monthStep} aria-label={TEXT.next} scroll={false}>
+              ›
+            </Link>
+          </div>
+          <div className={styles.markButtons}>
+            <Link href={page({ dialog: "mark", kind: "booked" })} scroll={false} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
+              {TEXT.markBooked}
+            </Link>
+            <Link href={page({ dialog: "mark", kind: "unavailable" })} scroll={false} className={`${ui.rowButton} ${styles.markBlue}`}>
+              {TEXT.markUnavailable}
+            </Link>
+          </div>
+        </div>
+        {pick && (
+          <p className={ui.muted} role="status">
+            {TEXT.pickEnd(day(pick))}{" "}
+            <Link href={page({})} className={ui.textLink}>
+              {TEXT.cancelPick}
+            </Link>
+          </p>
+        )}
+        <div className={styles.calendar} role="grid" aria-label={monthName}>
           {TEXT.weekdays.map((w) => (
             <span key={w} className={styles.weekday} role="columnheader">
               {w}
             </span>
           ))}
           {cells.map((date, i) => {
-            if (!date) return <span key={`pad-${i}`} aria-hidden="true" />;
-            const mk = marks.get(date);
-            const cls = mk?.kind === "booked" ? styles.dayBooked : mk?.kind === "unavailable" ? styles.dayOff : mk?.kind === "quote" ? styles.dayQuote : "";
-            return (
-              <span key={date} className={`${styles.day} ${cls}`} role="gridcell" aria-label={`${day(date)}${mk ? `, ${mk.label}` : ", free"}`}>
-                <span>{Number(date.slice(8))}</span>
-                {mk && <span className={styles.dayLabel}>{mk.label}</span>}
+            if (!date) return <span key={`e${i}`} className={styles.dayEmpty} aria-hidden="true" />;
+            const state = states.get(date);
+            const open = !state && date >= today;
+            const href = open
+              ? pick && date >= pick
+                ? page({ dialog: "mark", from: pick, to: date, kind: "unavailable" })
+                : page({ pick: date })
+              : null;
+            const className = `${styles.dayCell} ${state ? tone[state.kind] : ""} ${pick === date ? styles.dayPicked : ""}`;
+            const body = (
+              <>
+                <span className={styles.dayNum}>{Number(date.slice(8))}</span>
+                {state && <span className={styles.dayLabel}>{state.label}</span>}
+              </>
+            );
+            const label = TEXT.dayLabel(day(date), state ? state.label : TEXT.free);
+            return href ? (
+              <Link key={date} href={href} scroll={false} className={className} aria-label={label} role="gridcell">
+                {body}
+              </Link>
+            ) : (
+              <span key={date} className={className} aria-label={label} role="gridcell">
+                {body}
               </span>
             );
           })}
         </div>
-        <p className={styles.legend}>
-          <span>
-            <span className={`${styles.swatch} ${styles.dayBooked}`} />
-            {TEXT.legend.booked}
-          </span>
-          <span>
-            <span className={`${styles.swatch} ${styles.dayOff}`} />
-            {TEXT.legend.unavailable}
-          </span>
-          <span>
-            <span className={`${styles.swatch} ${styles.dayQuote}`} />
-            {TEXT.legend.quote}
-          </span>
-          <span>
-            <span className={`${styles.swatch} ${styles.swatchFree}`} />
-            {TEXT.legend.free}
-          </span>
-        </p>
+        <ul className={styles.legend} aria-label={TEXT.legend}>
+          <li style={{ "--swatch": "var(--p)" } as React.CSSProperties}>{TEXT.booked}</li>
+          <li style={{ "--swatch": "#d3dce4" } as React.CSSProperties}>{TEXT.unavailable}</li>
+          <li style={{ "--swatch": "#dfe5d6" } as React.CSSProperties}>{TEXT.quoteOut}</li>
+          <li style={{ "--swatch": "var(--card)" } as React.CSSProperties}>{TEXT.free}</li>
+        </ul>
       </Columns>
-
-      {q.dialog === "mark" && (
-        <Dialog title={TEXT.markTitle} closeHref={here} closeLabel={TEXT.close} narrow>
-          <form action={markDates.bind(null, month)} className={tables.dialogForm}>
-            <div className={forms.row2}>
-              <label className={forms.field}>
-                <span className={forms.label}>{TEXT.from}</span>
-                <input type="date" name="from" required min={today} defaultValue={`${month}-01` < today ? today : `${month}-01`} className={forms.input} />
-              </label>
-              <label className={forms.field}>
-                <span className={forms.label}>{TEXT.to}</span>
-                <input type="date" name="to" min={today} className={forms.input} />
-              </label>
-            </div>
-            <Choice type="radio" name="kind" value="booked" title={TEXT.bookedElsewhere} hint={TEXT.bookedHint} defaultChecked={q.kind === "booked"} />
-            <Choice type="radio" name="kind" value="unavailable" title={TEXT.unavailable} hint={TEXT.unavailableHint} defaultChecked={q.kind !== "booked"} />
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.note}</span>
-              <input name="note" className={forms.input} />
-              <span className={forms.hint}>{TEXT.noteHint}</span>
-            </label>
-            {q.error === "dates" && <p className={forms.error}>{TEXT.datesError}</p>}
-            <div className={tables.dialogActions}>
-              <Link href={here} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
-                {TEXT.cancel}
-              </Link>
-              <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-                {TEXT.mark}
-              </button>
-            </div>
-          </form>
-        </Dialog>
-      )}
+      {query.dialog === "mark" && <MarkDialog query={query} today={today} close={page({})} />}
     </>
   );
 }
 
-function Header({ month, here }: { month: string; here: string }) {
-  const name = new Date(noon(`${month}-15`)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Asia/Colombo" });
+// "Colombo Music Fest" → "Music Fest": the calendar's tiles have room for two words (F17)
+function shortTitle(title: string): string {
+  const words = title.replace(/\(sample\)/i, "").trim().split(/\s+/);
+  return words.length > 2 ? words.slice(-2).join(" ") : words.join(" ");
+}
+
+// "Mark 28 – 30 Dec" (F42): booked or unavailable, and a note only you see. Opened from two
+// picked days, or from Mark booked / Mark unavailable with the days to fill in.
+function MarkDialog({ query, today, close }: { query: Query; today: string; close: string }) {
+  const from = isDate(query.from) ? query.from! : "";
+  const to = isDate(query.to) ? query.to! : from;
+  const picked = Boolean(from && to);
+  const kind = query.kind === "booked" ? "booked" : "unavailable";
   return (
-    <>
-      <header className={hiring.pageHeadText}>
-        <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-        <p className={hiring.lede}>{TEXT.lede}</p>
-      </header>
-      <div className={hiring.cardHead}>
-        <span className={styles.inline}>
-          <Link href={`${routes.vendorArea.availability}?month=${shiftMonth(month, -1)}`} className={ui.rowButton} aria-label={TEXT.prev}>
-            ‹
+    <Dialog
+      title={picked ? TEXT.markTitle(day(from), day(to)) : TEXT.markSubtitle}
+      subtitle={picked ? TEXT.selected(span(from, to)) : undefined}
+      closeHref={close}
+      closeLabel={TEXT.close}
+      width={560}
+    >
+      <form action={markDays} className={styles.dialogBody}>
+        {query.error && TEXT.errors[query.error] && (
+          <p className={forms.alert} role="alert">
+            {TEXT.errors[query.error]}
+          </p>
+        )}
+        {picked && !query.error ? (
+          <>
+            <input type="hidden" name="from" value={from} />
+            <input type="hidden" name="to" value={to} />
+          </>
+        ) : (
+          <div className={styles.fields}>
+            <label className={forms.field}>
+              <span className={forms.label}>{TEXT.from}</span>
+              <input type="date" name="from" min={today} defaultValue={from || today} required className={forms.input} />
+            </label>
+            <label className={forms.field}>
+              <span className={forms.label}>{TEXT.to}</span>
+              <input type="date" name="to" min={today} defaultValue={to || from || today} required className={forms.input} />
+            </label>
+          </div>
+        )}
+        <div role="radiogroup" aria-label={TEXT.kindLabel} className={styles.rows}>
+          {(
+            [
+              ["booked", TEXT.bookedOption, TEXT.bookedDetail],
+              ["unavailable", TEXT.unavailableOption, TEXT.unavailableDetail],
+            ] as const
+          ).map(([value, title, detail]) => (
+            <label key={value} className={forms.choice}>
+              <input type="radio" name="kind" value={value} defaultChecked={kind === value} required />
+              <span className={forms.choiceText}>
+                <span className={forms.choiceTitle}>{title}</span>
+                <span className={styles.rowSub}>{detail}</span>
+              </span>
+              <span className={`${forms.choiceDot} ${styles.dot}`} aria-hidden="true" />
+            </label>
+          ))}
+        </div>
+        <label className={forms.field}>
+          <span className={forms.label}>{TEXT.note}</span>
+          <input name="note" maxLength={200} placeholder={TEXT.notePlaceholder} className={forms.input} />
+          <span className={forms.hint}>{TEXT.onlyYou}</span>
+        </label>
+        <div className={styles.dialogActions}>
+          <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
+            {TEXT.cancel}
           </Link>
-          <h2 className={hiring.cardTitle}>{name}</h2>
-          <Link href={`${routes.vendorArea.availability}?month=${shiftMonth(month, 1)}`} className={ui.rowButton} aria-label={TEXT.next}>
-            ›
-          </Link>
-        </span>
-        <span className={styles.inline}>
-          <Link href={`${here}&dialog=mark&kind=booked`} scroll={false} className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>
-            {TEXT.markBooked}
-          </Link>
-          <Link href={`${here}&dialog=mark&kind=unavailable`} scroll={false} className={ui.rowButton}>
-            {TEXT.markUnavailable}
-          </Link>
-        </span>
-      </div>
-    </>
+          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+            {kind === "booked" ? TEXT.markBooked : TEXT.markUnavailable}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
+

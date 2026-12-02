@@ -1,435 +1,678 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import Chip from "@/components/portal/Chip";
+import { notFound, redirect } from "next/navigation";
 import Columns from "@/components/portal/Columns";
+import MaybeLink from "@/components/portal/MaybeLink";
 import Panel from "@/components/portal/Panel";
+import shell from "@/components/portal/PortalShell.module.css";
 import Tabs from "@/components/portal/Tabs";
 import Thumb from "@/components/portal/Thumb";
+import BackLink from "@/components/portal/events/BackLink";
 import Dialog from "@/components/portal/events/Dialog";
-import events from "@/components/portal/events/EventPages.module.css";
+import BriefDialog from "@/components/portal/vendor/BriefDialog";
+import vendor from "@/components/portal/vendor/Vendor.module.css";
 import forms from "@/components/portal/forms.module.css";
-import hiring from "@/components/portal/hiring/Hiring.module.css";
-import Choice from "@/components/portal/provider/Choice";
-import OrganiserPanel from "@/components/portal/provider/OrganiserPanel";
-import styles from "@/components/portal/provider/Provider.module.css";
-import Step from "@/components/portal/provider/Step";
-import tables from "@/components/portal/tables.module.css";
 import ui from "@/components/portal/ui.module.css";
+import styles from "@/components/portal/vendor/Work.module.css";
+import { Banner, Card, PageTitle, Facts, OrganiserCheck, PanelRow, Row, Tag, Tick, NotePanel, WorkHead } from "@/components/portal/vendor/WorkBits";
+import { clock, dateAndTimes, day, lkr, lower, message, partLine, partTitle, stampShort, whenSaid } from "@/components/portal/vendor/workText";
 import { requireRole } from "@/lib/auth/session";
-import { getProviderState, isVerified } from "@/lib/data/provider";
-import type { IncomingRequest, OrganiserCard, ProviderQuote, ProviderState } from "@/lib/data/provider-types";
-import { daysFrom, formatDayMonth, formatShortDate, formatTime } from "@/lib/format";
-import { DECLINE_REASONS, day, lkr, paymentDue, paymentTitle, when } from "@/lib/provider";
+import { bookingRef, paymentStates, type PartState } from "@/lib/bookings";
+import { getMyHireProvider, getMyRequest, listMyPaymentRecords, listMyRequests, type ProviderRequest } from "@/lib/data/portal";
+import type { BookingRequest, PaymentPart } from "@/lib/data/portal-types";
+import { formatDayMonth, formatShortDate, formatTime } from "@/lib/format";
+import { agreedPrice, cancellationOf, requestGroup, share } from "@/lib/provider-work";
 import { routes } from "@/lib/routes";
-import { acceptBooking, declineRequest, withdrawQuote } from "../actions";
+import { acceptRequest, declineRequest, withdrawQuote } from "../../work-actions";
 
 export const metadata: Metadata = { title: "Booking request" };
 
 const TEXT = {
-  title: "Booking requests",
-  lede: "Organisers who want to book you. Payment and cancellation terms are shown before you accept.",
+  listTitle: "Booking requests",
+  listLede: "Organisers who want to book you. Payment and cancellation terms are shown before you accept.",
   tabsLabel: "Which requests",
   tabs: { new: "New", quoted: "Quotes sent", accepted: "Accepted", declined: "Declined" },
-  wants: (name: string) => `${name} wants to book you`,
-  received: (when: string) => `Received ${when} · reply within 48 hours`,
-  receivedPlain: (when: string) => `Received ${when}`,
-  newChip: "New",
+  count: (label: string, n: number) => (n > 0 ? `${label} · ${n}` : label),
+  wantsYou: (name: string) => `${name} wants to book you`,
+  received: (when: string, reply: boolean) => `Received ${when}${reply ? " · reply within 48 hours" : ""}`,
+  newTag: "New",
   event: "Event",
   dateTimes: "Date and times",
   budget: "Budget",
+  service: "Service",
   brief: "Brief",
   briefNote: "Only the fields the organiser filled are shown",
-  service: "Service",
-  duration: "Duration",
-  audience: "Expected audience",
-  deliverables: "Deliverables",
-  equipment: "Equipment provided",
-  terms: "Terms you agree to if you accept",
+  briefRows: [
+    ["service", "Service"],
+    ["duration", "Duration"],
+    ["audience", "Expected audience"],
+    ["deliverables", "Deliverables"],
+    ["runOfShow", "Run of show"],
+    ["equipment", "Equipment provided"],
+  ] as const,
+  openBrief: "Open the brief",
+  termsTitle: "Terms you agree to if you accept",
   paymentTerms: "Payment terms",
+  dueOnConfirm: "Due on confirm",
   cancellationTerms: "Cancellation terms",
-  whenAccept: "when you accept",
+  theyCancel: "If the organiser cancels within 7 days of the event, you keep the deposit.",
+  youCancel: "If you cancel, the deposit is refunded in full. Within 7 days of the event it also shows on your profile.",
   accept: "Accept booking",
-  acceptLocked: "Accept booking · locked",
+  locked: "Accept booking · locked",
   quote: "Send my own quote",
   decline: "Decline",
-  quoteNote: "Send my own quote is proposed: you can suggest your own price, payment and cancellation terms, and the organiser accepts or declines it.",
+  quoteNote: "Send my own quote: suggest your own price, payment and cancellation terms, and the organiser accepts or declines it.",
+  checkOrganiser: "Check the organiser first",
   otherRequests: "Other requests",
-  questions: "Questions first?",
+  quoteSentShort: (event: string) => `Quote sent · ${event}`,
+  waiting: "Waiting",
+  questionsFirst: "Questions first?",
   questionsText: "Ask about the brief before you reply. Photos and files are fine.",
   chatWith: (name: string) => `Chat with ${name}`,
-  verifyTitle: "Verify your business to accept bookings",
-  verifyTitleFreelancer: "Verify your identity to accept bookings",
+  // F46: not verified yet
+  requestTitle: "Booking request",
+  verifyTitle: "Verify your identity to accept bookings",
   verifyText: "You can still send your own quote or chat. Approval usually takes 2 working days.",
   getVerified: "Get verified ›",
   verification: "Verification",
   notVerified: "Not verified yet",
+  uploadNic: "Upload your NIC",
   toDo: "To do",
-  upload: "Upload your business registration",
-  uploadFreelancer: "Upload your NIC",
-  // V51–V53
+  // F49: accepted on the organiser's terms
+  booked: "You are booked",
+  confirmed: "Confirmed",
+  ref: (ref: string) => `Ref ${ref}`,
+  told: (name: string, deposit: string, paid: boolean) =>
+    paid ? `${name} has been told. The deposit is received; we will remind them before each due date.` : `${name} has been told. Their ${deposit} deposit is due now; we will remind them and you.`,
+  openBooking: "Open booking",
+  nextSteps: "Next steps",
+  dueNow: "due now",
+  eventDay: "Event day",
+  gatesAt: (date: string, time: string) => `${date} · gates at ${time}`,
+  due: "Due",
+  overdue: "Overdue",
+  received_: "Received",
+  // F51: quote sent
   quoteSentTo: (name: string) => `Quote sent to ${name}`,
-  waitingChip: "Waiting",
-  sentOn: (when: string) => `sent ${when}`,
+  sentLine: (event: string, date: string, when: string) => `${event} · ${date} · sent ${when}`,
   waitingFor: (name: string) => `Waiting for ${name}`,
   waitingText: "They can accept or decline your quote. We tell you either way.",
   yourQuote: "Your quote",
-  sentChip: "Sent",
+  sent: "Sent",
   price: "Price",
-  theirBudget: (amount: string) => `(their budget ${amount})`,
+  priceLine: (price: number, budget: number) => `${lkr(price)} (their budget ${lkr(budget)})`,
   deposit: "Deposit",
-  instalment: "Instalment",
+  depositLine: (share: string, amount: number, due: string) => [share, lkr(amount)].filter(Boolean).join(" · ") + (due ? ` · due ${due}` : " when they accept"),
+  includes: "Includes",
   cancellation: "Cancellation",
+  yourTerms: (terms: string) => `Your terms: ${lower(terms)}`,
   yourMessage: "Your message",
   editQuote: "Edit quote",
   messageOrganiser: "Message organiser",
-  withdraw: "Withdraw quote",
+  withdrawQuote: "Withdraw quote",
   timeline: "Timeline",
   requestReceived: "Request received",
   quoteSent: "Quote sent",
   organiserDecides: "Organiser decides",
-  next: "Next",
   acceptOrDecline: "Accept or decline",
+  next: "Next",
+  done: "Done",
   outcomes: "See the outcomes",
   ifAccept: "If they accept",
   ifAcceptText: "Booking confirmed on your terms",
   ifDecline: "If they decline",
   ifDeclineText: "The request closes",
+  // F52: quote accepted
   acceptedYourQuote: (name: string) => `${name} accepted your quote`,
-  bookedChip: "Booked",
+  bookedTag: "Booked",
   confirmedOnTerms: "Booking confirmed on your terms",
   acceptedOn: (when: string, ref: string) => `Accepted ${when} · ref ${ref}`,
   agreed: "Agreed",
-  confirmedChip: "Confirmed",
-  finalInstalment: "Final instalment",
-  yourTerms: "Your terms",
-  openBooking: "Open booking",
-  messageWho: (name: string) => `Message ${name}`,
+  receivedOn: (day: string) => `received ${day}`,
   addedForYou: "Added for you",
   calendar: "Calendar",
+  markedBooked: (date: string) => `${date} marked booked`,
   auto: "Auto",
-  markedBooked: (d: string) => `${d} marked booked`,
   reminders: "Reminders",
   remindersText: "7 days and 1 day before each due date",
+  // F53: quote declined, or you declined
   declinedYourQuote: (name: string) => `${name} declined your quote`,
-  declinedChip: "Declined",
+  declined: "Declined",
   theirNote: "Their note",
   findSimilar: "Find similar job posts",
-  rankTitle: "This does not affect your rank",
-  rankText: "Declined quotes are private between you and the organiser.",
+  notRank: "This does not affect your rank",
+  notRankText: "Declined quotes are private between you and the organiser.",
   youDeclined: "You declined this request",
-  youDeclinedText: (reason: string, on: string) => `${reason} · ${on}. The organiser has been told.`,
-  noteSent: "Your note",
+  yourAnswer: "Your answer",
+  reason: "Reason",
+  note: "Note",
+  noNote: "No note",
+  backToRequests: "Back to booking requests",
   // dialogs
   close: "Close",
+  goBack: "Go back",
   acceptTitle: "Accept this booking?",
-  ifTheyCancel: "If they cancel late",
+  ifTheyCancelLate: "If they cancel late",
   keepDeposit: "You keep the deposit",
   ifYouCancel: "If you cancel",
-  refundToThem: "Full refund to them; within 7 days it shows on your profile",
+  refundThem: "Full refund to them; within 7 days it shows on your profile",
   agree: "I agree to these payment and cancellation terms",
-  agreeError: "Tick the box to agree to the terms first.",
-  markedOnCalendar: (d: string) => `${d} is marked booked on your calendar.`,
-  goBack: "Go back",
+  agreeError: "Tick the box to agree to the terms.",
+  calendarNote: (date: string) => `${date} is marked booked on your calendar.`,
   declineTitle: "Decline this request?",
-  declineText: (name: string) => `${name} is told. They will not see your reason unless you add a note.`,
+  declineSubtitle: (name: string) => `${name} is told. They will not see your reason unless you add a note.`,
+  reasons: [
+    ["busy", "Not free that day"],
+    ["budget", "Budget is too low"],
+    ["service", "Not a service I offer"],
+    ["other", "Other"],
+  ] as const,
+  reasonLabel: "Why you're declining",
   noteLabel: "Note to the organiser (optional)",
-  notePlaceholder: "Sorry, we are booked on the 12th. Happy to help at your next event!",
+  notePlaceholder: "Sorry, I am booked on the 12th. Happy to help at your next event!",
+  declineRequest: "Decline request",
   reasonError: "Pick a reason.",
-  declineButton: "Decline request",
-  sentBy: (name: string, kb: number) => `Sent by ${name} · ${kb} KB`,
-  briefOf: (title: string, event: string) => `${title} brief · ${event}`,
-  download: "Download",
-  pageOf: (n: number) => `Page 1 of ${n}`,
-  previewNote: "Files open here once storage is connected (EN-03). This is a placeholder.",
+  noteError: "Keep the note under 500 characters.",
+  saveError: "That didn't save. Saving needs the backend (EN-03), which isn't connected yet.",
+  verifyError: "Get verified before you accept bookings. You can still send your own quote.",
 } as const;
 
 type Props = {
   params: Promise<{ requestId: string }>;
-  searchParams: Promise<{ dialog?: string; error?: string }>;
+  searchParams: Promise<{ dialog?: string; done?: string; error?: string }>;
 };
 
-// One booking request (Figma V08, F08) and what happens to it: not verified yet (V46), your quote
-// waiting (V51), accepted (V52) or declined (V53). Accept (V48), Decline (V50) and the brief (V56)
-// open as dialogs with ?dialog=.
+// One booking request as the vendor or freelancer sees it. New (Figma F08, or F46 while you're not
+// verified), with Accept (F48), Decline (F50) and the brief (F56) as ?dialog=; booked on the
+// organiser's terms (F49); your quote waiting (F51); your quote accepted (F52) or declined (F53).
 export default async function RequestPage({ params, searchParams }: Props) {
   const session = await requireRole("vendor", "freelancer");
   const { requestId } = await params;
-  const state = await getProviderState(session);
-  const request = state?.requests.find((x) => x.id === requestId);
-  if (!state || !request) notFound();
   const query = await searchParams;
-  const organiser = state.organisers.find((o) => o.id === request.organiserId);
-  if (!organiser) notFound();
-  const now = new Date();
-  const here = routes.vendorArea.request(request.id);
+  const [item, all, me, records] = await Promise.all([
+    getMyRequest(session, requestId),
+    listMyRequests(session),
+    getMyHireProvider(session),
+    listMyPaymentRecords(session),
+  ]);
+  if (!item || !me) notFound();
+  const { request } = item;
+  // a cancelled booking lives on My bookings (F64)
+  if (request.status === "cancelled") redirect(routes.vendorArea.booking(request.id));
 
-  if (request.status === "quoted" && request.quote) return <QuoteWaiting request={request} quote={request.quote} organiser={organiser} now={now} />;
-  if (request.status === "accepted") return <QuoteAccepted request={request} organiser={organiser} state={state} />;
-  if (request.status === "declined" && request.quote) return <QuoteDeclined request={request} quote={request.quote} organiser={organiser} />;
-  if (request.status === "declined") return <YouDeclined request={request} organiser={organiser} />;
+  const base = routes.vendorArea.request(request.id);
+  const states = paymentStates(request, records, new Date());
+  let page: React.ReactNode;
+  if (request.status === "waiting") page = me.verified ? <NewRequest item={item} all={all} error={query.error} /> : <Unverified item={item} />;
+  else if (request.status === "quoted") page = <QuoteSent item={item} />;
+  else if (request.status === "accepted") page = request.quote ? <QuoteAccepted item={item} states={states} /> : <Booked item={item} states={states} />;
+  else page = request.quote ? <QuoteDeclined item={item} /> : <YouDeclined item={item} />;
 
-  const verified = isVerified(state);
-  const freelancer = state.kind === "freelancer";
-  const receivedDay = daysFrom(now, request.receivedAt);
-  const received = receivedDay === 0 ? `today, ${formatTime(request.receivedAt)}` : receivedDay === -1 ? `yesterday, ${formatTime(request.receivedAt)}` : formatDayMonth(request.receivedAt);
-  const count = (status: IncomingRequest["status"]) => state.requests.filter((x) => x.status === status).length;
-  const others = state.requests.filter((x) => x.id !== request.id && (x.status === "new" || x.status === "quoted"));
-  const invitation = freelancer ? null : state.stalls.find((s) => s.invited && !s.application);
-  const brief = request.brief;
-  const briefRows: [string, string][] = (
-    [
-      [TEXT.service, brief.service],
-      [TEXT.duration, brief.duration],
-      [TEXT.audience, brief.audience],
-      [TEXT.deliverables, brief.deliverables],
-      [TEXT.equipment, brief.equipment],
-    ] as [string, string][]
-  ).filter(([, value]) => value);
-
-  const aside = verified ? (
+  return (
     <>
-      <OrganiserPanel organiser={organiser} />
-      {(others.length > 0 || invitation) && (
+      {page}
+      {request.status === "waiting" && me.verified && query.dialog === "accept" && <AcceptDialog item={item} close={base} error={query.error} />}
+      {request.status === "waiting" && query.dialog === "decline" && <DeclineDialog item={item} close={base} error={query.error} />}
+      {query.dialog === "brief" && <BriefDialog request={request} event={item.event} organiser={item.organiser} close={base} />}
+    </>
+  );
+}
+
+// ---------- New (F08) ----------
+
+function NewRequest({ item, all, error }: { item: ProviderRequest; all: ProviderRequest[]; error?: string }) {
+  const { request, event, organiser } = item;
+  const now = new Date();
+  const counts = { new: 0, quoted: 0, accepted: 0, declined: 0 };
+  for (const r of all) if (!r.request.fromJob) counts[requestGroup(r.request)] += 1;
+  const others = all.filter((r) => r.request.id !== request.id && (r.request.status === "waiting" || r.request.status === "quoted")).slice(0, 3);
+  const base = routes.vendorArea.request(request.id);
+  const total = request.budgetLkr;
+
+  const aside = (
+    <>
+      <OrganiserCheck organiser={organiser} title={TEXT.checkOrganiser} />
+      {others.length > 0 && (
         <Panel title={TEXT.otherRequests}>
-          {invitation && (
-            <Link href={`${routes.vendorArea.stalls}?dialog=invitation&stall=${invitation.id}`} className={hiring.whiteRow}>
-              <Thumb size={36} shape="round" />
-              <span className={ui.rowText}>
-                <span className={ui.rowTitle}>{state.organisers.find((o) => o.id === invitation.organiserId)?.name}</span>
-                <span className={hiring.sub}>{`Stall invitation · ${invitation.eventTitle}`}</span>
+          {others.map((r) => (
+            <Link key={r.request.id} href={routes.vendorArea.request(r.request.id)} className={styles.panelRow}>
+              <Thumb size={40} shape="round" />
+              <span className={styles.rowText}>
+                <span className={styles.rowTitle}>{r.organiser.name}</span>
+                <span className={styles.rowSub}>
+                  {r.request.status === "quoted" ? TEXT.quoteSentShort(r.event.title) : [r.request.brief.service, r.event.title].filter(Boolean).join(" · ")}
+                </span>
               </span>
-            </Link>
-          )}
-          {others.map((x) => (
-            <Link key={x.id} href={routes.vendorArea.request(x.id)} className={hiring.whiteRow}>
-              <Thumb size={36} shape="round" />
-              <span className={ui.rowText}>
-                <span className={ui.rowTitle}>{state.organisers.find((o) => o.id === x.organiserId)?.name}</span>
-                <span className={hiring.sub}>{x.status === "quoted" ? `Quote sent · ${x.eventTitle}` : `${x.title} · ${x.eventTitle}`}</span>
-              </span>
-              {x.status === "quoted" && <Chip tone="neutral">{TEXT.waitingChip}</Chip>}
+              {r.request.status === "quoted" ? <Tag tone="plain">{TEXT.waiting}</Tag> : <Tag tone="blue">{TEXT.newTag}</Tag>}
             </Link>
           ))}
         </Panel>
       )}
-      <Panel title={TEXT.questions}>
-        <p className={styles.foot}>{TEXT.questionsText}</p>
-        <Link href={`${routes.vendorArea.messages}?to=${organiser.id}`} className={ui.wideButton}>
-          {TEXT.chatWith(organiser.name)}
-        </Link>
+      <Panel title={TEXT.questionsFirst}>
+        <p className={styles.panelText}>{TEXT.questionsText}</p>
+        <MaybeLink className={ui.wideButton}>{TEXT.chatWith(organiser.name)}</MaybeLink>
       </Panel>
     </>
-  ) : (
-    <Panel title={TEXT.verification}>
-      <Link href={routes.vendorArea.verification} className={hiring.whiteRow}>
-        <span className={ui.rowText}>
-          <span className={ui.rowTitle}>{TEXT.notVerified}</span>
-          <span className={hiring.sub}>{freelancer ? TEXT.uploadFreelancer : TEXT.upload}</span>
-        </span>
-        <Chip tone="warn">{TEXT.toDo}</Chip>
-      </Link>
-    </Panel>
   );
 
   return (
-    <>
-      <Columns aside={aside}>
-        {verified ? (
-          <>
-            <header className={hiring.pageHeadText}>
-              <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-              <p className={hiring.lede}>{TEXT.lede}</p>
-            </header>
-            <Tabs
-              label={TEXT.tabsLabel}
-              current="new"
-              tabs={(["new", "quoted", "accepted", "declined"] as const).map((t) => {
-                const n = t === "quoted" ? state.requests.filter((x) => x.quote && x.status !== "accepted").length : count(t);
-                return { key: t, label: n > 0 && t !== "accepted" && t !== "declined" ? `${TEXT.tabs[t]} · ${n}` : TEXT.tabs[t], href: `${routes.vendorArea.requests}?tab=${t}` };
-              })}
+    <Columns aside={aside}>
+      <PageTitle title={TEXT.listTitle} lede={TEXT.listLede} />
+      <Tabs
+        label={TEXT.tabsLabel}
+        current="new"
+        tabs={(["new", "quoted", "accepted", "declined"] as const).map((t) => ({
+          key: t,
+          label: TEXT.count(TEXT.tabs[t], t === "new" || t === "quoted" ? counts[t] : 0),
+          href: `${routes.vendorArea.requests}?tab=${t}`,
+        }))}
+      />
+      {error === "save" && (
+        <p className={forms.alert} role="alert">
+          {TEXT.saveError}
+        </p>
+      )}
+      <section className={styles.card} aria-labelledby="request-title">
+        <div className={styles.who}>
+          <Thumb size={48} shape="round" />
+          <span className={styles.rowText}>
+            <h2 id="request-title" className={styles.whoTitle}>
+              {TEXT.wantsYou(organiser.name)}
+            </h2>
+            <span className={styles.rowSub}>{TEXT.received(whenSaid(request.sentAt, now), true)}</span>
+          </span>
+          <Tag tone="blue">{TEXT.newTag}</Tag>
+        </div>
+        <hr className={styles.rule} />
+        <Facts
+          rows={[
+            [TEXT.event, <Link key="event" href={routes.vendorArea.event(event.id)} className={styles.factLink}>{event.title}</Link>],
+            [TEXT.dateTimes, dateAndTimes(request)],
+            [TEXT.budget, lkr(request.budgetLkr)],
+          ]}
+        />
+        <hr className={styles.rule} />
+        <div className={styles.cardHead}>
+          <h3 className={styles.subTitle}>{TEXT.brief}</h3>
+          <p className={styles.cardNote}>{TEXT.briefNote}</p>
+        </div>
+        <Facts rows={TEXT.briefRows.map(([key, label]) => [label, request.brief[key]])} />
+        <Link href={`${base}?dialog=brief`} scroll={false} className={styles.file}>
+          {TEXT.openBrief}
+        </Link>
+      </section>
+
+      <h2 className={ui.sectionTitle}>{TEXT.termsTitle}</h2>
+      <div className={styles.fields}>
+        <section className={`${shell.panel} ${styles.termsPanel}`} aria-labelledby="pay-terms">
+          <h3 id="pay-terms" className={shell.panelTitle}>
+            {TEXT.paymentTerms}
+          </h3>
+          {request.payments.map((p, i) => (
+            <Row
+              key={i}
+              white
+              title={partTitle(p, i, total)}
+              sub={p.due ? lkr(p.amountLkr) : `${lkr(p.amountLkr)} · when you accept`}
+              end={<span className={styles.rowValue}>{p.due ? day(p.due) : TEXT.dueOnConfirm}</span>}
             />
-          </>
-        ) : (
-          <>
-            <header className={hiring.pageHeadText}>
-              <h1 className={hiring.pageTitle}>Booking request</h1>
-              <p className={hiring.lede}>{`${organiser.name} · ${request.eventTitle}`}</p>
-            </header>
-            <div className={`${styles.banner} ${styles.warnBanner}`}>
-              <span className={styles.bannerText}>
-                <span className={ui.rowTitle}>{freelancer ? TEXT.verifyTitleFreelancer : TEXT.verifyTitle}</span>
-                <span className={hiring.sub}>{TEXT.verifyText}</span>
-              </span>
-              <Link href={routes.vendorArea.verification} className={ui.textLink}>
-                {TEXT.getVerified}
-              </Link>
-            </div>
-          </>
-        )}
-
-        <section className={events.card} aria-labelledby="request-title">
-          <div className={hiring.cardHead}>
-            <span className={styles.inline}>
-              <Thumb size={40} shape="round" />
-              <span className={ui.rowText}>
-                <h2 id="request-title" className={styles.bigRowTitle}>
-                  {TEXT.wants(organiser.name)}
-                </h2>
-                <span className={hiring.sub}>{verified ? TEXT.received(received) : TEXT.receivedPlain(received)}</span>
-              </span>
-            </span>
-            <Chip tone="soft">{TEXT.newChip}</Chip>
-          </div>
-          <dl className={events.facts}>
-            <dt>{TEXT.event}</dt>
-            <dd>{request.eventTitle}</dd>
-            <dt>{TEXT.dateTimes}</dt>
-            <dd>{when(request)}</dd>
-            <dt>{TEXT.budget}</dt>
-            <dd>{lkr(request.budgetLkr)}</dd>
-            {!verified && (
-              <>
-                <dt>{TEXT.service}</dt>
-                <dd>{brief.service}</dd>
-              </>
-            )}
-          </dl>
-          {verified && (
-            <>
-              <div className={hiring.cardHead}>
-                <h3 className={hiring.cardTitle}>{TEXT.brief}</h3>
-                <span className={hiring.sub}>{TEXT.briefNote}</span>
-              </div>
-              <dl className={events.facts}>
-                {briefRows.map(([label, value]) => (
-                  <BriefRow key={label} label={label} value={value} />
-                ))}
-              </dl>
-              {brief.file && (
-                <Link href={`${here}?dialog=brief`} scroll={false} className={ui.textLink}>
-                  {`${brief.file.name} · ${brief.file.sizeKb} KB`}
-                </Link>
-              )}
-            </>
-          )}
+          ))}
         </section>
+        <section className={`${shell.panel} ${styles.termsPanel}`} aria-labelledby="cancel-terms">
+          <h3 id="cancel-terms" className={shell.panelTitle}>
+            {TEXT.cancellationTerms}
+          </h3>
+          <p className={styles.text}>{TEXT.theyCancel}</p>
+          <p className={styles.text}>{TEXT.youCancel}</p>
+        </section>
+      </div>
 
-        {verified && (
-          <>
-            <h2 className={styles.groupLabel}>{TEXT.terms}</h2>
-            <div className={styles.pair}>
-              <section className={styles.tint} aria-label={TEXT.paymentTerms}>
-                <h3 className={hiring.cardTitle}>{TEXT.paymentTerms}</h3>
-                {request.payments.map((p) => (
-                  <div key={p.label} className={styles.tintRow}>
-                    <span className={ui.rowText}>
-                      <span className={ui.rowTitle}>{paymentTitle(p)}</span>
-                      <span className={hiring.sub}>{p.due ? lkr(p.amountLkr) : `${lkr(p.amountLkr)} · ${TEXT.whenAccept}`}</span>
-                    </span>
-                    <span className={ui.rowTitle}>{paymentDue(p)}</span>
-                  </div>
-                ))}
-              </section>
-              <section className={styles.tint} aria-label={TEXT.cancellationTerms}>
-                <h3 className={hiring.cardTitle}>{TEXT.cancellationTerms}</h3>
-                <p className={styles.foot}>{request.cancellation.organiser}</p>
-                <p className={styles.foot}>{request.cancellation.provider}</p>
-              </section>
-            </div>
-          </>
-        )}
+      <div className={`${styles.actions} ${styles.actionsRequest}`}>
+        <Link href={`${base}?dialog=accept`} scroll={false} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+          {TEXT.accept}
+        </Link>
+        <Link href={routes.vendorArea.quote(request.id)} className={forms.bigButton}>
+          {TEXT.quote}
+        </Link>
+        <Link href={`${base}?dialog=decline`} scroll={false} className={`${forms.bigButton} ${styles.danger}`}>
+          {TEXT.decline}
+        </Link>
+      </div>
+      <p className={styles.footnote}>{TEXT.quoteNote}</p>
+    </Columns>
+  );
+}
 
-        <div className={styles.decide}>
-          {verified ? (
-            <Link href={`${here}?dialog=accept`} scroll={false} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-              {TEXT.accept}
-            </Link>
-          ) : (
-            <span className={`${forms.bigButton} ${forms.bigButtonQuiet}`} aria-disabled="true">
-              {TEXT.acceptLocked}
+// ---------- Not verified (F46) ----------
+
+function Unverified({ item }: { item: ProviderRequest }) {
+  const { request, event, organiser } = item;
+  const base = routes.vendorArea.request(request.id);
+  const aside = (
+    <Panel title={TEXT.verification}>
+      <PanelRow title={TEXT.notVerified} sub={TEXT.uploadNic} end={<Tag tone="warn">{TEXT.toDo}</Tag>} />
+    </Panel>
+  );
+  return (
+    <Columns aside={aside}>
+      <div className={styles.form}>
+        <WorkHead back={routes.vendorArea.requests} title={TEXT.requestTitle} lede={`${organiser.name} · ${event.title}`} />
+        <Banner tone="warn" title={TEXT.verifyTitle} detail={TEXT.verifyText} action={<MaybeLink className={styles.bannerLink}>{TEXT.getVerified}</MaybeLink>} />
+        <section className={styles.card} aria-labelledby="request-title">
+          <div className={styles.who}>
+            <Thumb size={48} shape="round" />
+            <span className={styles.rowText}>
+              <h2 id="request-title" className={styles.whoTitle}>
+                {TEXT.wantsYou(organiser.name)}
+              </h2>
+              <span className={styles.rowSub}>{TEXT.received(whenSaid(request.sentAt, new Date()), false)}</span>
             </span>
-          )}
+            <Tag tone="blue">{TEXT.newTag}</Tag>
+          </div>
+          <Facts
+            rows={[
+              [TEXT.event, <Link key="event" href={routes.vendorArea.event(event.id)} className={styles.factLink}>{event.title}</Link>],
+              [TEXT.dateTimes, dateAndTimes(request)],
+              [TEXT.budget, lkr(request.budgetLkr)],
+              [TEXT.service, request.brief.service],
+            ]}
+          />
+        </section>
+        <div className={`${styles.actions} ${styles.actionsRequest}`}>
+          <button type="button" disabled className={`${forms.bigButton} ${styles.locked}`}>
+            {TEXT.locked}
+          </button>
           <Link href={routes.vendorArea.quote(request.id)} className={forms.bigButton}>
             {TEXT.quote}
           </Link>
-          <Link href={`${here}?dialog=decline`} scroll={false} className={`${forms.bigButton} ${forms.bigButtonDanger}`}>
+          <Link href={`${base}?dialog=decline`} scroll={false} className={`${forms.bigButton} ${styles.danger}`}>
             {TEXT.decline}
           </Link>
         </div>
-        {verified && <p className={styles.foot}>{TEXT.quoteNote}</p>}
-      </Columns>
+      </div>
+    </Columns>
+  );
+}
 
-      {query.dialog === "accept" && verified && <AcceptDialog request={request} organiser={organiser} close={here} error={query.error} />}
-      {query.dialog === "decline" && <DeclineDialog request={request} organiser={organiser} close={here} error={query.error} />}
-      {query.dialog === "brief" && brief.file && (
-        <Dialog title={brief.file.name} subtitle={TEXT.sentBy(organiser.name, brief.file.sizeKb)} closeHref={here} closeLabel={TEXT.close}>
-          <div className={styles.tint}>
-            <p className={hiring.cardTitle}>{TEXT.briefOf(request.title, request.eventTitle)}</p>
-            <dl className={events.facts}>
-              {briefRows.map(([label, value]) => (
-                <BriefRow key={label} label={label} value={value} />
-              ))}
-            </dl>
-            <p className={styles.foot}>{TEXT.previewNote}</p>
+// ---------- Booked on their terms (F49) ----------
+
+function stateTag(s: PartState) {
+  if (s.state === "paid") return <Tag tone="good">{TEXT.received_}</Tag>;
+  if (s.state === "overdue") return <Tag tone="danger">{TEXT.overdue}</Tag>;
+  if (s.state === "due") return <Tag tone="warn">{TEXT.due}</Tag>;
+  return null;
+}
+
+function Booked({ item, states }: { item: ProviderRequest; states: PartState[] }) {
+  const { request, event, organiser } = item;
+  const deposit = states[0];
+  const aside = (
+    <Panel title={TEXT.nextSteps}>
+      {states.map((s) => (
+        <PanelRow
+          key={s.index}
+          title={s.label}
+          sub={`${lkr(s.amountLkr)} · ${s.due ? day(s.due) : TEXT.dueNow}`}
+          end={stateTag(s)}
+        />
+      ))}
+      <PanelRow title={TEXT.eventDay} sub={TEXT.gatesAt(day(request.date), clock(request.startTime))} />
+    </Panel>
+  );
+  return (
+    <Columns aside={aside}>
+      <div className={styles.form}>
+        <BackLink href={routes.vendorArea.requests} className={vendor.back} />
+        <section className={styles.done} aria-labelledby="done-title">
+          <span className={styles.doneMark} aria-hidden="true" />
+          <h1 id="done-title" className={styles.doneTitle}>
+            {TEXT.booked}
+          </h1>
+          <p className={styles.doneLede}>{[event.title, lower(request.brief.service), day(request.date)].filter(Boolean).join(" · ")}</p>
+          <div className={styles.doneChips}>
+            <Tag tone="good">{TEXT.confirmed}</Tag>
+            <span className={`${ui.searchChip} ${styles.greyPill}`}>{TEXT.ref(bookingRef(request.id))}</span>
           </div>
-          <div className={tables.dialogActions}>
-            <span className={styles.foot}>{TEXT.pageOf(brief.file.pages)}</span>
-            <span className={`${forms.bigButton} ${forms.bigButtonQuiet}`} aria-disabled="true">
-              {TEXT.download}
-            </span>
-            <Link href={here} scroll={false} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-              {TEXT.close}
+          <p className={styles.doneText}>{TEXT.told(organiser.name, deposit ? lkr(deposit.amountLkr) : "", deposit?.state === "paid")}</p>
+          <div className={styles.doneButtons}>
+            <Link href={routes.vendorArea.booking(request.id)} className={`${shell.button} ${shell.buttonPrimary}`}>
+              {TEXT.openBooking}
             </Link>
+            <MaybeLink className={`${shell.button} ${styles.greyButton}`}>{message(organiser)}</MaybeLink>
           </div>
-        </Dialog>
-      )}
-    </>
+        </section>
+      </div>
+    </Columns>
   );
 }
 
-function BriefRow({ label, value }: { label: string; value: string }) {
-  return (
+// ---------- Quote sent (F51) ----------
+
+function quoteFacts(request: BookingRequest, quote: NonNullable<BookingRequest["quote"]>): [string, string][] {
+  const [first, ...rest] = quote.payments;
+  return [
+    [TEXT.price, TEXT.priceLine(quote.priceLkr, request.budgetLkr)],
+    ...(quote.includes ? [[TEXT.includes, quote.includes] as [string, string]] : []),
+    ...(first ? [[TEXT.deposit, TEXT.depositLine(share(first.amountLkr, quote.priceLkr), first.amountLkr, first.due ? day(first.due) : "")] as [string, string]] : []),
+    ...rest.map((p): [string, string] => [p.label, [lkr(p.amountLkr), p.due && day(p.due)].filter(Boolean).join(" · ")]),
+    [TEXT.cancellation, TEXT.yourTerms(quote.cancellation || cancellationOf(request))],
+  ];
+}
+
+function QuoteSent({ item }: { item: ProviderRequest }) {
+  const { request, event, organiser } = item;
+  const quote = request.quote!;
+  const sentAt = quote.sentAt ?? request.answeredAt ?? request.sentAt;
+  const aside = (
     <>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
+      <Panel title={TEXT.timeline}>
+        <PanelRow title={TEXT.requestReceived} sub={stampShort(request.sentAt)} end={<Tick label={TEXT.done} />} />
+        <PanelRow title={TEXT.quoteSent} sub={stampShort(sentAt)} end={<Tick label={TEXT.done} />} />
+        <PanelRow title={TEXT.organiserDecides} sub={TEXT.acceptOrDecline} end={<Tag tone="warn">{TEXT.next}</Tag>} />
+      </Panel>
+      <Panel title={TEXT.outcomes}>
+        <PanelRow title={TEXT.ifAccept} sub={TEXT.ifAcceptText} />
+        <PanelRow title={TEXT.ifDecline} sub={TEXT.ifDeclineText} />
+      </Panel>
     </>
+  );
+  return (
+    <Columns aside={aside}>
+      <div className={styles.form}>
+        <WorkHead
+          back={routes.vendorArea.requests}
+          title={TEXT.quoteSentTo(organiser.name)}
+          lede={TEXT.sentLine(event.title, day(request.date), whenSaid(sentAt, new Date()))}
+          tag={<Tag tone="plain">{TEXT.waiting}</Tag>}
+        />
+        <Banner tone="info" title={TEXT.waitingFor(organiser.name)} detail={TEXT.waitingText} />
+        <Card title={TEXT.yourQuote} tag={<Tag tone="blue">{TEXT.sent}</Tag>}>
+          <Facts rows={quoteFacts(request, quote)} />
+        </Card>
+        {quote.message && (
+          <Card title={TEXT.yourMessage}>
+            <p className={styles.text}>{quote.message}</p>
+          </Card>
+        )}
+        <div className={`${styles.actions} ${styles.actions40}`}>
+          <Link href={routes.vendorArea.quote(request.id)} className={shell.button}>
+            {TEXT.editQuote}
+          </Link>
+          <MaybeLink className={shell.button}>{TEXT.messageOrganiser}</MaybeLink>
+          <form action={withdrawQuote.bind(null, request.id)}>
+            <button type="submit" className={`${shell.button} ${styles.danger}`}>
+              {TEXT.withdrawQuote}
+            </button>
+          </form>
+        </div>
+      </div>
+    </Columns>
   );
 }
 
-// "Accept this booking?" (V48): the price, the payments and the cancellation terms, and a box to tick.
-function AcceptDialog({ request, organiser, close, error }: { request: IncomingRequest; organiser: OrganiserCard; close: string; error?: string }) {
-  const [depositPart, ...rest] = request.payments;
-  const last = rest.at(-1);
+// ---------- Quote accepted (F52) ----------
+
+function agreedFacts(request: BookingRequest, states: PartState[]): [string, string][] {
+  const price = agreedPrice(request);
+  return [
+    [TEXT.price, lkr(price)],
+    ...states.map((s, i): [string, string] => [
+      i === 0 ? TEXT.deposit : s.label,
+      [
+        i === 0 ? share(s.amountLkr, price) : "",
+        lkr(s.amountLkr),
+        s.paid ? TEXT.receivedOn(formatShortDate(s.paid.at)) : s.due ? day(s.due) : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ]),
+    [TEXT.cancellation, request.quote ? "Your terms" : cancellationOf(request)],
+  ];
+}
+
+function QuoteAccepted({ item, states }: { item: ProviderRequest; states: PartState[] }) {
+  const { request, event, organiser } = item;
+  const answered = request.answeredAt ?? request.sentAt;
+  const aside = (
+    <Panel title={TEXT.addedForYou}>
+      <PanelRow title={TEXT.calendar} sub={TEXT.markedBooked(day(request.date))} end={<Tag tone="blue">{TEXT.auto}</Tag>} />
+      <PanelRow title={TEXT.reminders} sub={TEXT.remindersText} />
+    </Panel>
+  );
   return (
-    <Dialog title={TEXT.acceptTitle} subtitle={`${organiser.name} · ${request.eventTitle} · ${day(request.date)}`} closeHref={close} closeLabel={TEXT.close} narrow>
-      <form action={acceptBooking.bind(null, request.id)} className={tables.dialogForm}>
-        <dl className={events.facts}>
-          <dt>{TEXT.service}</dt>
-          <dd>{request.brief.service}</dd>
-          <dt>{TEXT.price}</dt>
-          <dd>{lkr(request.budgetLkr)}</dd>
-          {depositPart && (
-            <>
-              <dt>{TEXT.deposit}</dt>
-              <dd>{`${lkr(depositPart.amountLkr)} · due when you accept`}</dd>
-            </>
-          )}
-          {last && (
-            <>
-              <dt>{TEXT.finalInstalment}</dt>
-              <dd>{`${lkr(last.amountLkr)} · due ${last.due ? day(last.due) : ""}`}</dd>
-            </>
-          )}
-          <dt>{TEXT.ifTheyCancel}</dt>
-          <dd>{TEXT.keepDeposit}</dd>
-          <dt>{TEXT.ifYouCancel}</dt>
-          <dd>{TEXT.refundToThem}</dd>
-        </dl>
-        <Choice type="checkbox" name="agree" value="yes" title={TEXT.agree} required />
-        {error === "agree" && <p className={forms.error}>{TEXT.agreeError}</p>}
-        <p className={styles.foot}>{TEXT.markedOnCalendar(day(request.date))}</p>
-        <div className={tables.dialogActions}>
+    <Columns aside={aside}>
+      <div className={styles.form}>
+        <WorkHead
+          back={routes.vendorArea.requests}
+          title={TEXT.acceptedYourQuote(organiser.name)}
+          lede={[event.title, lower(request.brief.service), day(request.date)].filter(Boolean).join(" · ")}
+          tag={<Tag tone="good">{TEXT.bookedTag}</Tag>}
+        />
+        <Banner tone="good" title={TEXT.confirmedOnTerms} detail={TEXT.acceptedOn(`${formatDayMonth(answered)}, ${formatTime(answered)}`, bookingRef(request.id))} />
+        <Card title={TEXT.agreed} tag={<Tag tone="good">{TEXT.confirmed}</Tag>}>
+          <Facts rows={agreedFacts(request, states)} />
+        </Card>
+        <div className={styles.actions}>
+          <Link href={routes.vendorArea.booking(request.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+            {TEXT.openBooking}
+          </Link>
+          <MaybeLink className={forms.bigButton}>{message(organiser)}</MaybeLink>
+        </div>
+      </div>
+    </Columns>
+  );
+}
+
+// ---------- Quote declined (F53), or you declined ----------
+
+function QuoteDeclined({ item }: { item: ProviderRequest }) {
+  const { request, event, organiser } = item;
+  const quote = request.quote!;
+  return (
+    <Columns aside={<NotePanel title={TEXT.notRank} text={TEXT.notRankText} />}>
+      <div className={styles.form}>
+        <WorkHead
+          back={routes.vendorArea.requests}
+          title={TEXT.declinedYourQuote(organiser.name)}
+          lede={[event.title, lower(request.brief.service), day(request.date)].filter(Boolean).join(" · ")}
+          tag={<Tag tone="danger">{TEXT.declined}</Tag>}
+        />
+        {request.declineNote && (
+          <Card title={TEXT.theirNote}>
+            <p className={styles.text}>{request.declineNote}</p>
+          </Card>
+        )}
+        <Card title={TEXT.yourQuote} tag={<Tag tone="danger">{TEXT.declined}</Tag>}>
+          <Facts rows={quoteFacts(request, quote)} />
+        </Card>
+        <div className={styles.actions}>
+          <Link href={routes.vendorArea.jobs} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
+            {TEXT.findSimilar}
+          </Link>
+          <MaybeLink className={forms.bigButton}>{message(organiser)}</MaybeLink>
+        </div>
+      </div>
+    </Columns>
+  );
+}
+
+function YouDeclined({ item }: { item: ProviderRequest }) {
+  const { request, event, organiser } = item;
+  return (
+    <Columns aside={<NotePanel title={TEXT.notRank} text={TEXT.notRankText} />}>
+      <div className={styles.form}>
+        <WorkHead
+          back={routes.vendorArea.requests}
+          title={TEXT.youDeclined}
+          lede={[organiser.name, event.title, day(request.date)].filter(Boolean).join(" · ")}
+          tag={<Tag tone="danger">{TEXT.declined}</Tag>}
+        />
+        <Card title={TEXT.yourAnswer}>
+          <Facts
+            rows={[
+              [TEXT.reason, request.declineReason ?? TEXT.declined],
+              [TEXT.note, request.declineNote || TEXT.noNote],
+            ]}
+          />
+        </Card>
+        <Card title={TEXT.requestTitle}>
+          <Facts
+            rows={[
+              [TEXT.event, <Link key="event" href={routes.vendorArea.event(event.id)} className={styles.factLink}>{event.title}</Link>],
+              [TEXT.dateTimes, dateAndTimes(request)],
+              [TEXT.budget, lkr(request.budgetLkr)],
+              [TEXT.service, request.brief.service],
+            ]}
+          />
+        </Card>
+        <div className={styles.actions}>
+          <Link href={routes.vendorArea.requests} className={forms.bigButton}>
+            {TEXT.backToRequests}
+          </Link>
+        </div>
+      </div>
+    </Columns>
+  );
+}
+
+// ---------- Dialogs (F48, F50, F56) ----------
+
+// "Accept this booking?" (F48): what you agree to, "I agree…" and the calendar note.
+function AcceptDialog({ item, close, error }: { item: ProviderRequest; close: string; error?: string }) {
+  const { request, event, organiser } = item;
+  const [deposit, ...rest] = request.payments as PaymentPart[];
+  const service = [request.brief.service, request.brief.deliverables && lower(request.brief.deliverables)].filter(Boolean).join(", ");
+  return (
+    <Dialog
+      title={TEXT.acceptTitle}
+      subtitle={[organiser.name, event.title, day(request.date)].join(" · ")}
+      closeHref={close}
+      closeLabel={TEXT.close}
+      width={600}
+    >
+      <form action={acceptRequest.bind(null, request.id)} className={styles.dialogBody}>
+        {error === "agree" && (
+          <p className={forms.alert} role="alert">
+            {TEXT.agreeError}
+          </p>
+        )}
+        <Facts
+          className={styles.dialogFacts}
+          rows={[
+            [TEXT.service, service],
+            [TEXT.price, lkr(request.budgetLkr)],
+            ...(deposit ? [[TEXT.deposit, partLine(deposit, "due when you accept")] as [string, string]] : []),
+            ...rest.map((p): [string, string] => [p.label, partLine(p)]),
+            [TEXT.ifTheyCancelLate, TEXT.keepDeposit],
+            [TEXT.ifYouCancel, TEXT.refundThem],
+          ]}
+        />
+        <label className={styles.agree}>
+          <input type="checkbox" name="agree" required />
+          {TEXT.agree}
+        </label>
+        <p className={styles.textMuted}>{TEXT.calendarNote(day(request.date))}</p>
+        <div className={styles.dialogActions}>
           <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
             {TEXT.goBack}
           </Link>
@@ -442,285 +685,39 @@ function AcceptDialog({ request, organiser, close, error }: { request: IncomingR
   );
 }
 
-// "Decline this request?" (V50): a reason, and an optional note the organiser sees.
-function DeclineDialog({ request, organiser, close, error }: { request: IncomingRequest; organiser: OrganiserCard; close: string; error?: string }) {
+// "Decline this request?" (F50): one of four reasons and an optional note.
+function DeclineDialog({ item, close, error }: { item: ProviderRequest; close: string; error?: string }) {
+  const { request, organiser } = item;
   return (
-    <Dialog title={TEXT.declineTitle} subtitle={TEXT.declineText(organiser.name)} closeHref={close} closeLabel={TEXT.close} narrow>
-      <form action={declineRequest.bind(null, request.id)} className={tables.dialogForm}>
-        <fieldset className={hiring.plainFieldset}>
-          <legend className={forms.label}>{TEXT.decline}</legend>
-          {DECLINE_REASONS.map((reason) => (
-            <Choice key={reason} type="radio" name="reason" value={reason} title={reason} required />
+    <Dialog title={TEXT.declineTitle} subtitle={TEXT.declineSubtitle(organiser.name)} closeHref={close} closeLabel={TEXT.close} width={560}>
+      <form action={declineRequest.bind(null, request.id)} className={styles.dialogBody}>
+        {(error === "reason" || error === "note") && (
+          <p className={forms.alert} role="alert">
+            {error === "reason" ? TEXT.reasonError : TEXT.noteError}
+          </p>
+        )}
+        <div role="radiogroup" aria-label={TEXT.reasonLabel} className={styles.rows}>
+          {TEXT.reasons.map(([value, label], i) => (
+            <label key={value} className={forms.choice}>
+              <input type="radio" name="reason" value={value} defaultChecked={i === 0} required />
+              <span className={forms.choiceTitle}>{label}</span>
+              <span className={`${forms.choiceDot} ${styles.dot}`} aria-hidden="true" />
+            </label>
           ))}
-        </fieldset>
-        {error === "reason" && <p className={forms.error}>{TEXT.reasonError}</p>}
+        </div>
         <label className={forms.field}>
           <span className={forms.label}>{TEXT.noteLabel}</span>
-          <textarea name="note" rows={3} className={forms.input} placeholder={TEXT.notePlaceholder} />
+          <textarea name="note" rows={3} maxLength={500} placeholder={TEXT.notePlaceholder} className={forms.input} />
         </label>
-        <div className={tables.dialogActions}>
+        <div className={styles.dialogActions}>
           <Link href={close} scroll={false} className={`${forms.bigButton} ${forms.bigButtonQuiet}`}>
             {TEXT.goBack}
           </Link>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonDanger}`}>
-            {TEXT.declineButton}
+          <button type="submit" className={`${forms.bigButton} ${styles.danger}`}>
+            {TEXT.declineRequest}
           </button>
         </div>
       </form>
     </Dialog>
-  );
-}
-
-// The quote's facts, shared by V51 and V53.
-function QuoteFacts({ request, quote }: { request: IncomingRequest; quote: ProviderQuote }) {
-  const [dep, ...instalments] = quote.payments;
-  return (
-    <dl className={events.facts}>
-      <dt>{TEXT.price}</dt>
-      <dd>{`${lkr(quote.priceLkr)} ${TEXT.theirBudget(lkr(request.budgetLkr))}`}</dd>
-      {dep && (
-        <>
-          <dt>{TEXT.deposit}</dt>
-          <dd>{`${dep.percent ?? 0}% · ${lkr(dep.amountLkr)} when they accept`}</dd>
-        </>
-      )}
-      {instalments.map((p) => (
-        <BriefRow key={p.label} label={TEXT.instalment} value={`${lkr(p.amountLkr)} · ${p.due ? day(p.due) : ""}`} />
-      ))}
-      {quote.cancellation.length > 0 && (
-        <>
-          <dt>{TEXT.cancellation}</dt>
-          <dd>{quote.cancellation.join(" · ")}</dd>
-        </>
-      )}
-    </dl>
-  );
-}
-
-function Head({ title, chip, tone, sub }: { title: string; chip: string; tone: "good" | "neutral" | "danger"; sub: string }) {
-  return (
-    <header className={hiring.pageHeadText}>
-      <div className={styles.inline}>
-        <h1 className={hiring.pageTitle}>{title}</h1>
-        <Chip tone={tone}>{chip}</Chip>
-      </div>
-      <p className={hiring.lede}>{sub}</p>
-    </header>
-  );
-}
-
-// "Quote sent to Agastra Events" (V51): waiting for the organiser, with a timeline.
-function QuoteWaiting({ request, quote, organiser, now }: { request: IncomingRequest; quote: ProviderQuote; organiser: OrganiserCard; now: Date }) {
-  const sent = daysFrom(now, quote.sentAt) === 0 ? `today, ${formatTime(quote.sentAt)}` : formatShortDate(quote.sentAt);
-  const stamp = (iso: string) => `${formatShortDate(iso)} · ${formatTime(iso)}`;
-  const aside = (
-    <>
-      <Panel title={TEXT.timeline}>
-        <ol className={styles.steps}>
-          <Step title={TEXT.requestReceived} sub={stamp(request.receivedAt)} done />
-          <Step title={TEXT.quoteSent} sub={stamp(quote.sentAt)} done />
-          <Step title={TEXT.organiserDecides} sub={TEXT.acceptOrDecline} next={TEXT.next} />
-        </ol>
-      </Panel>
-      <Panel title={TEXT.outcomes}>
-        <div className={styles.tintRow}>
-          <span className={ui.rowText}>
-            <span className={ui.rowTitle}>{TEXT.ifAccept}</span>
-            <span className={hiring.sub}>{TEXT.ifAcceptText}</span>
-          </span>
-        </div>
-        <div className={styles.tintRow}>
-          <span className={ui.rowText}>
-            <span className={ui.rowTitle}>{TEXT.ifDecline}</span>
-            <span className={hiring.sub}>{TEXT.ifDeclineText}</span>
-          </span>
-        </div>
-      </Panel>
-    </>
-  );
-  return (
-    <Columns aside={aside}>
-      <Head title={TEXT.quoteSentTo(organiser.name)} chip={TEXT.waitingChip} tone="neutral" sub={`${request.eventTitle} · ${day(request.date)} · ${TEXT.sentOn(sent)}`} />
-      <div className={`${styles.banner} ${styles.infoBanner}`}>
-        <span className={styles.dot} aria-hidden="true" />
-        <span className={styles.bannerText}>
-          <span className={ui.rowTitle}>{TEXT.waitingFor(organiser.name)}</span>
-          <span className={hiring.sub}>{TEXT.waitingText}</span>
-        </span>
-      </div>
-      <section className={events.card} aria-labelledby="quote-title">
-        <div className={hiring.cardHead}>
-          <h2 id="quote-title" className={hiring.cardTitle}>
-            {TEXT.yourQuote}
-          </h2>
-          <Chip tone="soft">{TEXT.sentChip}</Chip>
-        </div>
-        <QuoteFacts request={request} quote={quote} />
-      </section>
-      {quote.message && (
-        <section className={events.card} aria-labelledby="message-title">
-          <h2 id="message-title" className={hiring.cardTitle}>
-            {TEXT.yourMessage}
-          </h2>
-          <p className={styles.foot}>{quote.message}</p>
-        </section>
-      )}
-      <div className={styles.buttonRow}>
-        <Link href={routes.vendorArea.quote(request.id)} className={forms.bigButton}>
-          {TEXT.editQuote}
-        </Link>
-        <Link href={routes.vendorArea.messages} className={forms.bigButton}>
-          {TEXT.messageOrganiser}
-        </Link>
-        <form action={withdrawQuote.bind(null, request.id)} className={styles.formFill}>
-          <button type="submit" className={`${forms.bigButton} ${forms.bigButtonDanger}`}>
-            {TEXT.withdraw}
-          </button>
-        </form>
-      </div>
-    </Columns>
-  );
-}
-
-// "Hill Events accepted your quote" (V52), or a request the provider accepted themselves.
-function QuoteAccepted({ request, organiser, state }: { request: IncomingRequest; organiser: OrganiserCard; state: ProviderState }) {
-  const booking = state.bookings.find((b) => b.id === request.bookingId);
-  const quote = request.quote;
-  const [dep, ...rest] = booking?.payments ?? quote?.payments ?? request.payments;
-  const last = rest.at(-1);
-  const decided = quote?.decidedAt ?? booking?.bookedAt ?? request.receivedAt;
-  const aside = (
-    <Panel title={TEXT.addedForYou}>
-      <div className={styles.tintRow}>
-        <span className={ui.rowText}>
-          <span className={ui.rowTitle}>{TEXT.calendar}</span>
-          <span className={hiring.sub}>{TEXT.markedBooked(day(booking?.date ?? request.date))}</span>
-        </span>
-        <Chip tone="soft">{TEXT.auto}</Chip>
-      </div>
-      <div className={styles.tintRow}>
-        <span className={ui.rowText}>
-          <span className={ui.rowTitle}>{TEXT.reminders}</span>
-          <span className={hiring.sub}>{TEXT.remindersText}</span>
-        </span>
-      </div>
-    </Panel>
-  );
-  return (
-    <Columns aside={aside}>
-      <Head
-        title={quote ? TEXT.acceptedYourQuote(organiser.name) : `${request.eventTitle} · ${request.title.toLowerCase()}`}
-        chip={TEXT.bookedChip}
-        tone="good"
-        sub={`${request.eventTitle} · ${request.title.toLowerCase()} · ${day(booking?.date ?? request.date)}`}
-      />
-      <div className={styles.banner}>
-        <span className={styles.dot} aria-hidden="true" />
-        <span className={styles.bannerText}>
-          <span className={ui.rowTitle}>{TEXT.confirmedOnTerms}</span>
-          <span className={hiring.sub}>{TEXT.acceptedOn(`${formatDayMonth(decided)}, ${formatTime(decided)}`, booking?.ref ?? "")}</span>
-        </span>
-      </div>
-      <section className={events.card} aria-labelledby="agreed-title">
-        <div className={hiring.cardHead}>
-          <h2 id="agreed-title" className={hiring.cardTitle}>
-            {TEXT.agreed}
-          </h2>
-          <Chip tone="good">{TEXT.confirmedChip}</Chip>
-        </div>
-        <dl className={events.facts}>
-          <dt>{TEXT.price}</dt>
-          <dd>{lkr(booking?.priceLkr ?? quote?.priceLkr ?? request.budgetLkr)}</dd>
-          {dep && (
-            <>
-              <dt>{TEXT.deposit}</dt>
-              <dd>{[dep.percent ? `${dep.percent}%` : null, lkr(dep.amountLkr), dep.receivedAt ? `received ${formatShortDate(dep.receivedAt)}` : "due now"].filter(Boolean).join(" · ")}</dd>
-            </>
-          )}
-          {last && (
-            <>
-              <dt>{TEXT.finalInstalment}</dt>
-              <dd>{`${lkr(last.amountLkr)} · ${last.due ? day(last.due) : ""}`}</dd>
-            </>
-          )}
-          <dt>{TEXT.cancellation}</dt>
-          <dd>{quote ? TEXT.yourTerms : "As in the request"}</dd>
-        </dl>
-      </section>
-      <div className={styles.pair}>
-        {booking && (
-          <Link href={routes.vendorArea.booking(booking.id)} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-            {TEXT.openBooking}
-          </Link>
-        )}
-        <Link href={routes.vendorArea.messages} className={forms.bigButton}>
-          {TEXT.messageWho(organiser.name)}
-        </Link>
-      </div>
-    </Columns>
-  );
-}
-
-// "Wave Events declined your quote" (V53).
-function QuoteDeclined({ request, quote, organiser }: { request: IncomingRequest; quote: ProviderQuote; organiser: OrganiserCard }) {
-  const aside = (
-    <Panel title={TEXT.rankTitle}>
-      <p className={styles.foot}>{TEXT.rankText}</p>
-    </Panel>
-  );
-  return (
-    <Columns aside={aside}>
-      <Head title={TEXT.declinedYourQuote(organiser.name)} chip={TEXT.declinedChip} tone="danger" sub={`${request.eventTitle} · ${request.title.toLowerCase()} · ${day(request.date)}`} />
-      {quote.note && (
-        <section className={events.card} aria-labelledby="note-title">
-          <h2 id="note-title" className={hiring.cardTitle}>
-            {TEXT.theirNote}
-          </h2>
-          <p className={styles.foot}>{quote.note}</p>
-        </section>
-      )}
-      <section className={events.card} aria-labelledby="quote-title">
-        <div className={hiring.cardHead}>
-          <h2 id="quote-title" className={hiring.cardTitle}>
-            {TEXT.yourQuote}
-          </h2>
-          <Chip tone="danger">{TEXT.declinedChip}</Chip>
-        </div>
-        <QuoteFacts request={request} quote={quote} />
-      </section>
-      <div className={styles.pair}>
-        <Link href={routes.vendorArea.jobs} className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
-          {TEXT.findSimilar}
-        </Link>
-        <Link href={routes.vendorArea.messages} className={forms.bigButton}>
-          {TEXT.messageWho(organiser.name)}
-        </Link>
-      </div>
-    </Columns>
-  );
-}
-
-// A request the provider declined (V50, after sending).
-function YouDeclined({ request, organiser }: { request: IncomingRequest; organiser: OrganiserCard }) {
-  const declined = request.declined;
-  return (
-    <Columns aside={<OrganiserPanel organiser={organiser} short />}>
-      <Head title={`${organiser.name} · ${request.title}`} chip={TEXT.declinedChip} tone="danger" sub={`${request.eventTitle} · ${day(request.date)} · ${lkr(request.budgetLkr)}`} />
-      <section className={events.card} aria-labelledby="declined-title">
-        <h2 id="declined-title" className={hiring.cardTitle}>
-          {TEXT.youDeclined}
-        </h2>
-        {declined && <p className={styles.foot}>{TEXT.youDeclinedText(declined.reason, formatDayMonth(declined.at))}</p>}
-        {declined?.note && (
-          <p className={styles.foot}>
-            <strong>{`${TEXT.noteSent}: `}</strong>
-            {declined.note}
-          </p>
-        )}
-      </section>
-      <Link href={`${routes.vendorArea.requests}?tab=declined`} className={forms.bigButton}>
-        {TEXT.goBack}
-      </Link>
-    </Columns>
   );
 }

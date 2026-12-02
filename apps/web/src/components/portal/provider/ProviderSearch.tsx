@@ -231,7 +231,7 @@ export default function ProviderSearch({ state, query, tab: rawTab, only, now }:
                 {TEXT.tabs.stalls}
               </h2>
               {slots.map((s) => (
-                <Link key={s.id} href={s.invited ? `${routes.vendorArea.stalls}?dialog=invitation&stall=${s.id}` : routes.vendorArea.applyForStall(s.id)} className={hiring.whiteRow}>
+                <Link key={s.id} href={s.invited ? routes.vendorArea.stallInvitations : s.eventId ? routes.vendorArea.applyForStall(s.eventId) : routes.vendorArea.stalls} className={hiring.whiteRow}>
                   <Thumb size={32} />
                   <span className={ui.rowText}>
                     <span className={ui.rowTitle}>{s.eventTitle}</span>

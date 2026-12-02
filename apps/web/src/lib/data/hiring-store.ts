@@ -8,10 +8,23 @@ import type { BookingRequest, JobPost } from "@/lib/data/portal-types";
 
 type Hiring = { requests: BookingRequest[]; jobs: JobPost[] };
 
-const globalStore = globalThis as typeof globalThis & { __tezeraDevHiring?: Hiring };
+const globalStore = globalThis as typeof globalThis & { __tezeraDevHiring?: Hiring; __tezeraDevHiringSeed?: number };
+
+// Raised when portal-samples.ts gains requests or job posts, so a running dev server adds them
+// (keeping the records it has, with their changes) instead of needing a restart.
+const SEED = 2;
 
 function hiring(): Hiring {
   globalStore.__tezeraDevHiring ??= sampleHiring(new Date());
+  if (globalStore.__tezeraDevHiringSeed !== SEED) {
+    const store = globalStore.__tezeraDevHiring;
+    const fresh = sampleHiring(new Date());
+    const requests = new Set(store.requests.map((r) => r.id));
+    const jobs = new Set(store.jobs.map((j) => j.id));
+    store.requests.push(...fresh.requests.filter((r) => !requests.has(r.id)));
+    store.jobs.push(...fresh.jobs.filter((j) => !jobs.has(j.id)));
+    globalStore.__tezeraDevHiringSeed = SEED;
+  }
   return globalStore.__tezeraDevHiring;
 }
 

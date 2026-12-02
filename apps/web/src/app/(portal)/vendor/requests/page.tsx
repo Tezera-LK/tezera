@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Chip, { type ChipTone } from "@/components/portal/Chip";
 import Columns from "@/components/portal/Columns";
 import Panel from "@/components/portal/Panel";
 import Tabs from "@/components/portal/Tabs";
 import Thumb from "@/components/portal/Thumb";
-import hiring from "@/components/portal/hiring/Hiring.module.css";
-import styles from "@/components/portal/provider/Provider.module.css";
 import ui from "@/components/portal/ui.module.css";
-import EmptyState from "@/components/states/EmptyState";
+import styles from "@/components/portal/vendor/Work.module.css";
+import { PageTitle, Tag } from "@/components/portal/vendor/WorkBits";
+import { day, lkr, whenSaid } from "@/components/portal/vendor/workText";
 import { requireRole } from "@/lib/auth/session";
-import { getProviderState } from "@/lib/data/provider";
-import type { IncomingRequest, ProviderState } from "@/lib/data/provider-types";
-import { daysFrom, formatCount, formatShortDate, formatTime } from "@/lib/format";
-import { day, hoursLeft, lkr, noon, organiserName } from "@/lib/provider";
+import { getMyHireProvider, listMyRequests, type ProviderRequest } from "@/lib/data/portal";
+import { colomboDay, formatShortDate } from "@/lib/format";
+import { agreedPrice, hoursLeft, requestGroup, responseRate, type RequestGroup } from "@/lib/provider-work";
 import { routes } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Booking requests" };
@@ -22,180 +20,178 @@ const TEXT = {
   title: "Booking requests",
   lede: "Organisers who want to book you. Reply within 48 hours to keep your response rate up.",
   tabsLabel: "Which requests",
-  all: "All",
-  new: "New",
-  quoted: "Quotes sent",
-  accepted: "Accepted",
-  declined: "Declined",
-  none: "No requests here.",
-  responseRate: "Response rate",
+  tabs: { all: "All", new: "New", quoted: "Quotes sent", accepted: "Accepted", declined: "Declined" },
+  count: (label: string, n: number) => `${label} · ${n}`,
+  sections: { new: "New", quoted: "Quotes sent", accepted: "Accepted", declined: "Declined" },
+  newLine: (event: string, date: string, budget: number, received: string, left: number | null) =>
+    [event, date, `budget ${lkr(budget)}`, `received ${received}`, left !== null && `${left} hours left`].filter(Boolean).join(" · "),
+  quotedLine: (event: string, price: number, sent: string) => `${event} · your quote ${lkr(price)} · sent ${sent}`,
+  acceptedLine: (event: string, price: number, on: string) => `${event} · ${lkr(price)} · booking confirmed ${on}`,
+  declinedLine: (event: string, on: string) => `${event} · you declined ${on}`,
+  cancelledLine: (event: string, on: string) => `${event} · cancelled ${on}`,
+  tag: { new: "New", waiting: "Waiting", declined: "Declined", booked: "Booked", cancelled: "Cancelled" },
+  empty: {
+    all: "No booking requests yet. Organisers find you in provider search and send them here.",
+    new: "Nothing new. Requests organisers send you show up here.",
+    quoted: "No quotes waiting.",
+    accepted: "No accepted requests yet.",
+    declined: "Nothing declined.",
+  },
+  rate: "Response rate",
+  rateText: "Replies within 48 hours over the last 90 days. It feeds your rank score.",
+  rateNone: "Nothing to count yet",
   great: "Great",
-  ok: "Could be better",
-  rateNote: "Replies within 48 hours over the last 90 days. It feeds your rank score.",
+  good: "Good",
+  low: "Low",
   freeDates: "Free dates this month",
   calendar: "Calendar",
-  noFree: "No free weekend days in the next month.",
-  emptyTitle: "No booking requests yet",
-  emptyText: "When an organiser asks to book you, the request shows up here.",
-  received: (when: string) => `received ${when}`,
-  left: (hours: number) => `${hours} hours left`,
-  yourQuote: (amount: string, sent: string) => `your quote ${amount} · sent ${sent}`,
-  confirmed: (amount: string, on: string) => `${amount} · booking confirmed ${on}`,
-  declinedOn: (on: string) => `declined ${on}`,
-  budget: (amount: string) => `budget ${amount}`,
-  chip: { new: "New", waiting: "Waiting", declined: "Declined", booked: "Booked" },
+  noFree: "No free weekend days left this month.",
 } as const;
 
-type Tab = "all" | "new" | "quoted" | "accepted" | "declined";
+type Tab = "all" | RequestGroup;
 const TABS: Tab[] = ["all", "new", "quoted", "accepted", "declined"];
 
-type Props = { searchParams: Promise<{ tab?: string }> };
-
-// Which tab a request is under. A quote the organiser declined still sits under "Quotes sent" on
-// All (V47 shows Wave Events there), but counts as Declined.
-function inTab(r: IncomingRequest, tab: Tab): boolean {
-  if (tab === "all") return true;
-  if (tab === "new") return r.status === "new";
-  if (tab === "quoted") return r.quote !== null && r.status !== "accepted";
-  return r.status === tab;
-}
-
-// Booking requests (Figma V47, F47): new ones, the quotes sent and the ones accepted, with the
-// response rate and the next free dates on the right.
-export default async function RequestsPage({ searchParams }: Props) {
+// Booking requests (Figma F47; V08 for vendors): every request organisers sent you, in groups,
+// with your response rate and free weekend days. ?tab= keeps one group. Requests from a job post
+// (O89) are bookings from the start, so they're on My bookings (F12) instead.
+export default async function BookingRequestsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  // this page's own check: the layout's check doesn't re-run when you move between pages inside it
   const session = await requireRole("vendor", "freelancer");
-  const state = await getProviderState(session);
-  const asked = (await searchParams).tab;
-  const tab: Tab = TABS.find((t) => t === asked) ?? "all";
+  const query = await searchParams;
+  const [all, me] = await Promise.all([listMyRequests(session), getMyHireProvider(session)]);
   const now = new Date();
+  const requests = all.filter((r) => !r.request.fromJob);
+  const tab: Tab = TABS.includes(query.tab as Tab) ? (query.tab as Tab) : "all";
+  const grouped = (g: RequestGroup) => requests.filter((r) => section(r) === g);
+  const counts = { all: requests.length, new: 0, quoted: 0, accepted: 0, declined: 0 };
+  for (const r of requests) counts[requestGroup(r.request)] += 1;
 
-  if (!state) {
-    return (
-      <>
-        <Header />
-        <EmptyState title={TEXT.emptyTitle} description={TEXT.emptyText} />
-      </>
-    );
-  }
-
-  const count = (t: Tab) => state.requests.filter((r) => inTab(r, t)).length;
-  const label = (t: Tab) => (t === "all" || count(t) > 0 ? `${TEXT[t]} · ${formatCount(count(t))}` : TEXT[t]);
-  const shown = state.requests.filter((r) => inTab(r, tab));
-  // on All, three groups as in V47; on a tab, one list
-  const groups: [string | null, IncomingRequest[]][] =
-    tab === "all"
-      ? [
-          [TEXT.new, shown.filter((r) => r.status === "new")],
-          [TEXT.quoted, shown.filter((r) => inTab(r, "quoted"))],
-          [TEXT.accepted, shown.filter((r) => r.status === "accepted")],
-          [TEXT.declined, shown.filter((r) => r.status === "declined" && !r.quote)],
-        ]
-      : [[null, shown]];
+  const shown: RequestGroup[] = tab === "all" ? ["new", "quoted", "accepted", "declined"] : [tab];
+  const rate = responseRate(all.map((r) => r.request), now);
 
   const aside = (
     <>
-      <Panel title={TEXT.responseRate}>
-        <div className={hiring.cardHead}>
-          <p className={hiring.pageTitle}>{`${state.responseRate}%`}</p>
-          <Chip tone={state.responseRate >= 90 ? "good" : "warn"}>{state.responseRate >= 90 ? TEXT.great : TEXT.ok}</Chip>
+      <Panel title={TEXT.rate}>
+        <div className={styles.bigNumber}>
+          <strong>{rate === null ? "–" : `${rate}%`}</strong>
+          {rate !== null && (
+            <Tag tone={rate >= 90 ? "good" : rate >= 70 ? "blue" : "warn"}>{rate >= 90 ? TEXT.great : rate >= 70 ? TEXT.good : TEXT.low}</Tag>
+          )}
         </div>
-        <p className={styles.foot}>{TEXT.rateNote}</p>
+        <p className={styles.panelText}>{rate === null ? TEXT.rateNone : TEXT.rateText}</p>
       </Panel>
       <Panel title={TEXT.freeDates} link={{ label: TEXT.calendar, href: routes.vendorArea.availability }}>
-        <FreeDates state={state} now={now} />
+        <FreeDays busy={me?.bookedDates ?? []} now={now} />
       </Panel>
     </>
   );
 
   return (
     <Columns aside={aside}>
-      <Header />
+      <PageTitle title={TEXT.title} lede={TEXT.lede} />
       <Tabs
         label={TEXT.tabsLabel}
         current={tab}
-        tabs={TABS.map((t) => ({ key: t, label: label(t), href: t === "all" ? routes.vendorArea.requests : `${routes.vendorArea.requests}?tab=${t}` }))}
+        tabs={TABS.map((t) => ({
+          key: t,
+          label: TEXT.count(TEXT.tabs[t], t === "all" ? counts.all : counts[t]),
+          href: t === "all" ? routes.vendorArea.requests : `${routes.vendorArea.requests}?tab=${t}`,
+        }))}
       />
-      {shown.length === 0 && <p className={ui.muted}>{TEXT.none}</p>}
-      {groups.map(([title, list]) =>
-        list.length === 0 ? null : (
-          <section key={title ?? "list"} className={styles.stack} aria-label={title ?? TEXT[tab]}>
-            {title && <h2 className={styles.groupLabel}>{title}</h2>}
-            <ul className={ui.rows}>
+      {requests.length === 0 || (tab !== "all" && counts[tab] === 0) ? (
+        <p className={ui.muted}>{TEXT.empty[tab]}</p>
+      ) : (
+        shown.map((g) => {
+          const list = tab === "all" ? grouped(g) : requests.filter((r) => requestGroup(r.request) === g);
+          if (list.length === 0) return null;
+          return (
+            <section key={g} className={styles.group} aria-labelledby={`group-${g}`}>
+              <h2 id={`group-${g}`} className={ui.sectionTitle}>
+                {TEXT.sections[g]}
+              </h2>
               {list.map((r) => (
-                <li key={r.id}>
-                  <RequestRow request={r} state={state} now={now} />
-                </li>
+                <RequestCard key={r.request.id} item={r} now={now} />
               ))}
-            </ul>
-          </section>
-        ),
+            </section>
+          );
+        })
       )}
     </Columns>
   );
 }
 
-function Header() {
-  return (
-    <header className={hiring.pageHeadText}>
-      <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-      <p className={hiring.lede}>{TEXT.lede}</p>
-    </header>
-  );
+// On the All tab a quote the organiser declined stays under Quotes sent, as F47 shows Wave Events.
+function section({ request }: ProviderRequest): RequestGroup {
+  return request.status === "declined" && request.quote ? "quoted" : requestGroup(request);
 }
 
-// "Agastra Events · Crew catering" over its event, date and where it stands (V47).
-function RequestRow({ request: r, state, now }: { request: IncomingRequest; state: ProviderState; now: Date }) {
-  const organiser = organiserName(state, r.organiserId);
-  const receivedDay = daysFrom(now, r.receivedAt);
-  const received =
-    receivedDay === 0 ? `today, ${formatTime(r.receivedAt)}` : receivedDay === -1 ? "yesterday" : formatShortDate(r.receivedAt);
-  let detail: string;
-  let chip: [ChipTone, string];
-  if (r.status === "new") {
-    const left = hoursLeft(r.receivedAt, now);
-    detail = [r.eventTitle, day(r.date), TEXT.budget(lkr(r.budgetLkr)), TEXT.received(received), receivedDay < 0 && left > 0 ? TEXT.left(left) : null]
-      .filter(Boolean)
-      .join(" · ");
-    chip = ["soft", TEXT.chip.new];
-  } else if (r.status === "accepted") {
-    detail = [r.eventTitle, TEXT.confirmed(lkr(r.quote?.priceLkr ?? r.budgetLkr), formatShortDate(r.quote?.decidedAt ?? r.receivedAt))].join(" · ");
-    chip = ["good", TEXT.chip.booked];
-  } else if (r.quote) {
-    detail = [r.eventTitle, TEXT.yourQuote(lkr(r.quote.priceLkr), formatShortDate(r.quote.sentAt))].join(" · ");
-    chip = r.status === "declined" ? ["danger", TEXT.chip.declined] : ["neutral", TEXT.chip.waiting];
-  } else {
-    detail = [r.eventTitle, day(r.date), TEXT.declinedOn(formatShortDate(r.declined?.at ?? r.receivedAt))].join(" · ");
-    chip = ["danger", TEXT.chip.declined];
+// One request (F47): an 80px white card with the organiser's circle, "Islander Events Lanka · Stage
+// photography", the line under it and its tag. It opens the request (F08, F51, F52, F53).
+function RequestCard({ item, now }: { item: ProviderRequest; now: Date }) {
+  const { request, event, organiser } = item;
+  const service = request.brief.service;
+  const title = [organiser.name, service].filter(Boolean).join(" · ");
+  let line: string;
+  let tag: React.ReactNode;
+  switch (request.status) {
+    case "waiting": {
+      const sameDay = colomboDay(request.sentAt) === colomboDay(now);
+      line = TEXT.newLine(event.title, day(request.date), request.budgetLkr, whenSaid(request.sentAt, now), sameDay ? null : hoursLeft(request, now));
+      tag = <Tag tone="blue">{TEXT.tag.new}</Tag>;
+      break;
+    }
+    case "quoted":
+      line = TEXT.quotedLine(event.title, request.quote?.priceLkr ?? 0, formatShortDate(request.quote?.sentAt ?? request.answeredAt ?? request.sentAt));
+      tag = <Tag tone="plain">{TEXT.tag.waiting}</Tag>;
+      break;
+    case "accepted":
+      line = TEXT.acceptedLine(event.title, agreedPrice(request), formatShortDate(request.answeredAt ?? request.sentAt));
+      tag = <Tag tone="good">{TEXT.tag.booked}</Tag>;
+      break;
+    case "cancelled":
+      line = TEXT.cancelledLine(event.title, formatShortDate(request.cancelledAt ?? request.sentAt));
+      tag = <Tag tone="plain">{TEXT.tag.cancelled}</Tag>;
+      break;
+    default:
+      line = request.quote
+        ? TEXT.quotedLine(event.title, request.quote.priceLkr, formatShortDate(request.quote.sentAt ?? request.sentAt))
+        : TEXT.declinedLine(event.title, formatShortDate(request.answeredAt ?? request.sentAt));
+      tag = <Tag tone="danger">{TEXT.tag.declined}</Tag>;
   }
   return (
-    <Link href={routes.vendorArea.request(r.id)} className={styles.bigRow}>
-      <Thumb size={40} shape="round" />
-      <span className={ui.rowText}>
-        <span className={styles.bigRowTitle}>{`${organiser} · ${r.title}`}</span>
-        <span className={hiring.sub}>{detail}</span>
+    <Link href={routes.vendorArea.request(request.id)} className={styles.listCard}>
+      <Thumb size={48} shape="round" />
+      <span>
+        <span className={styles.listTitle}>{title}</span>
+        <span className={styles.listSub} style={{ display: "block" }}>
+          {line}
+        </span>
       </span>
-      <Chip tone={chip[0]}>{chip[1]}</Chip>
+      {tag}
     </Link>
   );
 }
 
-// The next three weekend days in the coming month with nothing on the calendar.
-function FreeDates({ state, now }: { state: ProviderState; now: Date }) {
-  const taken = new Set(state.calendar.map((m) => m.date));
+// "Sat 5 Dec  Sun 6 Dec  Sat 19 Dec" (F47): the weekend days left this month you have nothing on.
+function FreeDays({ busy, now }: { busy: string[]; now: Date }) {
+  const today = colomboDay(now);
+  const [y, m] = today.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const free: string[] = [];
-  for (let i = 1; i <= 31 && free.length < 3; i++) {
-    const date = new Date(now.getTime() + i * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Colombo" });
-    const weekday = new Date(noon(date)).getUTCDay();
-    if ((weekday === 6 || weekday === 0) && !taken.has(date)) free.push(date);
+  for (let d = Number(today.slice(8)); d <= last && free.length < 3; d++) {
+    const date = `${today.slice(0, 8)}${String(d).padStart(2, "0")}`;
+    const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+    if ((weekday === 0 || weekday === 6) && !busy.includes(date)) free.push(date);
   }
-  if (free.length === 0) return <p className={styles.foot}>{TEXT.noFree}</p>;
+  if (free.length === 0) return <p className={styles.panelText}>{TEXT.noFree}</p>;
   return (
-    <ul className={ui.chipList}>
+    <div className={styles.dayChips}>
       {free.map((date) => (
-        <li key={date}>
-          <span className={styles.pill}>{day(date)}</span>
-        </li>
+        <Link key={date} href={`${routes.vendorArea.availability}?month=${date.slice(0, 7)}`} className={ui.searchChip} aria-label={`${day(date)}, free`}>
+          {day(date)}
+        </Link>
       ))}
-    </ul>
+    </div>
   );
 }
+

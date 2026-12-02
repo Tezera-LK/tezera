@@ -477,6 +477,9 @@ const DIALOG_TEXT = {
   hideAll: "Hide whole listing",
   showAll: "Show whole listing",
   hiddenNote: "Hidden from the event page and the map.",
+  // the vendor's "Save and ask to show it again" (V82)
+  askedNote: (vendor: string) => `${vendor} edited the listing and asked you to show it again.`,
+  soldOut: "sold out",
   done: "Done",
 } as const;
 
@@ -710,14 +713,18 @@ function ListingDialog({ event, stall, close }: { event: ManagedEvent; stall: Ap
   return (
     <Dialog title={title} subtitle={DIALOG_TEXT.listingSubtitle(stall.type)} closeHref={close} closeLabel={DIALOG_TEXT.close} narrow>
       <p className={styles.blurb}>{listing.blurb}</p>
-      {stall.hidden && <p className={styles.note}>{DIALOG_TEXT.hiddenNote}</p>}
+      {stall.hidden && (
+        <p className={styles.note}>
+          {listing.showAsked ? `${DIALOG_TEXT.hiddenNote} ${DIALOG_TEXT.askedNote(stall.vendor.name)}` : DIALOG_TEXT.hiddenNote}
+        </p>
+      )}
       <ul className={styles.items}>
         {listing.items.map((item) => (
           <li key={item.id} className={`${styles.item} ${item.note && !item.hidden ? styles.itemFlagged : ""} ${item.hidden ? styles.itemHidden : ""}`}>
             <span className={ui.rowText}>
               <span className={ui.rowTitle}>{item.name}</span>
               <span className={styles.itemMeta}>
-                {[item.kind, item.note, item.hidden && DIALOG_TEXT.hidden].filter(Boolean).join(" · ")}
+                {[item.kind, item.note, item.soldOut && DIALOG_TEXT.soldOut, item.hidden && DIALOG_TEXT.hidden].filter(Boolean).join(" · ")}
               </span>
             </span>
             <span className={styles.price}>{lkr(item.priceLkr)}</span>

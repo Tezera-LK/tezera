@@ -222,6 +222,9 @@ export type Question = {
   askedAt: string;
   answer: string | null;
   answeredAt: string | null;
+  // the vendor or provider id of a vendor or freelancer who asked from the portal (V89, F89), so
+  // their page can say "You asked"; left out for questions from the public event page
+  askedById?: string;
 };
 
 // one thread on the event's discussion board (O16). Read-only until the People slice (O25, O93).
@@ -287,11 +290,60 @@ export type StallApplication = {
   message: string;
   // the fee offered with an invitation; applications pay the slot's fee
   feeLkr?: number;
+  // what an invitation adds about the stall (V76: "Setup", "Power", "Expected crowd"); each row
+  // shows only when it's filled in
+  offer?: { setup?: string; power?: string; crowd?: string };
+};
+
+// an application the organiser rejected (O76), kept so the vendor sees it and why (V75). A fee
+// paid before the rejection is what "Paid but no stall?" (V83) reports.
+export type RejectedStall = {
+  id: string;
+  vendor: StallVendor;
+  type: StallType;
+  appliedAt: string;
+  rejectedAt: string;
+  // the reason the organiser picked, e.g. "Slots are full"
+  reason: string;
+  // the organiser's note to the vendor, "" when they wrote none
+  note: string;
+  feePaid?: { amountLkr: number; at: string; receipt: string };
+};
+
+// "Paid but no stall?" (V83): a vendor's report for an admin (EN-09 hands it to one)
+export type StallDispute = {
+  id: string;
+  vendorId: string;
+  text: string;
+  receipt: string | null;
+  at: string;
 };
 
 // one thing on an approved vendor's menu or price list (O74). `note` says why the organiser
-// might hide it, e.g. it breaks one of the event's rules.
-export type ListingItem = { id: string; name: string; kind: string; priceLkr: number; hidden: boolean; note?: string };
+// might hide it, e.g. it breaks one of the event's rules. The vendor sets the rest on their
+// listing page (V15, V77): `keywords` are the words guests' item search finds it by, and a
+// `soldOut` item stays listed but leaves item search until the vendor switches it back.
+export type ListingItem = {
+  id: string;
+  name: string;
+  kind: string;
+  priceLkr: number;
+  hidden: boolean;
+  note?: string;
+  keywords?: string[];
+  soldOut?: boolean;
+};
+
+// what an approved vendor shows at one event (V15, O74): the 120-character blurb on the map and
+// the event page, and their items. `useProfilePrices` is V15's "Use prices from my profile"
+// switch; `showAsked` is when the vendor last asked the organiser to show a hidden listing
+// again (V82), cleared when the organiser shows it.
+export type StallListing = {
+  blurb: string;
+  items: ListingItem[];
+  useProfilePrices?: boolean;
+  showAsked?: string;
+};
 
 // a vendor with a stall. `number` is their place on the venue map ("B-14"); null until given one.
 export type ApprovedStall = {
@@ -301,7 +353,7 @@ export type ApprovedStall = {
   number: string | null;
   fee: "paid" | "paid-outside" | "due";
   feeDue: string;
-  listing: { blurb: string; items: ListingItem[] } | null;
+  listing: StallListing | null;
   // the organiser hid the whole listing from the event page
   hidden: boolean;
 };
@@ -316,6 +368,44 @@ export type EventStalls = {
   // stall fees paid so far, in the app or outside it
   collected: { paid: number; amountLkr: number };
   zones: Record<StallType, StallZone>;
+  // rejected applications and vendors' reports (V75, V83); the organiser's Stalls tab doesn't list them
+  rejected?: RejectedStall[];
+  disputes?: StallDispute[];
+};
+
+// ---------- A vendor's or freelancer's view of an event (V07, V14, V74–V89, F07–F89) ----------
+
+// who runs the event, for "Check the organiser" (V07, F07, V76)
+export type EventOrganiser = {
+  name: string;
+  // their public page (/organisers/…)
+  id: string;
+  verified: boolean;
+  // ★ from providers and how many reviews; null when there are none yet
+  rating: number | null;
+  reviews: number | null;
+  pastEvents: number;
+  // the year of their first event on Tezera, e.g. "2023"; null when they have none
+  since: string | null;
+};
+
+// one event as the signed-in vendor or freelancer sees it, with their own records on it
+export type ProviderEvent = {
+  event: ManagedEvent;
+  organiser: EventOrganiser;
+  // stall slots and the vendors with a stall the public can see (not hidden by the organiser)
+  slots: StallSlot[];
+  vendors: ApprovedStall[];
+  // the signed-in vendor's own records here; all null for a freelancer
+  myStall: ApprovedStall | null;
+  myApplication: StallApplication | null;
+  myInvitation: StallApplication | null;
+  // the signed-in freelancer's booking here (accepted); null for a vendor
+  myBooking: BookingRequest | null;
+  // the payments made on that booking, to tell which instalment is due (lib/bookings.ts)
+  bookingRecords: PaymentRecord[];
+  // posts on the event's board (V88, F07)
+  boardPosts: number;
 };
 
 // ---------- Hiring (O14, O17–O21, O77–O79, O89) ----------
@@ -372,6 +462,10 @@ export type OwnQuote = {
   payments: PaymentPart[];
   cancellation: string;
   message: string;
+  // what the price covers (F09's "What it includes") and when the provider sent it (F51); left out
+  // on quotes made before the provider side existed
+  includes?: string;
+  sentAt?: string;
 };
 
 // a booking request (O19), and the booking it becomes once accepted (O14 "Confirmed bookings")
@@ -402,10 +496,17 @@ export type BookingRequest = {
   cancelledAt?: string | null;
   cancelReason?: string;
   cancelNote?: string;
-  // new terms the organiser proposed and the provider hasn't answered yet (O83)
+  // new terms one side proposed and the other hasn't answered yet (O83, F65, F67)
   proposedTerms?: ProposedTerms | null;
-  // problems reported to an admin (O87)
-  reports?: { reason: string; text: string; at: string }[];
+  // problems reported to an admin (O87, F72); `by` is left out on the organiser's own reports
+  reports?: { reason: string; text: string; at: string; by?: "organiser" | "provider" }[];
+  // ---- the provider's side (F47–F73); left out until something happens ----
+  // why the provider declined the request, and their note to the organiser (F50); or the
+  // organiser's note when they declined the provider's quote (F53)
+  declineReason?: string;
+  declineNote?: string;
+  // payment reminders the provider sent about an overdue instalment (F73)
+  remindedAt?: string[];
 };
 
 // "Propose new terms" (O83): a new price, times and instalments, for the provider to accept
@@ -416,6 +517,12 @@ export type ProposedTerms = {
   payments: PaymentPart[];
   note: string;
   sentAt: string;
+  // who proposed them: the organiser (O83, F67) unless it says provider (F65, F66)
+  by?: "organiser" | "provider";
+  // a new date (F67, "Sun 20 Dec → Sun 27 Dec"); left out when the date stays
+  date?: string;
+  // new cancellation terms (F65's "Change them"); left out when they stay
+  cancellation?: string;
 };
 
 // a provider's quote on a job post (O21)
@@ -425,6 +532,13 @@ export type JobQuote = {
   priceLkr: number;
   message: string;
   status: "open" | "accepted" | "not-chosen";
+  // the provider's payment and cancellation terms (F11) and when they sent it; left out on the
+  // organiser side's older samples
+  payments?: PaymentPart[];
+  cancellation?: string;
+  sentAt?: string;
+  // when the organiser chose or passed on it (F60, F61)
+  decidedAt?: string;
 };
 
 // a job post (O20): providers who match send quotes until it closes
@@ -446,6 +560,24 @@ export type JobPost = {
   // how many matching providers it was shown to (O79)
   seenBy: number;
   quotes: JobQuote[];
+  // quotes a provider took back before the organiser decided (F59 "Withdrawn"); they no longer
+  // show to the organiser
+  withdrawn?: { providerId: string; priceLkr: number; at: string }[];
+  // providers who saved the post for later (F10's Save, F59's Saved tab)
+  savedBy?: string[];
+};
+
+// ---------- A provider's availability (F17, F42) ----------
+
+// Days a vendor or freelancer marked on their calendar, from and to as date inputs give them
+// ("2026-12-25"). Organiser search (O17) treats them, and confirmed bookings, as busy.
+export type MarkedDays = {
+  id: string;
+  from: string;
+  to: string;
+  kind: "booked" | "unavailable";
+  // only the provider sees it
+  note: string;
 };
 
 // ---------- Payments (O60–O65) ----------
@@ -518,7 +650,7 @@ export type OrganiserProfile = {
   phone: string;
   email: string;
   website: string;
-  // "agastra", for tezera.lk/agastra; it can change once every 30 days
+  // "islander", for tezera.lk/islander; it can change once every 30 days
   shortLink: string;
   shortLinkChangedAt: string | null;
   // what shows on the public profile (O42's switches)

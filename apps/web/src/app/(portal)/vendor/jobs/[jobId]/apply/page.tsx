@@ -3,176 +3,120 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import Columns from "@/components/portal/Columns";
 import Panel from "@/components/portal/Panel";
-import events from "@/components/portal/events/EventPages.module.css";
+import Thumb from "@/components/portal/Thumb";
 import forms from "@/components/portal/forms.module.css";
-import hiring from "@/components/portal/hiring/Hiring.module.css";
-import OrganiserPanel from "@/components/portal/provider/OrganiserPanel";
-import styles from "@/components/portal/provider/Provider.module.css";
-import ui from "@/components/portal/ui.module.css";
+import QuoteFields, { readQuoteQuery, type QuoteQuery } from "@/components/portal/vendor/QuoteFields";
+import styles from "@/components/portal/vendor/Work.module.css";
+import { Banner, Card, Facts, OrganiserCheck, WorkHead } from "@/components/portal/vendor/WorkBits";
+import { day, lkr } from "@/components/portal/vendor/workText";
 import { requireRole } from "@/lib/auth/session";
-import { getProviderState } from "@/lib/data/provider";
-import { formatCount, formatTime } from "@/lib/format";
-import { day, lkr } from "@/lib/provider";
+import { getMyHireProvider, getMyJob } from "@/lib/data/portal";
+import type { OwnQuote } from "@/lib/data/portal-types";
+import { colomboDay, formatTime } from "@/lib/format";
+import { checkPayments, myQuote, takesQuotes } from "@/lib/provider-work";
 import { routes } from "@/lib/routes";
-import { applyToJob } from "../../actions";
+import { applyToJob } from "../../../work-actions";
 
 export const metadata: Metadata = { title: "Apply with a quote" };
 
 const TEXT = {
   title: "Apply with a quote",
+  lede: (job: string, organiser: string) => `${job} · ${organiser}`,
   thePost: "The post",
   event: "Event",
   requirements: "Requirements",
   budgetRange: "Budget range",
   deadline: "Quote deadline",
-  yourQuote: "Your quote",
-  price: "Price",
-  depositPercent: "Deposit (% on confirm)",
-  final: "Final instalment",
-  due: "Due date",
-  cancellation: "Cancellation terms",
-  ifOrganiser: "If the organiser cancels within 7 days",
-  keepDeposit: "You keep the deposit",
-  ifYou: "If you cancel",
-  fullRefund: "Full refund of anything paid",
+  sees: "The organiser sees",
+  meLine: (verified: boolean, rating: number, reviews: number, badge: string | null) =>
+    [verified ? "Verified" : "Not verified", `★ ${rating} (${reviews})`, badge].filter(Boolean).join(" · "),
+  seesText: "Your profile, portfolio and reviews are shown next to your quote.",
+  checkOrganiser: "Check the organiser",
   message: "Message",
-  attach: "+ Attach file",
-  attachNote: "Files can be attached once storage is connected (EN-03).",
+  messagePlaceholder: "I shot the TechLK meetup in March (photos in my portfolio). A second shooter and same-night edits are included.",
+  notAddUp: "The payments do not add up",
+  notAddUpText: (total: number, price: number) => `Deposit and instalments come to ${lkr(total)}, but your price is ${lkr(price)}.`,
+  fixFirst: "Some details need fixing",
+  fixFirstText: "They're marked below.",
   send: "Send application",
   cancel: "Cancel",
-  sees: "The organiser sees",
-  seesNote: "Your profile, portfolio and reviews are shown next to your quote.",
-  errors: {
-    price: "Enter your price in rupees.",
-    deposit: "The deposit is a share of the price, from 0 to 100%.",
-    final: "Add the final instalment and when it is due.",
-    due: "The final instalment must be due before the event.",
-    total: "The deposit and the final instalment must add up to your price.",
-  } as Record<string, string>,
+  saveError: "That didn't save. Saving needs the backend (EN-03), which isn't connected yet.",
 } as const;
 
-type Props = { params: Promise<{ jobId: string }>; searchParams: Promise<Record<string, string | undefined>> };
+type Props = { params: Promise<{ jobId: string }>; searchParams: Promise<QuoteQuery & { check?: string; error?: string }> };
 
-const digits = (v?: string) => Number((v ?? "").replace(/[^\d]/g, "")) || 0;
-
-// "Apply with a quote" (Figma V11, F11): the post on top, then the provider's price, payment
-// terms, cancellation terms and message.
+// "Apply with a quote" (Figma F11): the post in short, your price and payments, the cancellation
+// terms and a message, with what the organiser sees beside it. Sending again before the organiser
+// decides replaces your quote (F58's "Edit your quote").
 export default async function ApplyPage({ params, searchParams }: Props) {
   const session = await requireRole("vendor", "freelancer");
   const { jobId } = await params;
-  const state = await getProviderState(session);
-  const job = state?.jobs.find((j) => j.id === jobId);
-  if (!state || !job) notFound();
-  if (job.application && job.application.status !== "withdrawn") redirect(routes.vendorArea.job(job.id));
-  const organiser = state.organisers.find((o) => o.id === job.organiserId);
-  const q = await searchParams;
+  const query = await searchParams;
+  const [item, me] = await Promise.all([getMyJob(session, jobId), getMyHireProvider(session)]);
+  if (!item || !me) notFound();
+  const { job, event, organiser } = item;
+  const mine = myQuote(job, me.id);
+  if (!takesQuotes(job) || (mine && mine.status !== "open")) redirect(routes.vendorArea.job(job.id));
 
-  const startPrice = Math.round((job.budgetMinLkr + job.budgetMaxLkr) / 2 / 10_000) * 10_000;
-  const price = q.price ?? String(startPrice);
-  const percent = q.depositPercent ?? "30";
-  const depositLkr = Math.round((digits(price) * digits(percent)) / 100);
-  const final = q.final ?? String(digits(price) - depositLkr);
-  // a week before the event by default
-  const due = q.due ?? new Date(Date.parse(`${job.date}T12:00:00+05:30`) - 3 * 86_400_000).toISOString().slice(0, 10);
+  const earlier: OwnQuote | null = mine ? { priceLkr: mine.priceLkr, payments: mine.payments ?? [], cancellation: mine.cancellation ?? "", message: mine.message } : null;
+  const start = earlier ?? {
+    priceLkr: job.budgetMaxLkr,
+    payments: [
+      { label: "Deposit", amountLkr: Math.round(job.budgetMaxLkr * 0.3), due: "" },
+      { label: "Final instalment", amountLkr: job.budgetMaxLkr - Math.round(job.budgetMaxLkr * 0.3), due: job.date },
+    ],
+    cancellation: "",
+    message: "",
+  };
+  const values = readQuoteQuery(query, earlier ?? { ...start, cancellation: "Deposit kept if they cancel within 7 days · Full refund if you cancel" }, job.budgetMaxLkr, start.payments);
+  if (!earlier && query.price === undefined) values.message = "";
+  const checking = query.check === "1";
+  const check = checkPayments(values.priceLkr, values.payments, job.date, colomboDay(new Date()));
+  const errors = checking ? check.errors : {};
+  if (checking && (values.message.length < 3 || values.message.length > 1000)) errors.message = "Write a short message, 3 to 1,000 characters.";
 
   const aside = (
     <>
       <Panel title={TEXT.sees}>
-        <div className={styles.tintRow}>
-          <span className={ui.rowText}>
-            <span className={ui.rowTitle}>{`${state.profile.name} ✓`}</span>
-            <span className={hiring.sub}>{`Verified · ★ ${state.profile.rating} (${state.profile.reviews}) · ${state.profile.badge}`}</span>
+        <div className={styles.panelRow}>
+          <Thumb size={40} shape="round" />
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>{me.name}</span>
+            <span className={styles.rowSub}>{TEXT.meLine(me.verified, me.rating, me.reviews, me.badge)}</span>
           </span>
         </div>
-        <p className={styles.foot}>{TEXT.seesNote}</p>
+        <p className={styles.panelText}>{TEXT.seesText}</p>
       </Panel>
-      {organiser && <OrganiserPanel organiser={organiser} short />}
+      <OrganiserCheck organiser={organiser} title={TEXT.checkOrganiser} short />
     </>
   );
 
   return (
     <Columns aside={aside}>
-      <header className={hiring.pageHeadText}>
-        <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-        <p className={hiring.lede}>{`${job.title} · ${organiser?.name ?? ""}`}</p>
-      </header>
-      {q.error && TEXT.errors[q.error] && (
-        <p className={forms.error} role="alert">
-          {TEXT.errors[q.error]}
-        </p>
-      )}
-      <section className={events.card} aria-labelledby="post-title">
-        <h2 id="post-title" className={hiring.cardTitle}>
-          {TEXT.thePost}
-        </h2>
-        <dl className={events.facts}>
-          <dt>{TEXT.event}</dt>
-          <dd>{`${job.eventTitle} · ${day(job.date)} · ${job.venue}`}</dd>
-          <dt>{TEXT.requirements}</dt>
-          <dd>{job.brief.deliverables}</dd>
-          <dt>{TEXT.budgetRange}</dt>
-          <dd>{`${lkr(job.budgetMinLkr)} – ${formatCount(job.budgetMaxLkr)}`}</dd>
-          <dt>{TEXT.deadline}</dt>
-          <dd>{`${day(job.quotesBy.slice(0, 10))} · ${formatTime(job.quotesBy)}`}</dd>
-        </dl>
-      </section>
-
-      <form action={applyToJob.bind(null, job.id)} className={styles.stack}>
-        <section className={forms.card} aria-labelledby="quote-title">
-          <h2 id="quote-title" className={hiring.cardTitle}>
-            {TEXT.yourQuote}
-          </h2>
-          <div className={forms.row2}>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.price}</span>
-              <input name="price" inputMode="numeric" required defaultValue={price} className={forms.input} />
-            </label>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.depositPercent}</span>
-              <input name="depositPercent" inputMode="numeric" required defaultValue={percent} className={forms.input} />
-              <span className={forms.hint}>{lkr(depositLkr)}</span>
-            </label>
-          </div>
-          <div className={forms.row2}>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.final}</span>
-              <input name="final" inputMode="numeric" required defaultValue={final} className={forms.input} />
-            </label>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.due}</span>
-              <input name="due" type="date" required defaultValue={due} max={job.date} className={forms.input} />
-            </label>
-          </div>
-        </section>
-        <section className={forms.card} aria-labelledby="cancel-title">
-          <h2 id="cancel-title" className={hiring.cardTitle}>
-            {TEXT.cancellation}
-          </h2>
-          <div className={styles.greyRow}>
-            <span className={ui.rowText}>
-              <span className={ui.rowTitle}>{TEXT.ifOrganiser}</span>
-            </span>
-            <span className={styles.amount}>{TEXT.keepDeposit}</span>
-          </div>
-          <div className={styles.greyRow}>
-            <span className={ui.rowText}>
-              <span className={ui.rowTitle}>{TEXT.ifYou}</span>
-            </span>
-            <span className={styles.amount}>{TEXT.fullRefund}</span>
-          </div>
-        </section>
-        <section className={forms.card} aria-labelledby="message-title">
-          <label className={forms.field}>
-            <span id="message-title" className={hiring.cardTitle}>
-              {TEXT.message}
-            </span>
-            <textarea name="message" rows={3} defaultValue={q.message ?? ""} className={forms.input} />
-          </label>
-          <span className={`${ui.textLink} ${ui.soon}`} title={TEXT.attachNote}>
-            {TEXT.attach}
-          </span>
-        </section>
-        <div className={styles.pair}>
+      <form action={applyToJob.bind(null, job.id)} className={styles.form}>
+        <WorkHead back={routes.vendorArea.job(job.id)} title={TEXT.title} lede={TEXT.lede(job.title, organiser.name)} />
+        {query.error === "save" && (
+          <p className={forms.alert} role="alert">
+            {TEXT.saveError}
+          </p>
+        )}
+        {checking && errors.total !== undefined ? (
+          <Banner tone="warn" title={TEXT.notAddUp} detail={TEXT.notAddUpText(check.total, values.priceLkr)} />
+        ) : (
+          Object.keys(errors).length > 0 && <Banner tone="warn" title={TEXT.fixFirst} detail={TEXT.fixFirstText} />
+        )}
+        <Card title={TEXT.thePost} tint>
+          <Facts
+            rows={[
+              [TEXT.event, [event.title, day(job.date), event.venueName].filter(Boolean).join(" · ")],
+              [TEXT.requirements, [job.brief.service, job.brief.audience && `for ${job.brief.audience}`, job.brief.deliverables].filter(Boolean).join(", ")],
+              [TEXT.budgetRange, `${lkr(job.budgetMinLkr)} – ${job.budgetMaxLkr.toLocaleString("en-GB")}`],
+              [TEXT.deadline, `${day(colomboDay(job.closesAt))} · ${formatTime(job.closesAt)}`],
+            ]}
+          />
+        </Card>
+        <QuoteFields values={values} errors={errors} eventDate={job.date} cancelKeys={["late7", "you"]} messageTitle={TEXT.message} attach apply />
+        <div className={`${styles.actions} ${styles.actionsForm}`}>
           <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
             {TEXT.send}
           </button>

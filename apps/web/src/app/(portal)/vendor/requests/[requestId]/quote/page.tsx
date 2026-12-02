@@ -3,224 +3,140 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import Columns from "@/components/portal/Columns";
 import Panel from "@/components/portal/Panel";
-import events from "@/components/portal/events/EventPages.module.css";
+import Thumb from "@/components/portal/Thumb";
 import forms from "@/components/portal/forms.module.css";
-import hiring from "@/components/portal/hiring/Hiring.module.css";
-import styles from "@/components/portal/provider/Provider.module.css";
 import ui from "@/components/portal/ui.module.css";
+import QuoteFields, { readQuoteQuery, type QuoteQuery } from "@/components/portal/vendor/QuoteFields";
+import styles from "@/components/portal/vendor/Work.module.css";
+import { Banner, NotePanel, PanelRow, WorkHead } from "@/components/portal/vendor/WorkBits";
+import { day, lkr } from "@/components/portal/vendor/workText";
 import { requireRole } from "@/lib/auth/session";
-import { getProviderState } from "@/lib/data/provider";
-import { day, lkr } from "@/lib/provider";
+import { getMyHireProvider, getMyRequest } from "@/lib/data/portal";
+import { colomboDay } from "@/lib/format";
+import { checkPayments } from "@/lib/provider-work";
 import { routes } from "@/lib/routes";
-import { sendQuote } from "../../actions";
+import { sendQuote } from "../../../work-actions";
 
 export const metadata: Metadata = { title: "Send your own quote" };
 
 const TEXT = {
   title: "Send your own quote",
-  replyTo: (name: string, event: string, date: string) => `Reply to ${name} · ${event}, ${date}`,
-  price: "Price",
-  yourPrice: "Your price",
-  includes: "What it includes",
-  theirBudget: (amount: string) => `Their budget is ${amount}`,
-  paymentTerms: "Payment terms",
-  replaceTheirs: "Your terms replace theirs if they accept",
-  deposit: "Deposit",
-  depositPercent: "Deposit (% of the price)",
-  depositDue: "Deposit due",
-  whenAccept: "When they accept",
-  instalment: (n: number) => `Instalment ${n}`,
-  dueDate: "Due date",
-  mustBeBefore: (date: string) => `Must be before the event on ${date}`,
-  addInstalment: "+ Add an instalment",
-  cancellationTerms: "Cancellation terms",
-  cancel7: "If the organiser cancels within 7 days",
-  cancel72: "If the organiser cancels within 72 hours",
-  cancelYou: "If you cancel",
-  message: "Message to the organiser",
-  send: "Send quote",
-  cancel: "Cancel",
-  seesTitle: (name: string) => `What ${name} sees`,
+  lede: (organiser: string, event: string, date: string) => `Reply to ${organiser} · ${event}, ${date}`,
+  sees: (name: string) => `What ${name} sees`,
+  meLine: (rating: number, badge: string | null, role: string) => [`★ ${rating}`, badge, role].filter(Boolean).join(" · "),
   quote: "Quote",
+  depositShare: (share: string) => `Deposit ${share}`,
+  onAccept: "on accept",
   cancellation: "Cancellation",
   yourTerms: "Your terms",
-  happensTitle: "What happens next",
-  happens: "If they accept, the booking is confirmed on your terms. If they decline, the request closes and you are told.",
-  errors: {
-    price: "Enter your price in rupees.",
-    deposit: "The deposit is a share of the price, from 0 to 100%.",
-    instalment: "Each instalment needs an amount and a due date.",
-    due: "Every instalment must be due before the event.",
-    total: "The payments do not add up",
-  } as Record<string, string>,
-  totalText: (paid: string, price: string) => `Deposit and instalments come to ${paid}, but your price is ${price}.`,
+  accept: "Accept",
+  decline: "Decline",
+  nextTitle: "What happens next",
+  nextText: "If they accept, the booking is confirmed on your terms. If they decline, the request closes and you are told.",
+  notAddUp: "The payments do not add up",
+  notAddUpText: (total: number, price: number) => `Deposit and instalments come to ${lkr(total)}, but your price is ${lkr(price)}.`,
+  fixFirst: "Some details need fixing",
+  fixFirstText: "They're marked below.",
+  totals: "Totals",
+  price: "Price",
+  paymentsTotal: "Deposit + instalments",
+  send: "Send quote",
+  cancel: "Cancel",
+  saveError: "That didn't save. Saving needs the backend (EN-03), which isn't connected yet.",
 } as const;
 
-type Props = {
-  params: Promise<{ requestId: string }>;
-  searchParams: Promise<Record<string, string | undefined>>;
-};
+type Props = { params: Promise<{ requestId: string }>; searchParams: Promise<QuoteQuery & { check?: string; error?: string }> };
 
-const digits = (value: string | undefined) => Number((value ?? "").replace(/[^\d]/g, "")) || 0;
-
-// "Send your own quote" (Figma V09, F09): price, payment terms, cancellation terms and a message.
-// The server checks the payments add up (V55) and comes back here with what was typed.
-export default async function QuotePage({ params, searchParams }: Props) {
+// "Send your own quote" (Figma F09): your price and what it includes, your payment and cancellation
+// terms and a message, with what the organiser will see beside it. When the payments don't add up
+// to the price, or fall after the event, it comes back as F55 with the fields marked and the totals.
+// An existing quote fills it in, for "Edit quote" (F51).
+export default async function SendQuotePage({ params, searchParams }: Props) {
   const session = await requireRole("vendor", "freelancer");
   const { requestId } = await params;
-  const state = await getProviderState(session);
-  const request = state?.requests.find((x) => x.id === requestId);
-  if (!state || !request) notFound();
-  if (request.status === "accepted" || request.status === "declined") redirect(routes.vendorArea.request(request.id));
-  const organiser = state.organisers.find((o) => o.id === request.organiserId);
-  const q = await searchParams;
+  const query = await searchParams;
+  const [item, me] = await Promise.all([getMyRequest(session, requestId), getMyHireProvider(session)]);
+  if (!item || !me) notFound();
+  const { request, event, organiser } = item;
+  if (request.status !== "waiting" && request.status !== "quoted") redirect(routes.vendorArea.request(request.id));
 
-  // what to show in each field: what was typed, the quote being edited, or a starting point
-  const editing = request.quote;
-  const startPrice = Math.round(request.budgetLkr * 1.0833 / 1000) * 1000;
-  const price = q.price ?? String(editing?.priceLkr ?? startPrice);
-  const depositPercent = q.depositPercent ?? String(editing?.payments[0]?.percent ?? 40);
-  const firstInstalment = editing?.payments[1];
-  const instalment1 = q.instalment1 ?? String(firstInstalment?.amountLkr ?? digits(price) - Math.round((digits(price) * digits(depositPercent)) / 100));
-  const lastPayment = request.payments.at(-1);
-  const due1 = q.due1 ?? firstInstalment?.due ?? lastPayment?.due ?? "";
-  const showSecond = Boolean(q.instalment2 || q.due2 || q.add === "1" || editing?.payments[2]);
-  const depositLkr = Math.round((digits(price) * digits(depositPercent)) / 100);
-  const paid = depositLkr + digits(instalment1) + digits(q.instalment2 ?? (editing?.payments[2] ? String(editing.payments[2].amountLkr) : ""));
-  const error = q.error;
+  const values = readQuoteQuery(query, request.quote, request.budgetLkr, request.payments);
+  const checking = query.check === "1";
+  const check = checkPayments(values.priceLkr, values.payments, request.date, colomboDay(new Date()));
+  const errors = checking ? check.errors : {};
+  const off = checking && errors.total !== undefined;
+  const hasErrors = Object.keys(errors).length > 0;
+  const deposit = values.payments[0];
 
-  const aside = (
+  const aside = off ? (
+    <Panel title={TEXT.totals}>
+      <PanelRow title={TEXT.price} end={<span className={styles.rowValue}>{lkr(values.priceLkr)}</span>} />
+      <PanelRow title={TEXT.paymentsTotal} end={<span className={`${styles.rowValue} ${styles.bad}`}>{lkr(check.total)}</span>} />
+    </Panel>
+  ) : (
     <>
-      <Panel title={TEXT.seesTitle(organiser?.name ?? "")}>
-        <div className={styles.tintRow}>
-          <span className={ui.rowText}>
-            <span className={ui.rowTitle}>{`${state.profile.name} ✓`}</span>
-            <span className={hiring.sub}>{`★ ${state.profile.rating} · ${state.profile.badge} · ${state.profile.category}`}</span>
+      <Panel title={TEXT.sees(organiser.name)}>
+        <div className={styles.panelRow}>
+          <Thumb size={40} shape="round" />
+          <span className={styles.rowText}>
+            <span className={styles.rowTitle}>{me.name}</span>
+            <span className={styles.rowSub}>{TEXT.meLine(me.rating, me.badge, me.role)}</span>
           </span>
         </div>
-        <dl className={`${events.facts} ${styles.tintRow}`}>
-          <dt>{TEXT.quote}</dt>
-          <dd>{lkr(digits(price))}</dd>
-          <dt>{`${TEXT.deposit} ${digits(depositPercent)}%`}</dt>
-          <dd>{`${lkr(depositLkr)} on accept`}</dd>
-          <dt>{TEXT.instalment(1)}</dt>
-          <dd>{`${lkr(digits(instalment1))}${due1 ? ` · ${day(due1)}` : ""}`}</dd>
-          <dt>{TEXT.cancellation}</dt>
-          <dd>{TEXT.yourTerms}</dd>
-        </dl>
+        <div className={`${styles.panelRow} ${styles.quoteSummary}`}>
+          <span className={styles.quoteLine}>
+            <b>{TEXT.quote}</b>
+            <b>{Number.isFinite(values.priceLkr) ? lkr(values.priceLkr) : "–"}</b>
+          </span>
+          {deposit && Number.isFinite(deposit.amountLkr) && (
+            <span className={styles.quoteLine}>
+              <span>{TEXT.depositShare(values.depositShare)}</span>
+              <span>{`${lkr(deposit.amountLkr)} ${deposit.due ? `· ${day(deposit.due)}` : TEXT.onAccept}`}</span>
+            </span>
+          )}
+          {values.payments.slice(1).map((p, i) => (
+            <span key={i} className={styles.quoteLine}>
+              <span>{p.label}</span>
+              <span>{[Number.isFinite(p.amountLkr) ? lkr(p.amountLkr) : "–", p.due && day(p.due)].filter(Boolean).join(" · ")}</span>
+            </span>
+          ))}
+          <span className={styles.quoteLine}>
+            <span>{TEXT.cancellation}</span>
+            <span>{TEXT.yourTerms}</span>
+          </span>
+        </div>
+        {/* what the organiser's buttons will be; nothing to press on your side */}
+        <div className={styles.panelButtons} aria-hidden="true">
+          <span className={`${ui.rowButton} ${ui.rowButtonPrimary}`}>{TEXT.accept}</span>
+          <span className={`${ui.rowButton} ${ui.rowButtonWhite}`}>{TEXT.decline}</span>
+        </div>
       </Panel>
-      <Panel title={TEXT.happensTitle}>
-        <p className={styles.foot}>{TEXT.happens}</p>
-      </Panel>
+      <NotePanel title={TEXT.nextTitle} text={TEXT.nextText} />
     </>
   );
 
   return (
     <Columns aside={aside}>
-      <header className={hiring.pageHeadText}>
-        <h1 className={hiring.pageTitle}>{TEXT.title}</h1>
-        <p className={hiring.lede}>{TEXT.replyTo(organiser?.name ?? "", request.eventTitle, day(request.date))}</p>
-      </header>
-
-      {error === "total" && (
-        <div className={`${styles.banner} ${styles.dangerBanner}`} role="alert">
-          <span className={styles.bannerText}>
-            <span className={ui.rowTitle}>{TEXT.errors.total}</span>
-            <span className={hiring.sub}>{TEXT.totalText(lkr(paid), lkr(digits(price)))}</span>
-          </span>
-        </div>
-      )}
-      {error && error !== "total" && TEXT.errors[error] && (
-        <p className={forms.error} role="alert">
-          {TEXT.errors[error]}
-        </p>
-      )}
-
-      <form action={sendQuote.bind(null, request.id)} className={styles.stack}>
-        <section className={forms.card} aria-labelledby="price-title">
-          <h2 id="price-title" className={hiring.cardTitle}>
-            {TEXT.price}
-          </h2>
-          <div className={forms.row2}>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.yourPrice}</span>
-              <input name="price" inputMode="numeric" required defaultValue={price} className={forms.input} />
-            </label>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.includes}</span>
-              <input name="includes" defaultValue={q.includes ?? editing?.includes ?? ""} className={forms.input} />
-            </label>
-          </div>
-          <p className={forms.hint}>{TEXT.theirBudget(lkr(request.budgetLkr))}</p>
-        </section>
-
-        <section className={forms.card} aria-labelledby="pay-title">
-          <div className={hiring.cardHead}>
-            <h2 id="pay-title" className={hiring.cardTitle}>
-              {TEXT.paymentTerms}
-            </h2>
-            <span className={hiring.sub}>{TEXT.replaceTheirs}</span>
-          </div>
-          <div className={forms.row2}>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.depositPercent}</span>
-              <input name="depositPercent" inputMode="numeric" required defaultValue={depositPercent} className={forms.input} />
-              <span className={forms.hint}>{lkr(depositLkr)}</span>
-            </label>
-            <div className={forms.field}>
-              <span className={forms.label}>{TEXT.depositDue}</span>
-              <span className={`${forms.input} ${styles.inline}`}>{TEXT.whenAccept}</span>
-            </div>
-          </div>
-          <div className={forms.row2}>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.instalment(1)}</span>
-              <input name="instalment1" inputMode="numeric" required defaultValue={instalment1} className={forms.input} />
-              {error === "total" && <span className={forms.error}>{`${lkr(digits(price) - paid)} short. Should be ${lkr(digits(price) - depositLkr - digits(q.instalment2))}.`}</span>}
-            </label>
-            <label className={forms.field}>
-              <span className={forms.label}>{TEXT.dueDate}</span>
-              <input name="due1" type="date" required defaultValue={due1} max={request.date} className={forms.input} />
-              {error === "due" && <span className={forms.error}>{TEXT.mustBeBefore(day(request.date))}</span>}
-            </label>
-          </div>
-          {showSecond ? (
-            <div className={forms.row2}>
-              <label className={forms.field}>
-                <span className={forms.label}>{TEXT.instalment(2)}</span>
-                <input name="instalment2" inputMode="numeric" defaultValue={q.instalment2 ?? (editing?.payments[2] ? String(editing.payments[2].amountLkr) : "")} className={forms.input} />
-              </label>
-              <label className={forms.field}>
-                <span className={forms.label}>{TEXT.dueDate}</span>
-                <input name="due2" type="date" defaultValue={q.due2 ?? editing?.payments[2]?.due ?? ""} max={request.date} className={forms.input} />
-              </label>
-            </div>
-          ) : (
-            <Link href={`${routes.vendorArea.quote(request.id)}?add=1`} scroll={false} className={ui.textLink}>
-              {TEXT.addInstalment}
-            </Link>
-          )}
-        </section>
-
-        <section className={forms.card} aria-labelledby="cancel-title">
-          <h2 id="cancel-title" className={hiring.cardTitle}>
-            {TEXT.cancellationTerms}
-          </h2>
-          <Term name="cancel7" label={TEXT.cancel7} value={q.cancel7 ?? "You keep the deposit"} />
-          <Term name="cancel72" label={TEXT.cancel72} value={q.cancel72 ?? "You keep 50% of the total"} />
-          <Term name="cancelYou" label={TEXT.cancelYou} value={q.cancelYou ?? "Full refund of anything paid"} />
-        </section>
-
-        <section className={forms.card} aria-labelledby="message-title">
-          <label className={forms.field}>
-            <span id="message-title" className={hiring.cardTitle}>
-              {TEXT.message}
-            </span>
-            <textarea name="message" rows={3} defaultValue={q.message ?? editing?.message ?? ""} className={forms.input} />
-          </label>
-        </section>
-
-        <div className={styles.pair}>
+      <form action={sendQuote.bind(null, request.id)} className={styles.form}>
+        <WorkHead back={routes.vendorArea.request(request.id)} title={TEXT.title} lede={TEXT.lede(organiser.name, event.title, day(request.date))} />
+        {query.error === "save" && (
+          <p className={forms.alert} role="alert">
+            {TEXT.saveError}
+          </p>
+        )}
+        {off ? (
+          <Banner tone="warn" title={TEXT.notAddUp} detail={TEXT.notAddUpText(check.total, values.priceLkr)} />
+        ) : (
+          hasErrors && <Banner tone="warn" title={TEXT.fixFirst} detail={TEXT.fixFirstText} />
+        )}
+        <QuoteFields
+          values={values}
+          errors={errors}
+          eventDate={request.date}
+          budgetLine={`Their budget is ${lkr(request.budgetLkr)}`}
+          withIncludes
+        />
+        <div className={`${styles.actions} ${styles.actionsForm}`}>
           <button type="submit" className={`${forms.bigButton} ${forms.bigButtonPrimary}`}>
             {TEXT.send}
           </button>
@@ -230,17 +146,5 @@ export default async function QuotePage({ params, searchParams }: Props) {
         </div>
       </form>
     </Columns>
-  );
-}
-
-// One cancellation term: who cancels when, and what happens (V09).
-function Term({ name, label, value }: { name: string; label: string; value: string }) {
-  return (
-    <label className={styles.greyRow}>
-      <span className={ui.rowText}>
-        <span className={ui.rowTitle}>{label}</span>
-      </span>
-      <input name={name} defaultValue={value} className={`${forms.input} ${styles.termInput}`} aria-label={label} />
-    </label>
   );
 }

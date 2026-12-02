@@ -374,7 +374,7 @@ export default async function AttendeeMessagesPage({ searchParams }: { searchPar
   );
 }
 
-// The name in the list: "Colombo Music Fest · group", "Agastra Events ✓", "Sanduni Fernando"
+// The name in the list: "Colombo Music Fest · group", "Islander Events Lanka ✓", "Sanduni Fernando"
 function listName(c: Conversation): string {
   if (c.kind === "group") return TEXT.groupName(c.name);
   return c.verified ? `${c.name} ✓` : c.name;

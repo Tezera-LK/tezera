@@ -9,8 +9,14 @@ import type { EventStalls } from "@/lib/data/portal-types";
 const globalStore = globalThis as typeof globalThis & { __tezeraDevStalls?: Record<string, EventStalls> };
 
 function stalls(): Record<string, EventStalls> {
-  globalStore.__tezeraDevStalls ??= sampleStalls(new Date());
-  return globalStore.__tezeraDevStalls;
+  globalStore.__tezeraDevStalls ??= {};
+  const store = globalStore.__tezeraDevStalls;
+  // seeds each sample event once, including ones added to portal-samples.ts while the dev server
+  // was running; an event already in the store keeps its saved changes
+  for (const [eventId, record] of Object.entries(sampleStalls(new Date()))) {
+    if (!(eventId in store)) store[eventId] = record;
+  }
+  return store;
 }
 
 // One event's stalls, as a copy. An event nobody has opened slots for gets an empty record.
