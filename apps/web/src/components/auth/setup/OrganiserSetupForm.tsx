@@ -108,7 +108,7 @@ export default function OrganiserSetupForm() {
     // Contact details are optional, but must look right if given.
     // parseIdentifier(...)?.kind = "phone" only if it's a phone number.
     if (phone && parseIdentifier(phone)?.kind !== "phone") found.phone = "Enter a phone number like 077 123 4567.";
-    if (email && !isEmail(email)) found.email = "Enter an email address like hello@agastra.lk.";
+    if (email && !isEmail(email)) found.email = "Enter an email address like hello@islander.lk.";
 
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -127,7 +127,7 @@ export default function OrganiserSetupForm() {
         <TextField
           id="org-name"
           label="Organiser name"
-          placeholder="Agastra Events"
+          placeholder="Islander Events Lanka"
           autoComplete="organization"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -208,7 +208,7 @@ export default function OrganiserSetupForm() {
             label="Contact email"
             type="email"
             autoComplete="email"
-            placeholder="hello@agastra.lk"
+            placeholder="hello@islander.lk"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             error={errors.email}

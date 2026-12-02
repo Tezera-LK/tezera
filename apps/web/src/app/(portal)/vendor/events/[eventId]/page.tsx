@@ -363,7 +363,7 @@ function QuestionsPreview({
   );
 }
 
-// One question: answered ("Answered by Agastra Events: …"), or yours and waiting, tinted with a
+// One question: answered ("Answered by Islander Events Lanka: …"), or yours and waiting, tinted with a
 // "Waiting" tag (V89). `full` adds when, as the Q&A tab does ("· 3 days ago").
 function QuestionRow({ question, organiserName, myId, full = false }: { question: Question; organiserName: string; myId: string | null; full?: boolean }) {
   const mine = myId !== null && question.askedById === myId;
@@ -573,7 +573,7 @@ function SlotsPanel({ data }: { data: ProviderEvent }) {
 }
 
 // "Your booking" (F07): what you're booked for, its price and state, the next instalment, and
-// "Message Agastra Events". Messages and the booking page are later slices.
+// "Message Islander Events Lanka". Messages and the booking page are later slices.
 function BookingPanel({ data }: { data: ProviderEvent }) {
   const booking = data.myBooking!;
   const next = nextToPay(paymentStates(booking, data.bookingRecords, new Date()));
@@ -637,7 +637,7 @@ function StatusPanel({ data }: { data: ProviderEvent }) {
   );
 }
 
-// "Private question?" (V89, F89): #d3dce4, a 14px title and "Message Agastra Events".
+// "Private question?" (V89, F89): #d3dce4, a 14px title and "Message Islander Events Lanka".
 function PrivatePanel({ organiserName }: { organiserName: string }) {
   return (
     <section className={`${shell.panel} ${styles.panelBlue}`} aria-labelledby="private-title">

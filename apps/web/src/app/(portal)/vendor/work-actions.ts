@@ -297,7 +297,7 @@ export async function cancelBooking(bookingId: string, form: FormData) {
 }
 
 
-// "Send to Agastra Events" (F65): new terms the organiser has to accept (on O22) before anything
+// "Send to Islander Events Lanka" (F65): new terms the organiser has to accept (on O22) before anything
 // changes. Payments already received can't change; the rest must add up to the new price.
 export async function proposeTerms(bookingId: string, form: FormData) {
   const { session, request } = await loadBooking(bookingId);

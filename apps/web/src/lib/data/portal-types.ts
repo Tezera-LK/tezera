@@ -650,7 +650,7 @@ export type OrganiserProfile = {
   phone: string;
   email: string;
   website: string;
-  // "agastra", for tezera.lk/agastra; it can change once every 30 days
+  // "islander", for tezera.lk/islander; it can change once every 30 days
   shortLink: string;
   shortLinkChangedAt: string | null;
   // what shows on the public profile (O42's switches)

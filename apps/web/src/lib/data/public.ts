@@ -99,15 +99,15 @@ function storedPublicEvent(eventId: string): PublicEvent | null {
   };
 }
 
-// Who the stand-in store's owners are on the public pages: you (preview mode's user) are Agastra
+// Who the stand-in store's owners are on the public pages: you (preview mode's user) are Islander
 // Events; the other organisers are Hill Country Gatherings and the ones in sampleOwnerOrganisers
 // (TechLK, Pulse Events…), all from samples.ts.
 function storedOrganiser(ownerId: string): PublicEvent["organiser"] {
-  const id = ownerId === OTHER_ORGANISER_USER_ID ? "org-sample-2" : (sampleOwnerOrganisers[ownerId]?.organiserId ?? "org-agastra");
+  const id = ownerId === OTHER_ORGANISER_USER_ID ? "org-sample-2" : (sampleOwnerOrganisers[ownerId]?.organiserId ?? "org-islander");
   const organiser = sampleOrganisers.find((o) => o.id === id);
   return {
     id,
-    name: id === "org-agastra" ? sampleOrganiserProfile.name : (organiser?.name ?? ""),
+    name: id === "org-islander" ? sampleOrganiserProfile.name : (organiser?.name ?? ""),
     verified: organiser?.verified ?? false,
   };
 }

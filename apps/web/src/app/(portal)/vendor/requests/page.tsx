@@ -125,7 +125,7 @@ function section({ request }: ProviderRequest): RequestGroup {
   return request.status === "declined" && request.quote ? "quoted" : requestGroup(request);
 }
 
-// One request (F47): an 80px white card with the organiser's circle, "Agastra Events · Stage
+// One request (F47): an 80px white card with the organiser's circle, "Islander Events Lanka · Stage
 // photography", the line under it and its tag. It opens the request (F08, F51, F52, F53).
 function RequestCard({ item, now }: { item: ProviderRequest; now: Date }) {
   const { request, event, organiser } = item;

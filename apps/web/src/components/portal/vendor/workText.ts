@@ -35,7 +35,7 @@ export function whenSaid(iso: string, now: Date): string {
 // "2 Nov · 9:12 AM" (F51's timeline)
 export const stampShort = (iso: string) => `${formatShortDate(iso)} · ${formatTime(iso)}`;
 
-// The organiser's short name in buttons, "Message Agastra Events"
+// The organiser's short name in buttons, "Message Islander Events Lanka"
 export const message = (organiser: EventOrganiser) => `Message ${organiser.name}`;
 
 // "Deposit · 30%" for a deposit, else the part's own label ("Final instalment")

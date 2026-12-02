@@ -292,7 +292,7 @@ function EventSwitcher({ rows, current }: { rows: VendorStallEvent[]; current: s
 // rule"); the vendor reads it as the event's rule.
 const forVendor = (note: string) => note.replace(/\byour\b/g, "the event’s");
 
-// "Agastra Events hid your listing" (V82): #f1e2b9 with the reason, from the notes on the items
+// "Islander Events Lanka hid your listing" (V82): #f1e2b9 with the reason, from the notes on the items
 // that break the event's rules. Also shown above V15 when only some items are hidden.
 function HiddenNote({ stall, organiser, items, whole = false }: { stall: ApprovedStall; organiser: string; items: ListingItem[]; whole?: boolean }) {
   const hidden = items.filter((i) => i.hidden);

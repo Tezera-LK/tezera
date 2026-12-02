@@ -262,7 +262,7 @@ export default async function ProviderMessagesPage({ searchParams }: { searchPar
   );
 }
 
-// "Agastra Events ✓" for a verified organiser
+// "Islander Events Lanka ✓" for a verified organiser
 function verifiedName(state: ProviderState, c: ProviderConversation): string {
   return state.organisers.find((o) => o.id === c.organiserId)?.verified ? `${c.name} ✓` : c.name;
 }

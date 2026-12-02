@@ -11,7 +11,7 @@
 // Pretend "organisers you might like" for the attendee setup screen.
 // Later: comes from our API, ranked by the attendee's interests.
 export const SAMPLE_ORGANISERS = [
-  { id: "agastra", name: "Agastra Events", detail: "Concerts · Colombo · ★ 4.6" },
+  { id: "islander", name: "Islander Events Lanka", detail: "Concerts · Colombo · ★ 4.6" },
   { id: "hill", name: "Hill Events", detail: "Food festivals · Kandy · ★ 4.3" },
   { id: "punchline", name: "Punchline LK", detail: "Comedy · Colombo · ★ 4.4" },
 ];

@@ -26,7 +26,7 @@ function isAdmin(session: Session) {
 }
 
 // Everything the admin store holds, or null outside preview mode. The organiser you can "View as"
-// (Agastra Events) keeps its verification in its own store (verification-store.ts); once it has
+// (Islander Events Lanka) keeps its verification in its own store (verification-store.ts); once it has
 // sent documents it shows in the admin queue too, so the whole demo path works: the organiser
 // uploads on /organiser/verification, an admin decides here, the organiser sees the result.
 // cache() compares its arguments by identity, and requireRole makes a new session object on every
